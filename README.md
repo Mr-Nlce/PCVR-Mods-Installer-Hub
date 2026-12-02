@@ -524,7 +524,7 @@ From the extracted Hub folder, run `./Core/Utils/pcvr-hub`. If your ZIP extracto
 
 See `Core/Utils/LINUX-TESTING.md` in the ZIP for requirements and setup. Download new Linux builds manually.
 
-# 🔓 Why PowerShell and Batch?
+# 🔓 What is the Hub built with under the hood?
 
 The main Hub interface is built in Rust. PowerShell and batch scripts still handle many game-specific installers and launch steps. The Windows PowerShell Edition provides a fallback interface.
 
