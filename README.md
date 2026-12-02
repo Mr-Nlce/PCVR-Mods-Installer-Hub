@@ -485,7 +485,8 @@ With **Starring** write permission, you can star or unstar a supported mod’s G
 
 - **Explore page** to discover VR mods by genre and recommended PC performance
 
-<img width="990" height="954" alt="Explore-area" src="https://github.com/user-attachments/assets/e602cead-3a80-4a9d-99a2-aa8fc856233d" />
+<img width="1340" height="967" alt="Hub-Explore" src="https://github.com/user-attachments/assets/b4b55e88-3e9d-4b6f-8a6a-3f464895206d" />
+
 
 - **Rate my GPU** compares your hardware with the recommended GPU for supported games
 - **Gems filter** highlights curated mods offering a polished, native-feeling VR experience
