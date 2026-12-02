@@ -6,7 +6,7 @@ Red Dead Redemption is an open-world Western action adventure about John Marston
 
 ## Current VR mod
 
-The Hub offers RDRVR by Disonomouss and follows that publisher's current releases, including prereleases. The reviewed current archive is 0.8.12.2. RedHook v0.8 remains required separately. Optimumbox is no longer offered for a new download or an online update. Existing historical fork profiles, their saved versions and explicit legacy Start/Remove actions remain available; they are not deleted or replaced automatically.
+The Hub offers RDRVR by Disonomouss and follows that publisher's current releases, including prereleases. The current publisher notes cover 0.8.16.1. RedHook v0.8 remains required separately. Optimumbox is no longer offered for a new download or an online update. Existing historical fork profiles, their saved versions and explicit legacy Start/Remove actions remain available; they are not deleted or replaced automatically.
 
 Installing or updating keeps the active runtime. Choose Original under Start in VR to activate the updated original profile. The publisher's current main version now includes single-pass stereo, physical gun actions and a desktop settings launcher. Personal headset preferences stay in %LOCALAPPDATA%\RDRVR\RDRVR.user.ini; saves remain with the original game. On the first transition to 0.8.12 the publisher resets its own settings once and keeps RDRVR.user.ini.before-0.8.12.bak. The 0.8.12.1 and 0.8.12.2 hotfixes retain those settings.
 
@@ -25,7 +25,7 @@ On the first launch, the publisher may show a notice that unlocks after 30 secon
 
 The mod's initial RDRVR.ini ships with the game folder. Changes in the in-headset menu are saved in `%LOCALAPPDATA%\RDRVR\RDRVR.user.ini` and take precedence. This user file remains after an update or Hub removal. The original game and save files are never part of the mod payload.
 
-Version 0.8.12.2 fixes a long gun drifting away from its carrying hand. Single-pass rendering is now the default; shaders convert from your own game files at the first start. The desktop RDRVR_Launcher opens as the game starts: choose Save & Play, or Close to cancel. Its default countdown continues after 30 seconds if untouched. Roomscale walking and physical crouch are optional in Comfort. Scope views, two-handed weapon handling and manual loading are configured in Guns and Reloading. These are publisher features; the Hub's isolated installation tests do not prove headset behavior.
+In 0.8.15 you can select a weapon directly at its holster. The earlier 0.8.12.2 hotfix addressed a long gun drifting away from its carrying hand. Single-pass rendering is now the default; shaders convert from your own game files at the first start. The desktop RDRVR_Launcher opens as the game starts: choose Save & Play, or Close to cancel. Its default countdown continues after 30 seconds if untouched. Roomscale walking and physical crouch are optional in Comfort. Scope views, two-handed weapon handling and manual loading are configured in Guns and Reloading. These are publisher features; the Hub's isolated installation tests do not prove headset behavior.
 
 ## Controls - Original RDRVR
 
@@ -47,12 +47,15 @@ Version 0.8.12.2 fixes a long gun drifting away from its carrying hand. Single-p
 | [[Scroll Lock]] | Recenter while the desktop game window has focus. |
 | [[F7]] | Open the in-headset settings menu from the keyboard. |
 
+The Guns tab can show the shot reticle through **Reticle where the shot lands**. [0.8.15 release notes](https://github.com/Disonomouss/RDRVR/releases/tag/v0.8.15) · [Author's reloading explanation](https://discord.com/channels/747967102895390741/1557309171555369020/1571280713674916013)
+
 Current default mappings are [[B]] to the game's [[X]], [[X]] to its [[B]], with grips used only for grabbing and [[Gun-hand Stick Up]] for [[RB]]/cover. The Controls tab can remap them. Other controller buttons remain remappable: [[A]], [[B]], [[X]], [[Y]], [[Left Trigger]] as [[LT]] and [[Right Trigger]] as [[RT]]. The game's rumble reaches the controllers. To reload physically, use [[Grip]] to take a round at your chest and bring it to the gun's loading point. The menu laser, [[Trigger]] and [[Right Stick]] operate its tabs and rows. An optional weapon-wheel mode holds [[Grip]] to show the wheel, moves the hand toward a weapon and releases to select it. Optional hand throwing releases [[Grip]] after readying a throwable with [[Trigger]].
 
 ## Current gun inputs
 
 | Button | Action |
 |---|---|
+| [[Trigger]] hold at a holster with empty hands | Open the wheel to choose what goes in that holster in 0.8.15. |
 | [[Right Stick Down]] flick | Cock a revolver; on a pistol, drop the magazine or clip. |
 | [[Right Stick Down]] hold + [[Right Stick Click]] | Open a revolver or double-barrel shotgun. |
 | [[Right Stick Down]] hold | Work a lever rifle by lowering and raising the gun hand. |
@@ -93,9 +96,11 @@ Before playing in VR, open the game graphics settings and set Depth of Field to 
 
 The HUD can float in front of you or sit on your wrist. Choose body visibility, handedness, holster placement, turning mode, reticle and gesture options in the headset menu. Current publisher builds add headset-size render presets, a horse whistle, the optional weapon wheel and wrist satchel, and more holster and front-hand choices. Some newer features were tested by the author only in an OpenXR simulator, not yet in a headset. Use FXAA for eye-shaped rendering; changes to render resolution apply from the next start. The author recommends Windowed mode for the new resolution option because Fullscreen can override a smaller requested size. Keep the OpenXR runtime's own resolution scale at its default when using the mod's percentage setting, since the two scales multiply.
 
-Current RDRVR uses single-pass rendering by default; two-pass remains available. A historical Optimumbox profile can also use one view-instanced pass when the GPU supports DirectX 12 view instancing; uncovered shaders can fall back to separate eye draws. Lowering headset refresh rate to 72 or 80 Hz may help maintain real frames; runtime frame generation can make guns lag behind the hands. Back holster long guns cost extra frame time. DLSS is experimental and may feel laggy; FXAA is the default, with TAA also available.
+Current RDRVR uses single-pass rendering by default; two-pass remains available. A historical Optimumbox profile can also use one view-instanced pass when the GPU supports DirectX 12 view instancing; uncovered shaders can fall back to separate eye draws. Lowering headset refresh rate to 72 or 80 Hz may help maintain real frames; runtime frame generation can make guns lag behind the hands. Back holster long guns cost extra frame time. FXAA remains the default. The publisher reports that the old stale-frame DLSS fault was corrected; DLSS Quality has been tried on Quest 3 over Virtual Desktop. Other headsets and all newer rendering features are not thereby confirmed.
 
-If the game launches flat, check the installed RDR.exe build, RedHook v0.8, `[DirectXHook] Disabled=true`, and active OpenXR runtime. The mod writes `RDRVR_build_report.txt` and `RDRVR.log` in the game folder; a build it cannot safely recognize causes its hooks to stand down rather than guessing. Send those reports to the publisher issue tracker when reporting a build problem. Rare freezes or very low frame rates have been reported by the author. Changing the game's graphics resolution while in the headset temporarily returns to the cinema screen until a restart. The game sends crash reports to Rockstar even when a mod is installed.
+If the game launches flat, check the installed RDR.exe build, RedHook v0.8, `[DirectXHook] Disabled=true`, and active OpenXR runtime. The mod writes `RDRVR_build_report.txt` and `RDRVR.log` in the game folder; a build it cannot safely recognize causes its hooks to stand down rather than guessing. Send those reports to the publisher issue tracker when reporting a build problem. A persistent slowdown was fixed in 0.8.12, but rare freezes and short stutter bursts remain under investigation. Attach the session log, including its `[xr] timing` lines, instead of treating a graphics preset as a confirmed fix. Changing the game's graphics resolution while in the headset temporarily returns to the cinema screen until a restart. The game sends crash reports to Rockstar even when a mod is installed.
+
+Version 0.8.16.1 adds a left/right view cue while breaking horses. If using an older build without that cue, players used the mod's third-person view temporarily for that mission; it is not proof that every checkpoint or store build is supported. [Publisher release](https://github.com/Disonomouss/RDRVR/releases/tag/v0.8.16.1)
 
 ## Updates
 

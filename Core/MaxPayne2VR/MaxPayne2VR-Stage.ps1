@@ -1,6 +1,47 @@
 # Prepare evilSheep's exact publisher payload without writing a shared loader
 # into the live game. This uses the publisher's asset generator on the user's
 # own installed files, then the Hub's existing profile store receives the stage.
+function Get-MP2EvilReleaseBundle {
+    param($ReleaseData=$null)
+    $repo='evilSheep/max-payne-2-vr'
+    $fullPattern='(?i)^max-payne-2-vr-v[0-9]+(?:[.][0-9]+)+(?:-(?:alpha|beta|rc)[-.]?[0-9]+)?[.]zip$'
+    $args=@{Repo=$repo;AssetPatterns=@($fullPattern);IncludePrerelease=$true;SkipReleasesWithoutMatchingAsset=$true}
+    if($null -ne $ReleaseData){$args.ReleaseData=$ReleaseData}
+    $full=Resolve-GitHubReleaseAsset @args
+    if(-not $full.Resolved){throw ('The complete Max Payne 2 publisher package could not be selected: '+$full.Error)}
+    $sameRelease=@(if($null -ne $ReleaseData){@($ReleaseData|Where-Object tag_name -CEQ $full.Tag)}else{
+        @(Get-PCVRGitHubReleaseFromWeb -Repo $repo -Tag $full.Tag -Section '' -Budget @{Fast=$false})
+    }
+    )
+    if($sameRelease.Count -ne 1){throw 'The selected Max Payne 2 release inventory could not be checked.'}
+    $patchPattern='(?i)^max-payne-2-vr-'+[regex]::Escape([string]$full.Tag)+'-menu-hotfix[.]zip$'
+    $patch=Resolve-GitHubReleaseAsset -Repo $repo -AssetPatterns @($patchPattern) -IncludePrerelease $true -ReleaseData $sameRelease
+    $tracked=if($patch.Resolved){$patch}else{$full}
+    $stamp=Get-PCVRGitHubSelectedAssetTimestamp -Release $tracked
+    $version=if($stamp){$stamp}else{([string]$full.Tag).TrimStart('v')}
+    return [pscustomobject]@{Full=$full;Patch=$(if($patch.Resolved){$patch}else{$null});Version=$version;PublisherVersion=$full.Tag}
+}
+
+function Install-MP2EvilReleaseHotfix {
+    param($Patch,[string]$Work,[string]$Stage)
+    if(-not $Patch){return}
+    Write-Host '  Installing the publisher menu hotfix from the same release.' -ForegroundColor Gray
+    $zip=Join-Path $Work 'menu-hotfix.zip'
+    if(-not(Invoke-SafeDownload -Urls @([string]$Patch.Url) -Destination $zip -Label 'Max Payne 2 menu hotfix' -ManualUrl ([string]$Patch.PageUrl) -AllowSkip $false)){
+        throw 'The publisher menu hotfix was not obtained.'
+    }
+    $out=Join-Path $Work 'menu-hotfix'
+    if((Expand-ArchiveOrFallback -ArchivePath $zip -DestinationFolder $out -Label 'Max Payne 2 menu hotfix' -AllowSkip $false) -notin @('ok','manual','retry')){
+        throw 'The publisher menu hotfix could not be extracted.'
+    }
+    $files=@(Get-ChildItem -LiteralPath $out -Recurse -File -Filter 'maxpayne2vr.asi')
+    if($files.Count -ne 1 -or -not(Test-PCVRPublisherBinary -Path $files[0].FullName)){
+        throw 'The menu hotfix does not contain its usable maxpayne2vr.asi runtime.'
+    }
+    Copy-Item -LiteralPath $files[0].FullName -Destination (Join-Path $Stage 'maxpayne2vr.asi') -Force -ErrorAction Stop
+    Write-Host '  [OK] Publisher menu hotfix prepared.' -ForegroundColor Green
+}
+
 function New-MP2EvilStage {
     param(
         [Parameter(Mandatory=$true)][string]$Game,

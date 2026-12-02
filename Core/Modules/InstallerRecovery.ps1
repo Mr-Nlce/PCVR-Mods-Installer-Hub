@@ -16,6 +16,14 @@ function global:ConvertTo-PCVRCanonicalUserInput {
     param([AllowNull()][string]$Value)
     if ($null -eq $Value) { return $Value }
     $raw=(''+$Value).Trim()
+    # PowerShell may paste an absolute file path as & 'path'. Treat that exact
+    # quoted form as data; never evaluate the input as a command or expression.
+    if($raw -match "^&\s+'(?<path>(?:[A-Za-z]:[\\/]|\\\\|/)(?:[^'\r\n]|'')*)'$"){
+        return $Matches.path.Replace("''","'")
+    }
+    if($raw -match '^&\s+"(?<path>(?:[A-Za-z]:[\\/]|\\\\|/)[^"\r\n]*)"$'){
+        return $Matches.path
+    }
     $unquoted=$raw.Trim('"').Trim("'").Trim()
     if($unquoted -match '^(?<drive>[A-Za-z]):$'){
         return ($Matches.drive.ToUpperInvariant()+':\')

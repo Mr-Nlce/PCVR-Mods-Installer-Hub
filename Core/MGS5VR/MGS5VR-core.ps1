@@ -1,6 +1,6 @@
 ﻿# Metal Gear Solid V: The Phantom Pain VR - GitHub prerelease installer.
 # Contract: Steam game 287700; current/prerelease route; game proof
-# mgsvtpp.exe; mod proof hook + configs + controls helper + owned binocular
+# mgsvtpp.exe; mod proof hook + configs + owned binocular
 # assets + ownership manifest;
 # normal Steam launch; MGS5VR configuration and all unrelated files survive
 # updates/removal; dinput8.dll collisions are backed up and restored.
@@ -41,8 +41,7 @@ $MGS_MANAGED_PATHS = @(
 $contract = New-PCVRInstallerContract -Id 'metal-gear-solid-v-the-phantom-pain-vr' `
     -GameName 'Metal Gear Solid V: The Phantom Pain VR' -Acquisition GitHub `
     -AntivirusNotice -ReleasePageUrl $RELEASES -RequiredInstalledFileGroups (@(
-        'dinput8.dll','mgs5vr.ini','mgs5vr-controls.ini','mgs5vr_controls.exe',
-        'Edit-Controls.cmd','tools\edit-controls.ps1',
+        'dinput8.dll','mgs5vr.ini','mgs5vr-controls.ini',
         '.pcvrhub_mgs5vr_ownership.csv'
     ) + $MGS_IMPORTED_ASSETS)
 
@@ -50,8 +49,32 @@ function Write-MGSStep([int]$Number,[int]$Total,[string]$Text) {
     Write-Host ''; Write-Host "--- [$Number/$Total] $Text ---" -ForegroundColor Cyan; Write-Host ''
 }
 function Write-MGSOK([string]$Text) { Write-Host "  [OK] $Text" -ForegroundColor Green }
-function Write-MGSInfo([string]$Text) { Write-Host "  [..] $Text" -ForegroundColor Gray }
+function Write-MGSInfo([string]$Text) { Write-Host "  $Text" -ForegroundColor Gray }
 function Write-MGSWarn([string]$Text) { Write-Host "  [!!] $Text" -ForegroundColor Yellow }
+
+function Invoke-MGSImporter([string]$File,[string]$Game,[string]$Destination) {
+    # Match the proven publisher-process handling used by NewGameVRSetup:
+    # stdout and stderr are diagnostics, the real process exit code decides.
+    $quoted=@(@($Game,$Destination)|ForEach-Object{ '"'+([regex]::Replace(([regex]::Replace([string]$_,'(\\*)"','$1$1\"')),'(\\+)$','$1$1'))+'"' }) -join ' '
+    $si=[Diagnostics.ProcessStartInfo]::new()
+    $si.FileName=$File;$si.Arguments=$quoted;$si.UseShellExecute=$false
+    $si.WorkingDirectory=Split-Path -Parent $File
+    $si.CreateNoWindow=$true;$si.RedirectStandardOutput=$true;$si.RedirectStandardError=$true
+    $process=[Diagnostics.Process]::new();$process.StartInfo=$si
+    try {
+        [void]$process.Start();$handle=$process.Handle
+        $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
+        $clock=[Diagnostics.Stopwatch]::StartNew()
+        while(-not $process.WaitForExit(200)){
+            Write-Progress -Activity 'Importing owned MGSV assets' -Status ('Working, '+[int]$clock.Elapsed.TotalSeconds+' seconds elapsed. This may take a few minutes.')
+        }
+        Write-Progress -Activity 'Importing owned MGSV assets' -Completed
+        foreach($message in @($stdout.Result,$stderr.Result)){if($message){Write-Host $message.TrimEnd() -ForegroundColor Gray}}
+        if($null -eq $process.ExitCode -or $process.ExitCode -ne 0){
+            throw ('The owned binocular asset import failed (exit '+$process.ExitCode+'). Verify the game files in Steam and retry.')
+        }
+    } finally { $process.Dispose() }
+}
 
 function Test-MGSRoot([string]$Path) {
     if (-not (Test-PCVRGameInstallProof -GameId 'metal-gear-solid-v-the-phantom-pain-vr' -Root $Path)) { return $false }
@@ -144,14 +167,35 @@ function global:Invoke-MGS5VRInstaller {
 
     Write-MGSStep 2 4 'Getting the current experimental GitHub release'
     $release = Resolve-GitHubReleaseAsset -Repo $REPO -IncludePrerelease $true `
-        -AssetPatterns @('(?i)^MGS5VR(?:[-_.].*)?\.zip$') `
+        -AssetPatterns @('(?i)^MGS5VR(?!.*[-_.](?:source|src|sdk|symbols|debug)(?:[-_.]|$))(?:[-_.].*)?\.zip$') `
         -FallbackUrl $FALLBACK_URL -FallbackTag $FALLBACK_TAG -FallbackAssetName $FALLBACK_NAME
     Write-MGSInfo "Prerelease: $($release.Tag)"
+    $downloadUrl = ([string]$release.Url).Trim()
+    if (-not $release.Resolved -or -not $downloadUrl) {
+        Write-MGSInfo ("Automatic release selection needs attention: " + [string]$release.Error)
+        # Never pass an empty URL. The declared older fallback is announced
+        # below and retains its own version; manual recovery remains last.
+        $downloadUrl = if ($release.PageUrl) { [string]$release.PageUrl } else { $RELEASES }
+    }
     $work = Join-Path ([IO.Path]::GetTempPath()) ('pcvr_mgs5vr_' + [Guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($work)
     $archive = Join-Path $work 'MGS5VR-release.zip'
-    $downloaded = Invoke-SafeDownload -Urls @([string]$release.Url) -Destination $archive `
-        -Label "MGS5VR $($release.Tag)" -ExpectedReleaseTag ([string]$release.Tag) -ManualUrl ([string]$release.PageUrl) -AllowSkip $false
+    $candidates=@()
+    if($release.Resolved -and $downloadUrl){$candidates+=@{Url=$downloadUrl;Tag=[string]$release.Tag;Page=[string]$release.PageUrl;Fallback=$false}}
+    if($FALLBACK_URL -and $FALLBACK_URL -ne $downloadUrl){$candidates+=@{Url=$FALLBACK_URL;Tag=$FALLBACK_TAG;Page=($RELEASES+'/tag/'+$FALLBACK_TAG);Fallback=$true}}
+    $downloaded=$false
+    foreach($candidate in $candidates){
+        if($candidate.Fallback){Write-MGSWarn ('Trying the published fallback '+$candidate.Tag+'. If it succeeds, this older version will be recorded accurately.')}
+        $attempt=Invoke-SafeDownload -Urls @([string]$candidate.Url) -Destination $archive `
+            -Label ('MGS5VR '+$candidate.Tag) -ExpectedReleaseTag ([string]$candidate.Tag) -ManualUrl ([string]$candidate.Page) `
+            -AllowSkip $false -AutomaticOnly -FunctionalPayloadOnly -DisableGitHubAssetReresolution
+        if($attempt -eq $true){$downloaded=$true;$release.Tag=[string]$candidate.Tag;break}
+    }
+    if(-not $downloaded){
+        $manualPage=if($release.PageUrl){[string]$release.PageUrl}else{$RELEASES}
+        $downloaded=Invoke-SafeDownload -Urls @($manualPage) -Destination $archive `
+            -Label "MGS5VR $($release.Tag)" -ExpectedReleaseTag ([string]$release.Tag) -ManualUrl $manualPage -AllowSkip $false
+    }
     if (-not ($downloaded -eq $true -or [string]$downloaded -in @('retry','manual'))) { throw 'The MGS5VR release was not downloaded.' }
 
     Write-MGSStep 3 4 'Installing with recoverable file ownership'
@@ -169,19 +213,31 @@ function global:Invoke-MGS5VRInstaller {
     [void][IO.Directory]::CreateDirectory($stage)
     foreach ($relative in @('dinput8.dll','mgs5vr_controls.exe','Edit-Controls.cmd','tools\edit-controls.ps1')) {
         $source = Join-Path $payload $relative
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "The current release is missing its required $relative file." }
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            if($relative -eq 'dinput8.dll'){throw "The current release is missing its required $relative file."}
+            continue # The binding editor is optional; the hook reads its INIs.
+        }
         $target = Join-Path $stage $relative
         [void][IO.Directory]::CreateDirectory((Split-Path -Parent $target))
         Copy-Item -LiteralPath $source -Destination $target -Force -ErrorAction Stop
     }
     $importer = Join-Path $payload 'mgs5vr_import.exe'
+    # Current packages also ship controller models/textures and their notices.
+    # Keep the publisher's complete resource tree, not just the hook and editor.
+    $resourceRoot = Join-Path $payload 'assets'
+    if (Test-Path -LiteralPath $resourceRoot -PathType Container) {
+        Copy-Item -LiteralPath $resourceRoot -Destination (Join-Path $stage 'assets') -Recurse -Force -ErrorAction Stop
+    }
     if (-not (Test-Path -LiteralPath $importer -PathType Leaf)) { throw 'The current release contains no owned-game asset importer.' }
     Write-MGSInfo 'Importing the binocular model and material from your owned game data...'
-    & $importer $game (Join-Path $stage 'retail-assets')
-    if ($LASTEXITCODE -ne 0) { throw 'The owned binocular asset import failed. Verify the game files in Steam and retry.' }
+    Invoke-MGSImporter -File $importer -Game $game -Destination (Join-Path $stage 'retail-assets')
     foreach ($relative in $MGS_IMPORTED_ASSETS) {
         if (-not (Test-Path -LiteralPath (Join-Path $stage $relative) -PathType Leaf)) { throw "The importer did not create $relative." }
     }
+    # The existing recovery plan must cover every staged resource and imported
+    # file, including resources newly introduced by the selected publisher ZIP.
+    $stagePrefix = $stage.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
+    $MGS_MANAGED_PATHS = @(@($MGS_MANAGED_PATHS) + @(Get-ChildItem -LiteralPath $stage -File -Recurse | ForEach-Object { $_.FullName.Substring($stagePrefix.Length) }) | Select-Object -Unique)
     $snapshot = Save-MGSInstallSnapshot -GameRoot $game -SnapshotRoot (Join-Path $work 'rollback')
     $changesStarted = $true
     [void](Install-OwnedModPayload -SourceRoot $stage -GameRoot $game -Identity $IDENTITY -AdoptIdenticalExisting)
@@ -199,11 +255,11 @@ function global:Invoke-MGS5VRInstaller {
     } else {
         Write-MGSOK 'Existing mgs5vr-controls.ini bindings preserved.'
     }
-    $watch = @('dinput8.dll','mgs5vr_controls.exe','Edit-Controls.cmd','tools\edit-controls.ps1') + $MGS_IMPORTED_ASSETS
+    $watch = @('dinput8.dll') + $MGS_IMPORTED_ASSETS
     $watch = @($watch | ForEach-Object { Join-Path $game $_ })
     $recopy = { [void](Install-OwnedModPayload -SourceRoot $stage -GameRoot $game -Identity $IDENTITY -AdoptIdenticalExisting) }.GetNewClosure()
     if (-not (Confirm-PlacedFilesSurvive -Paths $watch -GameDir $game -Recopy $recopy)) {
-        throw 'The required MGS5VR files did not survive the antivirus recovery check.'
+        throw 'Required MGS5VR files remain missing after copy and recovery. Check the log, selected folder and permissions.'
     }
 
     Write-MGSStep 4 4 'Verifying the Hub route and controls'
@@ -216,7 +272,11 @@ function global:Invoke-MGS5VRInstaller {
     Write-Host '  2. Start MGSV normally through Steam and use Action Type.' -ForegroundColor White
     Write-Host '  3. Load Continue > Resume Game first.' -ForegroundColor White
     Write-Host '  4. Tracked VR now enters automatically.' -ForegroundColor Yellow
-    Write-Host '  Use Edit-Controls.cmd in the game folder to change bindings.' -ForegroundColor Gray
+    if(Test-Path -LiteralPath (Join-Path $game 'Edit-Controls.cmd') -PathType Leaf){
+        Write-Host '  Use Edit-Controls.cmd in the game folder to change bindings.' -ForegroundColor Gray
+    }else{
+        Write-Host '  Bindings can be edited in mgs5vr-controls.ini in the game folder.' -ForegroundColor Gray
+    }
     Write-Host '  The complete illustrated controls are on the game page.' -ForegroundColor Gray
     Write-Host ''
     Write-Host ('=' * 60) -ForegroundColor Magenta

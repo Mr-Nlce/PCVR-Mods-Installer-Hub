@@ -1,59 +1,133 @@
-﻿# Independent current and frozen game roots; downloaded identities are never gates.
+. (Join-Path $PSScriptRoot 'GameShortcut.ps1')
+# Independent current and frozen game roots; downloaded identities are never gates.
 . (Join-Path $PSScriptRoot 'CyberpunkCompatibility.ps1')
 . (Join-Path $PSScriptRoot 'CyberpunkStartupCompatibility.ps1')
 
 function Get-CyberpunkPortLayout {
-    param([string]$GameVersion,[string]$ModVersion='')
+    param([string]$GameVersion,[string]$ModVersion='', [string]$PayloadRoot='', [string]$InstalledRoot='')
+    if($PayloadRoot){return Resolve-CyberpunkPortPayload -ExtractRoot $PayloadRoot -GameVersion $GameVersion -ResolvedVersion $ModVersion}
     if($GameVersion -eq '2.31'){
         $marker='red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll'
         return @{Marker=$marker;Required=@($marker,'archive\pc\mod\cyberpunkvrport.archive','r6\input\CyberpunkVRPort_ScannerHud.xml','bin\x64\plugins\cyber_engine_tweaks\mods\CyberpunkVRPort_Stereo\init.lua')}
     }
+    if($InstalledRoot -and (Test-CyberpunkSelfContainedRoot $InstalledRoot)){return @{Marker='cyberpunkvrport\cyberpunkvrport.dll';Required=@(@(Get-CyberpunkSelfContainedRequiredFiles -Root $InstalledRoot)+@(Get-CyberpunkRecordedRuntimeFiles $InstalledRoot)|Select-Object -Unique)}}
+    # Historical callers may ask for an old contract without a payload.
+    if($ModVersion -match '^0\.2\.5\.\d+$'){return @{Marker='cyberpunkvrport\cyberpunkvrport.dll';Required=@(Get-CyberpunkSelfContainedRequiredFiles)}}
     $base='red4ext\plugins\cyberpunkvrport\'
     return @{Marker=($base+'cyberpunkvrport.dll');Required=@(Get-CyberpunkModernRequiredFiles -ModVersion $ModVersion)}
 }
 
-function global:Get-CyberpunkSupersededPortFiles {
-    param([string]$GameRoot)
-    $paths=@('red4ext\plugins\CyberpunkVR_Stereo','red4ext\plugins\CyberpunkVR_Hands')
-    foreach($rel in $paths){
-        $dir=Join-OwnedRelativePath $GameRoot $rel
-        if(Test-Path -LiteralPath $dir -PathType Container){
-            foreach($file in Get-ChildItem -LiteralPath $dir -File -Recurse){
-                if($file.Name -match '(?i)\.dll(?:\.pcvrhub_off)?$'){$file.FullName.Substring($GameRoot.TrimEnd('\').Length+1)}
+function Get-CyberpunkFilesInPaths {
+    param([string]$GameRoot,[string[]]$Paths,[string]$FilePattern)
+    foreach($rel in $Paths){
+        $path=Join-OwnedRelativePath $GameRoot $rel
+        if(Test-Path -LiteralPath $path -PathType Leaf){$rel;continue}
+        if(Test-Path -LiteralPath $path -PathType Container){
+            Assert-CyberpunkUnlinkedPath $GameRoot $path
+            foreach($file in Get-ChildItem -LiteralPath $path -File -Recurse -Force -ErrorAction Stop){
+                if($file.Name -match $FilePattern){$file.FullName.Substring($GameRoot.TrimEnd('\').Length+1)}
             }
         }
-    }
-    foreach($rel in @('r6\scripts','bin\x64\plugins\cyber_engine_tweaks\mods')){
-        $dir=Join-OwnedRelativePath $GameRoot $rel
-        if(Test-Path -LiteralPath $dir -PathType Container){
-            foreach($folder in Get-ChildItem -LiteralPath $dir -Directory -Filter 'CyberpunkVRPort_*'){
-                foreach($file in Get-ChildItem -LiteralPath $folder.FullName -File -Recurse){
-                    if($file.Extension -in @('.reds','.lua')){$file.FullName.Substring($GameRoot.TrimEnd('\').Length+1)}
-                }
-            }
-        }
-    }
-    foreach($rel in @('archive\pc\mod\cyberpunkvrport.archive','archive\pc\mod\cyberpunkvrport.archive.xl','engine\config\platform\pc\vrcam_cpu_tweaks.ini')){
-        if(Test-Path -LiteralPath (Join-OwnedRelativePath $GameRoot $rel) -PathType Leaf){$rel}
     }
 }
 
-function global:Move-CyberpunkSupersededPortFiles {
-    param([string]$GameRoot)
-    $files=@(Get-CyberpunkSupersededPortFiles $GameRoot)
-    if(-not $files.Count){return}
-    $backup=Join-Path $GameRoot ('.pcvrhub_cyberpunk_retired\port-0.2-'+[guid]::NewGuid().ToString('N'))
-    foreach($rel in $files){
-        $from=Join-OwnedRelativePath $GameRoot $rel
-        $to=Join-OwnedRelativePath $backup $rel
-        [void][IO.Directory]::CreateDirectory((Split-Path $to -Parent))
-        Move-Item -LiteralPath $from -Destination $to -ErrorAction Stop
+function Get-CyberpunkCurrentLegacyFiles {
+    param([string]$GameRoot,[string]$PublisherStage)
+    # These are third-party loader and overlay locations in game 2.5.
+    # Current provides its own archives, scripts, tweaks and input exclusively
+    # under red4ext\plugins\cyberpunkvrport. The 2.31 route never calls this.
+    $paths=@(
+        'archive\pc\mod','mods','r6\scripts','r6\tweaks','r6\input',
+        'r6\config\cybercmd','r6\config\redsUserHints','bin\x64\plugins',
+        'engine\tools\scc.exe','engine\tools\scc_lib.dll','engine\config\base\scripts.ini',
+        'engine\config\platform\pc\input_loader.ini','engine\config\platform\pc\vrcam_cpu_tweaks.ini',
+        'bin\x64\version.dll','bin\x64\dxgi.dll','bin\x64\global.ini',
+        'bin\x64\cyberpunkvrport.log','bin\x64\CyberpunkVR_SmokeGrip_loadinfo.txt','bin\x64\vrik_bone_resolve.txt',
+        'README_INSTALL.txt','Remove_CyberpunkVR_Mod.bat','Remove_CyberpunkVR_Mod.ps1',
+        'red4ext\config.ini',
+        'r6\cache\inputContexts.xml','r6\cache\inputUserMappings.xml',
+        'r6\cache\final.redscripts.modded','r6\cache\final.redscripts.ts',
+        'red4ext\plugins\cyberpunkvrport\lua\CyberpunkVRPort_QuickBoot'
+    )
+    $bin=Join-OwnedRelativePath $GameRoot 'bin\x64'
+    foreach($file in Get-ChildItem -LiteralPath $bin -Filter 'dxgi.dll.disabled-*' -File -ErrorAction Stop){$paths+='bin\x64\'+$file.Name}
+    $pluginRoot=Join-OwnedRelativePath $GameRoot 'red4ext\plugins'
+    if(Test-Path -LiteralPath $pluginRoot -PathType Container){
+        Assert-CyberpunkUnlinkedPath $GameRoot $pluginRoot
+        $paths+=@(Get-ChildItem -LiteralPath $pluginRoot -Force -ErrorAction Stop |
+            Where-Object Name -ne 'cyberpunkvrport' | ForEach-Object {'red4ext\plugins\'+$_.Name})
     }
-    Write-Host '  [OK] Superseded VR plugins and scripts backed up; your settings are kept.' -ForegroundColor Green
+    $published=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    if($PublisherStage){
+        foreach($file in Get-ChildItem -LiteralPath $PublisherStage -Recurse -File -Force -ErrorAction Stop){
+            [void]$published.Add($file.FullName.Substring($PublisherStage.TrimEnd([char[]]'\/').Length+1))
+        }
+    }
+    Get-CyberpunkFilesInPaths $GameRoot $paths '.' | Where-Object {-not $published.Contains($_)}
+}
+
+function Get-CyberpunkUnexpectedPortRuntimeFiles {
+    param([string]$GameRoot,[string]$PublisherStage)
+    $plugin='red4ext\plugins\cyberpunkvrport'
+    $activePattern='\.(?:dll|asi|lua|reds|archive|xl|yaml|yml)$'
+    $published=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach($rel in (Get-CyberpunkFilesInPaths $PublisherStage @($plugin) $activePattern)){[void]$published.Add($rel)}
+    Get-CyberpunkFilesInPaths $GameRoot @($plugin) $activePattern | Where-Object {-not $published.Contains($_)}
+}
+
+function Assert-CyberpunkUnlinkedPath {
+    param([string]$GameRoot,[string]$Path)
+    while($Path -and $Path.Length -ge $GameRoot.TrimEnd('\').Length){
+        if((Test-Path -LiteralPath $Path) -and ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){
+            throw "Linked Cyberpunk path requires manual handling: $Path"
+        }
+        $Path=Split-Path $Path -Parent
+    }
+}
+
+function Restore-CyberpunkParkedFiles {
+    param($Moves)
+    foreach($move in $Moves){
+        if([IO.File]::Exists($move.BackupPath)){
+            Move-Item -LiteralPath $move.BackupPath -Destination $move.OriginalPath -ErrorAction Stop
+        }
+    }
+}
+
+function Move-CyberpunkParkedFiles {
+    param([string]$GameRoot,[string[]]$Paths)
+    if(-not $Paths.Count){return}
+    $backup=Join-Path $GameRoot ('.pcvrhub_cyberpunk_retired\'+[guid]::NewGuid().ToString('N'))
+    Assert-CyberpunkUnlinkedPath $GameRoot $backup
+    $index=0
+    $moves=@(foreach($rel in ($Paths | Sort-Object -Unique)){
+        $file=Join-OwnedRelativePath $GameRoot $rel
+        if(-not [IO.File]::Exists($file)){continue}
+        Assert-CyberpunkUnlinkedPath $GameRoot $file
+        # Preserve the original path in the manifest while keeping the backup
+        # name short enough for Windows PowerShell on long Steam library paths.
+        [pscustomobject]@{OriginalPath=$file;BackupPath=(Join-Path $backup ($index.ToString('X4')+'.bak'));RelativePath=$rel;Sha256=(Get-FileHash -LiteralPath $file).Hash}
+        $index++
+    })
+    if(-not $moves.Count){return}
+    [void][IO.Directory]::CreateDirectory($backup)
+    $moves | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $backup 'restore.json') -Encoding UTF8 -ErrorAction Stop
+    try{
+        foreach($move in $moves){
+            Move-Item -LiteralPath $move.OriginalPath -Destination $move.BackupPath -ErrorAction Stop
+            if((Get-FileHash -LiteralPath $move.BackupPath).Hash -ne $move.Sha256){throw "Backup verification failed: $($move.RelativePath)"}
+        }
+    }catch{
+        Restore-CyberpunkParkedFiles $moves
+        throw
+    }
+    Write-Host "  [OK] Backed up and disabled $($moves.Count) older files in $backup" -ForegroundColor Green
+    return $moves
 }
 
 function Get-CyberpunkPortPreservedSettings {
     param([Parameter(Mandatory=$true)][string]$SourceRoot)
+    $SourceRoot=ConvertTo-PCVROwnedIOPath $SourceRoot -Force
     # These are saved by the VR launcher/game, not immutable program files.
     # Keep exact configuration paths; Lua, DLLs and engine tweaks still update.
     @('bin\x64\vrport.ini',
@@ -65,8 +139,20 @@ function Get-CyberpunkPortPreservedSettings {
       'red4ext\plugins\cyberpunkvrport\config\vrik_calibration.ini',
       'red4ext\plugins\cyberpunkvrport\config\UserSettings.json',
       'red4ext\plugins\cyberpunkvrport\lua\CyberpunkVRPort_Stereo\vrcam.json',
-      'red4ext\plugins\cyberpunkvrport\lua\CyberpunkVRPort_WristHud\wrist.cfg')
-    $bin=Join-Path $SourceRoot 'bin\x64'
+      'red4ext\plugins\cyberpunkvrport\lua\CyberpunkVRPort_WristHud\wrist.cfg',
+      'cyberpunkvrport\config\UserSettings.json','cyberpunkvrport\config\vrport.ini',
+      'cyberpunkvrport\config\vrport-launcher.ini','cyberpunkvrport\config\vrik_calibration.ini')
+    foreach($rel in @('cyberpunkvrport\lua','red4ext\plugins\cyberpunkvrport\lua')){
+        $settingsRoot=[IO.Path]::Combine($SourceRoot,$rel)
+        if([IO.Directory]::Exists($settingsRoot)){Get-ChildItem -LiteralPath $settingsRoot -Recurse -File | Where-Object {$_.Extension -in '.cfg','.json','.ini','.txt'} | ForEach-Object {$_.FullName.Substring($SourceRoot.TrimEnd('\').Length+1)}}
+    }
+    $nativeConfig=[IO.Path]::Combine($SourceRoot,'cyberpunkvrport\config')
+    if(Test-Path -LiteralPath $nativeConfig -PathType Container){Get-ChildItem -LiteralPath $nativeConfig -Recurse -File | Where-Object {$_.Extension -in '.ini','.json'} | ForEach-Object {$_.FullName.Substring($SourceRoot.TrimEnd('\').Length+1)}}
+    $nativeGrips=[IO.Path]::Combine($SourceRoot,'cyberpunkvrport\grips')
+    # INI grip poses are personal calibration. MeshGrasps.bin is the
+    # publisher's baked runtime data and must update with the plugin.
+    if(Test-Path -LiteralPath $nativeGrips -PathType Container){Get-ChildItem -LiteralPath $nativeGrips -Recurse -File | Where-Object {$_.Extension -eq '.ini'} | ForEach-Object {$_.FullName.Substring($SourceRoot.TrimEnd('\').Length+1)}}
+    $bin=[IO.Path]::Combine($SourceRoot,'bin\x64')
     if(Test-Path -LiteralPath $bin -PathType Container){
         Get-ChildItem -LiteralPath $bin -Filter 'CyberpunkVR_*Grip*.ini' -File |
             ForEach-Object {'bin\x64\'+$_.Name}
@@ -125,7 +211,7 @@ function Get-CyberpunkCurrentProfile {
     if(-not $LegacyRuntime){
         $red4ext=$profile.Components[0]
         $red4ext.Version='1.31.1'
-        $red4ext.MinimumVersion='1.31.0'
+        $red4ext.MinimumVersion='1.31.1'
         $red4ext.GameVersion='2.5'
         $red4ext.Identity='cyberpunk25_red4ext'
         $red4ext.Tag='v1.31.1'
@@ -158,17 +244,29 @@ function Resolve-CyberpunkCurrentProfile {
         . (Join-Path $PSScriptRoot 'GitHubTransport.ps1')
     }
     $p=Get-CyberpunkCurrentProfile
+    $windowsZip=Get-PCVRWindowsReleaseAssetPattern -ZipOnly
+    $portZip='(?i)^CyberpunkVRPort(?:[-_ ](?!.*(?:symbols|source|pdb|android|linux|macos|darwin|osx|appimage)).*)?\.zip$'
+    $release=Resolve-GitHubReleaseAsset -Repo 'dariulone/cyberpunk-vr-port' -AssetPatterns @($portZip,$windowsZip) -IncludePrerelease $false -TagOrder published
+    if(-not $release.Resolved){throw 'Cyberpunk VR: the current Windows download could not be checked on GitHub.'}
+    $p.ModVersion=([string]$release.Tag).TrimStart('v','V');$p.ModUrl=[string]$release.Url;$p.ModPage=[string]$release.PageUrl
+    if($p.ModVersion -notmatch '^\d+(?:\.\d+){2,3}$' -or [version]$p.ModVersion -lt [version]'0.2.0'){throw 'The resolved VR release is too old for game 2.5. Retry or use manual recovery.'}
+    # Only the extracted port can choose its engine/loader generation. Resolve
+    # external frameworks after that inspection, never from the tag's shape.
+    return $p
+}
+
+function Resolve-CyberpunkCurrentDependencies {
+    param($Profile)
+    $p=$Profile
+    if($p.SelfContained){$p.Components=@();$p.InputLoader=$null;$p.ModSettings=$null;return $p}
+    $windowsZip=Get-PCVRWindowsReleaseAssetPattern -ZipOnly
     foreach($c in $p.Components){
-        $release=Resolve-GitHubReleaseAsset -Repo $c.Repo -AssetPatterns @($c.AssetPattern) -IncludePrerelease $false
+        $release=Resolve-GitHubReleaseAsset -Repo $c.Repo -AssetPatterns @($c.AssetPattern,$windowsZip) -IncludePrerelease $false
         if(-not $release.Resolved){throw ($c.Name+': the current Windows download could not be checked on GitHub.')}
         $v=([regex]::Match([string]$release.Tag,'\d+\.\d+\.\d+')).Value
         if(-not $v -or [version]$v -lt [version]$c.MinimumVersion){throw ($c.Name+': publisher release is below the 2.5 requirement.')}
         $c.Version=$v;$c.Tag=[string]$release.Tag;$c.File=[string]$release.AssetName;$c.Pinned=[string]$release.Url;$c.Page=[string]$release.PageUrl
     }
-    $release=Resolve-GitHubReleaseAsset -Repo 'dariulone/cyberpunk-vr-port' -AssetPatterns @('(?i)^CyberpunkVRPort[-_].*\.zip$') -IncludePrerelease $false
-    if(-not $release.Resolved){throw 'Cyberpunk VR: the current Windows download could not be checked on GitHub.'}
-    $p.ModVersion=([string]$release.Tag).TrimStart('v','V');$p.ModUrl=[string]$release.Url;$p.ModPage=[string]$release.PageUrl
-    if($p.ModVersion -notmatch '^\d+\.\d+\.\d+$' -or [version]$p.ModVersion -lt [version]'0.2.0'){throw 'The resolved VR release is too old for game 2.5. Retry or use manual recovery.'}
     return $p
 }
 
@@ -203,15 +301,41 @@ function Get-CyberpunkRememberedCurrentRoot {
     return $null
 }
 
+function Get-CyberpunkLastReviewedProfile {
+    $p=Get-CyberpunkCurrentProfile
+    $p.ModVersion='0.2.7'
+    $p.ModUrl='https://github.com/dariulone/cyberpunk-vr-port/releases/download/0.2.7/CyberpunkVRPort-0.2.7.zip'
+    $p.ModPage='https://github.com/dariulone/cyberpunk-vr-port/releases/tag/0.2.7'
+    $p.SelfContained=$true;$p.Components=@();$p.InputLoader=$null;$p.ModSettings=$null
+    $p.UseKnownReleases=$true
+    return $p
+}
+
+function Select-CyberpunkInstallSource {
+    $reviewed=Get-CyberpunkLastReviewedProfile
+    Write-Host '  [1] Current, latest stable VR mod for game 2.5' -ForegroundColor Green
+    Write-Host ('  [2] Last checked version, CyberpunkVRPort '+$reviewed.ModVersion+' for game 2.5') -ForegroundColor White
+    Write-Host '      Uses a fixed download in your normal game folder, replacing the active VR mod.' -ForegroundColor Gray
+    Write-Host '  [3] Separate Depot 2.31 (never update), fixed game, mod and frameworks' -ForegroundColor White
+    Write-Host ''
+    do{$choice=(''+(Read-Host '  Choose 1, 2 or 3 (Enter = Current)')).Trim()}while($choice -notin @('','1','2','3'))
+    switch($choice){'2'{return 'Reviewed'}'3'{return 'Depot'}default{return 'Current'}}
+}
+
+function Get-CyberpunkReviewedSelfContainedProfile {
+    # The recovery option follows the same last-reviewed build as the menu.
+    return Get-CyberpunkLastReviewedProfile
+}
+
 function Get-CyberpunkCurrentProfileWithRecovery {
     while($true){
         try{return Resolve-CyberpunkCurrentProfile}catch{
             Write-Host ('  '+$_.Exception.Message) -ForegroundColor Yellow
             Write-Host '  [R] Check the current downloads again' -ForegroundColor Green
-            Write-Host "  [M] Use the known 2.5-compatible $((Get-CyberpunkCurrentProfile).ModVersion) setup; downloaded ZIPs can be handed over during download recovery" -ForegroundColor White
+            Write-Host "  [M] Use the known 2.5-compatible $((Get-CyberpunkReviewedSelfContainedProfile).ModVersion) setup; downloaded ZIPs can be handed over during download recovery" -ForegroundColor White
             Write-Host '  [O] Open the Current release page' -ForegroundColor Cyan
             $choice=(''+(Read-Host '  Choose R, M or O')).Trim().ToUpperInvariant()
-            if($choice -eq 'M'){$known=Get-CyberpunkCurrentProfile;$known.UseKnownReleases=$true;return $known}
+            if($choice -eq 'M'){$known=Get-CyberpunkReviewedSelfContainedProfile;$known.UseKnownReleases=$true;return $known}
             if($choice -eq 'O'){[void](Open-PCVRPageAfterEnter -Url 'https://github.com/dariulone/cyberpunk-vr-port/releases' -Message 'Press Enter to open the Current releases...')}
             if(-not $choice -and [Console]::IsInputRedirected){throw [IO.EndOfStreamException]::new('Release lookup needs an interactive choice. Nothing was marked complete.')}
         }
@@ -327,38 +451,6 @@ function Install-CyberpunkDepotExtras {
     @{Voice=$lang;PhantomLiberty=$dlc;Packages=$needed}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $GameRoot '.pcvrhub_cyberpunk_depot_extras.json') -Encoding UTF8
 }
 
-function Move-CyberpunkRetiredUi {
-    param([string]$GameRoot)
-    # Third-party HUDitor and Visible Bullets are optional user mods, not ours
-    # to delete merely because the new port no longer requires them.
-    $paths=@('r6\scripts\CyberpunkVRPort_LootUi','r6\scripts\CyberpunkVRPort_SettingsGuard','archive\pc\mod\vrport_menu_native.archive','archive\pc\mod\vrport_menu_panels.archive')
-    foreach($rel in $paths){
-        $path=Join-OwnedRelativePath $GameRoot $rel
-        if(-not(Test-Path -LiteralPath $path)){continue}
-        $dest=Join-OwnedRelativePath $GameRoot ('.pcvrhub_cyberpunk_retired\'+[guid]::NewGuid().ToString('N')+'\'+$rel)
-        [void][IO.Directory]::CreateDirectory((Split-Path $dest -Parent))
-        Move-Item -LiteralPath $path -Destination $dest -ErrorAction Stop
-        Write-Host '  [OK] Older VR menu fix backed up and disabled.' -ForegroundColor Green
-    }
-    $thirdParty=@('r6\scripts\ContactMove','r6\scripts\ScannerUIMove','r6\scripts\TextsMove','r6\scripts\TooltipsMove','r6\scripts\TutorialMove','r6\scripts\HUDitor','bin\x64\plugins\cyber_engine_tweaks\mods\HUDitor','r6\input\HUDitor.xml')
-    $found=@($thirdParty|Where-Object {Test-Path -LiteralPath (Join-OwnedRelativePath $GameRoot $_)})
-    if($found.Count){
-        Write-Host '  Older optional VR UI positioning mods were found. Current has its own VR menus.' -ForegroundColor Yellow
-        Write-Host '  Back up and disable these old layouts? Their files are kept for manual restoration:' -ForegroundColor White
-        foreach($rel in $found){Write-Host ('  '+$rel) -ForegroundColor Gray}
-        $answer=(''+(Read-Host '  Back up and disable old UI layouts [Y/n]')).Trim()
-        if($answer -notmatch '^(?i)n(o)?$'){
-            foreach($rel in $found){
-                $path=Join-OwnedRelativePath $GameRoot $rel
-                $dest=Join-OwnedRelativePath $GameRoot ('.pcvrhub_cyberpunk_retired\ui-'+[guid]::NewGuid().ToString('N')+'\'+$rel)
-                [void][IO.Directory]::CreateDirectory((Split-Path $dest -Parent))
-                Move-Item -LiteralPath $path -Destination $dest -ErrorAction Stop
-            }
-            Write-Host '  [OK] Older UI layouts backed up and disabled.' -ForegroundColor Green
-        }else{Write-Host '  Older UI layouts kept at your request; disable them if they conflict with the native menu.' -ForegroundColor Yellow}
-    }
-}
-
 function global:Initialize-CyberpunkLegacyOwnership {
     param([string]$GameRoot,[string]$HubFolder)
     $manifest=Join-Path $GameRoot '.pcvrhub_cyberpunkvrport_ownership.csv'
@@ -376,6 +468,20 @@ function global:Initialize-CyberpunkLegacyOwnership {
     if($rows.Count){$rows|Export-Csv -LiteralPath $manifest -NoTypeInformation -Encoding UTF8}
 }
 
+function Assert-CyberpunkRouteLauncherTarget {
+    param([string]$GameRoot,[ValidateSet('Current','Depot')][string]$Route)
+    $desktop=if($env:PCVR_HUB_TEST_MODE -eq '1'){$env:PCVR_CYBERPUNK_TEST_DESKTOP}else{[Environment]::GetFolderPath('DesktopDirectory')}
+    if(-not $desktop){return}
+    $name=if($Route -eq 'Depot'){'Cyberpunk 2077 VR 2.31'}else{'Cyberpunk 2077 VR'}
+    $link=Join-Path $desktop ($name+'.lnk')
+    if([IO.File]::Exists($link)){
+        $shortcut=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
+        if(-not(Test-PCVRGameShortcut $shortcut (Join-Path $GameRoot 'PCVR-Cyberpunk\Start VR.vbs') (Get-PCVRGameShortcutInvocation (Join-Path $GameRoot 'PCVR-Cyberpunk\Start-CyberpunkVR.ps1')))){
+            throw 'A different desktop shortcut uses this name. Rename it, then Retry.'
+        }
+    }
+}
+
 function Install-CyberpunkRouteLauncher {
     param([string]$GameRoot,[ValidateSet('Current','Depot')][string]$Route,[string]$HubFolder)
     $stage=Join-Path ([IO.Path]::GetTempPath()) ('CyberpunkLauncher-'+[guid]::NewGuid().ToString('N'))
@@ -386,18 +492,8 @@ function Install-CyberpunkRouteLauncher {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CyberpunkStartupCompatibility.ps1') -Destination $folder -ErrorAction Stop
         Copy-Item -LiteralPath (Join-Path $HubFolder 'UNINSTALL_CyberpunkVR.ps1') -Destination $folder -ErrorAction Stop
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'OwnedModFiles.ps1') -Destination $folder -ErrorAction Stop
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'GameShortcut.ps1') -Destination $folder -ErrorAction Stop
         [IO.File]::WriteAllText((Join-Path $folder 'Uninstall VR.cmd'),"@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -File `"%~dp0UNINSTALL_CyberpunkVR.ps1`"`r`n",[Text.Encoding]::ASCII)
-        $vbs=@'
-Option Explicit
-Dim shell, fso, here, script
-Set shell = CreateObject("WScript.Shell")
-Set fso = CreateObject("Scripting.FileSystemObject")
-here = fso.GetParentFolderName(WScript.ScriptFullName)
-script = fso.BuildPath(here, "Start-CyberpunkVR.ps1")
-shell.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & script & """", 0, False
-'@
-        [IO.File]::WriteAllText((Join-Path $folder 'Start VR.vbs'),$vbs,[Text.Encoding]::ASCII)
-        [void](Install-OwnedModPayload -SourceRoot $stage -GameRoot $GameRoot -Identity 'cyberpunklauncher')
         $desktop=[Environment]::GetFolderPath('DesktopDirectory')
         if($env:PCVR_HUB_TEST_MODE -eq '1'){
             $desktop=$env:PCVR_CYBERPUNK_TEST_DESKTOP
@@ -406,13 +502,23 @@ shell.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden
         }
         $name=if($Route -eq 'Depot'){'Cyberpunk 2077 VR 2.31'}else{'Cyberpunk 2077 VR'}
         if($desktop){
-            $link=Join-Path $desktop ($name+'.lnk');$target=Join-Path $GameRoot 'PCVR-Cyberpunk\Start VR.vbs'
-            $shell=New-Object -ComObject WScript.Shell
-            $shortcut=$shell.CreateShortcut($link)
-            if((Test-Path -LiteralPath $link) -and $shortcut.Arguments -notlike ('*'+$target+'*')){throw 'A different desktop shortcut uses this name. Rename it, then Retry.'}
-            $shortcut.TargetPath=Join-Path $env:WINDIR 'System32\wscript.exe';$shortcut.Arguments='"'+$target+'"'
-            $shortcut.WorkingDirectory=$GameRoot;$shortcut.IconLocation=(Join-Path $GameRoot 'bin\x64\Cyberpunk2077.exe')+',0'
-            $shortcut.Save()
+            $link=Join-Path $desktop ($name+'.lnk')
+            $legacy=Join-Path $GameRoot 'PCVR-Cyberpunk\Start VR.vbs'
+            $starter=Join-Path $GameRoot 'PCVR-Cyberpunk\Start-CyberpunkVR.ps1'
+            if ([IO.File]::Exists($link)) {
+                $shortcut=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
+                if (-not (Test-PCVRGameShortcut $shortcut $legacy (Get-PCVRGameShortcutInvocation $starter))) {
+                    throw 'A different desktop shortcut uses this name. Rename it, then Retry.'
+                }
+            }
+        }
+        # These are generated Hub runtime helpers, not personal settings.
+        # A previous manual repair must not prevent the current launcher from
+        # being placed after the publisher files have already been updated.
+        $generated=@(Get-ChildItem -LiteralPath $folder -File | ForEach-Object { 'PCVR-Cyberpunk\'+$_.Name })
+        [void](Install-OwnedModPayload -SourceRoot $stage -GameRoot $GameRoot -Identity 'cyberpunklauncher' -ReplaceChangedOwnedRelativePaths $generated)
+        if($desktop){
+            Set-PCVRGameShortcut -Path $link -Root $GameRoot -ScriptPath $starter -OldScript $legacy -Icon ((Join-Path $GameRoot 'bin\x64\Cyberpunk2077.exe')+',0')
         }
     }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}}
 }

@@ -29,8 +29,12 @@ function Get-HubLocalApplicationDataRoot {
     if (Get-Variable -Name HubLocalAppDataRootOverride -Scope Global -ErrorAction SilentlyContinue) {
         return [string]$global:HubLocalAppDataRootOverride
     }
-    if ($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_HUB_TEST_LOCALAPPDATA) {
-        try { return [IO.Path]::GetFullPath([string]$env:PCVR_HUB_TEST_LOCALAPPDATA) } catch { return $null }
+    if ($env:PCVR_HUB_TEST_MODE -eq '1') {
+        if ($env:PCVR_HUB_TEST_LOCALAPPDATA) {
+            try { return [IO.Path]::GetFullPath([string]$env:PCVR_HUB_TEST_LOCALAPPDATA) } catch { return $null }
+        }
+        # Test mode must never fall back to the user's actual canonical state.
+        return $null
     }
     try { return [Environment]::GetFolderPath('LocalApplicationData') } catch { return $null }
 }
@@ -500,29 +504,33 @@ function Read-HubStateEnvelopeFile {
 }
 
 function Write-HubTextAtomic {
-    param([string]$Path, [string]$Text, [switch]$KeepPrevious)
-    if (-not $Path) { throw 'No state path was available.' }
-    $parent = Split-Path -Parent $Path
-    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force -ErrorAction Stop | Out-Null }
-    $temp = $Path + '.tmp.' + [Guid]::NewGuid().ToString('N')
-    $swap = $Path + '.swap'
-    $previous = $Path + '.previous'
-    $enc = New-Object Text.UTF8Encoding $false
-    try {
-        [IO.File]::WriteAllText($temp, $Text, $enc)
-        if (Test-Path -LiteralPath $Path -PathType Leaf) {
-            $backup = if ($KeepPrevious) { $previous } else { $swap }
-            if (Test-Path -LiteralPath $backup -PathType Leaf) { Remove-Item -LiteralPath $backup -Force -ErrorAction Stop }
-            [IO.File]::Replace($temp, $Path, $backup, $true)
-            if (-not $KeepPrevious -and (Test-Path -LiteralPath $backup -PathType Leaf)) {
-                Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
-            }
-        } else {
-            [IO.File]::Move($temp, $Path)
+    param([string]$Path,[string]$Text,[switch]$KeepPrevious)
+    if(-not $Path){throw 'No state path was available.'}
+    $Path=[IO.Path]::GetFullPath($Path)
+    $toIo = {
+        param([string]$Value)
+        $absolute=[IO.Path]::GetFullPath($Value)
+        if([IO.Path]::DirectorySeparatorChar -eq '\' -and -not $absolute.StartsWith('\\?\')){
+            if($absolute.StartsWith('\\')){return '\\?\UNC\'+$absolute.Substring(2)}
+            return '\\?\'+$absolute
         }
-    } finally {
-        if (Test-Path -LiteralPath $temp -PathType Leaf) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue }
+        return $absolute
     }
+    $pathIo=& $toIo $Path
+    if([IO.Directory]::Exists($pathIo)){throw "The state target is a directory, not a file: $Path"}
+    [void][IO.Directory]::CreateDirectory((& $toIo ([IO.Path]::GetDirectoryName($Path))))
+    $tempIo=& $toIo ($Path+'.tmp.'+[guid]::NewGuid().ToString('N'))
+    $swapIo=& $toIo ($Path+'.swap')
+    $previousIo=& $toIo ($Path+'.previous')
+    try{
+        [IO.File]::WriteAllText($tempIo,$Text,(New-Object Text.UTF8Encoding $false))
+        if([IO.File]::Exists($pathIo)){
+            $backup=if($KeepPrevious){$previousIo}else{$swapIo}
+            if([IO.File]::Exists($backup)){[IO.File]::Delete($backup)}
+            [IO.File]::Replace($tempIo,$pathIo,$backup,$true)
+            if(-not $KeepPrevious -and [IO.File]::Exists($backup)){try{[IO.File]::Delete($backup)}catch{}}
+        }else{[IO.File]::Move($tempIo,$pathIo)}
+    }finally{if([IO.File]::Exists($tempIo)){try{[IO.File]::Delete($tempIo)}catch{}}}
 }
 
 function Test-HubFilesByteIdentical {

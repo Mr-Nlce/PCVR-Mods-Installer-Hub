@@ -31,7 +31,7 @@ function Get-CodiesVRGame($Profile) {
         $candidates+=@('C:\Program Files\EA Games\GRID Legends','C:\Program Files (x86)\Origin Games\GRID Legends')
     }
     foreach($root in @($candidates|Select-Object -Unique)){if($root -and (Test-Path -LiteralPath (Join-Path $root $Profile.Exe) -PathType Leaf)){return [IO.Path]::GetFullPath($root)}}
-    $picked=Get-GameFolderInteractive -GameName $Profile.Title -ProbeFile $Profile.Exe
+    $picked=Get-GameFolderInteractive -GameName $Profile.Title -ProbeFile $Profile.Exe -HubGameId $Profile.Id
     if(-not $picked -or -not(Test-Path -LiteralPath (Join-Path $picked $Profile.Exe) -PathType Leaf)){throw "Choose the game folder containing $($Profile.Exe)."}
     [void](Save-HubRememberedGameFolder -GameId $Profile.Id -Title $Profile.Title -GameDir $picked -ProbeFiles @($Profile.Exe) -UserSelected)
     return [IO.Path]::GetFullPath($picked)

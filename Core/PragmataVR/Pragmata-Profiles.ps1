@@ -30,8 +30,7 @@ function Set-PragmataLaunchers([string]$Stage){
  foreach($mod in @('modern','legacy')){
   $script="`$ErrorActionPreference='Stop'`r`n. (Join-Path `$PSScriptRoot 'Pragmata-Profiles.ps1')`r`ntry { Invoke-PragmataPlay -Game ([IO.Path]::GetFullPath((Join-Path `$PSScriptRoot '..\..\..'))) -Mod '$mod' } catch { if(`$env:PCVR_HUB_TEST_MODE -eq '1'){throw};Add-Type -AssemblyName System.Windows.Forms;[void][Windows.Forms.MessageBox]::Show(`$_.Exception.Message,'Pragmata VR') }"
   [IO.File]::WriteAllText((Join-Path $target ($mod+'.ps1')),$script,[Text.UTF8Encoding]::new($false))
-  $vbs="Set f=CreateObject(""Scripting.FileSystemObject"")`r`nSet s=CreateObject(""WScript.Shell"")`r`ns.Run ""powershell.exe -NoProfile -ExecutionPolicy Bypass -File "" & Chr(34) & f.BuildPath(f.GetParentFolderName(WScript.ScriptFullName), ""$mod.ps1"") & Chr(34), 0, False`r`n"
-  [IO.File]::WriteAllText((Join-Path $target ($mod+'.vbs')),$vbs,[Text.UTF8Encoding]::new($false))
+
  }
 }
 function Invoke-PragmataPlay([string]$Game,[ValidateSet('modern','legacy')][string]$Mod){

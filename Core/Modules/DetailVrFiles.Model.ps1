@@ -48,6 +48,13 @@ function global:Get-DetailVrLaunchRows {
         }
         return $rows.ToArray()
     }
+    if($Game.Id -eq 'portal-2-vr'){
+        $enrichedRoot=Get-AlternativeModValue -Source $State -Name 'ModARoot'
+        if(-not $enrichedRoot){$enrichedRoot=$gameRoot}
+        & $add $Game.ModAName $Game.ModAProbeFile '' $enrichedRoot
+        & $add $Game.ModBName ('steam://rungameid/'+$Game.SteamId) '' '' 'Steam'
+        return $rows.ToArray()
+    }
     if($Game.TeardownDualLaunch){
         # Reading this page describes the existing switch-then-Steam route;
         # it must not activate either mod or invoke the mode helper.

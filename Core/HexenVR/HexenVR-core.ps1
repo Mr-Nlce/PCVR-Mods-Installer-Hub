@@ -1,3 +1,7 @@
+param([ValidateSet('','gameordie','gzdoomvr')][string]$Mod='')
+. (Join-Path $PSScriptRoot '..\Modules\DoomVRGameOrDie.ps1')
+if (Select-PCVRDoomVRPort -GameId 'hexen-vr' -Mod $Mod) { return }
+
 # ============================================================
 # Hexen VR - GZDoomVR Installer
 # ============================================================

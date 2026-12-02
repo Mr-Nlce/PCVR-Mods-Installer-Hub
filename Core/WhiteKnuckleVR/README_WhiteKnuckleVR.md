@@ -1,5 +1,7 @@
 # White Knuckle VR
 
+The [official v1.2.1 ZIP](https://github.com/kyanite-rock/White_Knuckle_VR/releases/download/v1.2.1/WhiteKnuckleVR_v1.2.1.zip) is available as a fallback for the current Steam route when GitHub release lookup is unavailable.
+
 ## About the Game
 
 White Knuckle is a first-person speed-climbing game. This mod adds stereoscopic
@@ -40,6 +42,8 @@ Current v1.2.1 fixes the VR settings menu offset and physical climbing orientati
 The independent depot freezes this game build, v1.2.0 and BepInEx 5.4.23.2;
 future Current updates do not change any pinned depot component.
 If the current release cannot be checked online, setup offers the official release page and a versioned ZIP from Downloads for confirmation. It does not silently install the depot's older mod into Current.
+
+The official v1.2.1 ZIP is available for option 1, **Current**. The official v1.2.0 download currently returns 404. For a fresh option 2 installation, supply an existing copy of `WhiteKnuckleVR_v1.2.0.zip` when setup offers manual file selection.
 
 The following v1.1.4 changes remain part of the current release:
 

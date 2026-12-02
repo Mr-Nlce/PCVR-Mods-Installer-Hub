@@ -8,15 +8,16 @@ controller. The game itself is not modified; the hook is a recoverable
 
 ## Current release and game compatibility
 
-GRW-XR **v0.13.0** restores the tested side-by-side stereo configuration after the first upload of the same tag mistakenly contained an older configuration. Reinstall with the re-issued ZIP if you saw flicker, double vision or head jitter. Its publisher setup saves the previous `grwxr.cfg` as `grwxr.cfg.previous`. The author reports an in-headset outpost run with head-following upper body, physical lean and crouch, and weapon recoil that does not shake the view. The mod still uses engine addresses tied to exact Wildlands executables, so later Ubisoft updates need their own compatibility check. The Hub Current fallback is this reviewed v0.13.0 ZIP; the separate depot below remains pinned to v0.11.1.
+GRW-XR **v0.30.0** adds manual magazine reloads, weapons on body holsters and a support-hand grip. The current route downloads the newest compatible publisher release; its older direct fallback is v0.20.5. The separate Build 24821571 depot remains pinned to v0.11.1. The controls and limitations below describe current 0.30.0; an older fallback or Depot has its own release's controls. [0.30.0 notes](https://github.com/Firejumper93/GhostReconWildlandsVR/releases/tag/v0.30.0)
+
+**Current 0.30.0: singleplayer only. Co-op is broken:** the view, body or weapon can attach to the other player. The HUD may be cut off or doubled; turn the game's crosshair off and aim with the sights. A new release is needed to address these limits.
 
 If the game opens to a black screen and closes, disable the Ubisoft Connect in-game overlay. The publisher has reproduced a first-frame freeze with it. Disable the Steam overlay as well when troubleshooting; the mod's `install.bat` warns about these settings without changing them.
 
 The installer therefore offers two independent routes:
 
 - **Current:** the normal Steam or Ubisoft Connect installation plus the newest
-  GRW-XR prerelease. This remains the right choice after the author publishes a
-  release compatible with the September 15, 2026 game update.
+  GRW-XR prerelease. The mod checks the executable it recognizes and stays flat on unsupported game builds.
 - **Build 24821571:** a separate Steam depot copy of the last verified game
   build plus pinned GRW-XR v0.11.1. The normal Steam folder is not overwritten.
   This route contains the English or German base campaign; paid DLC depots are
@@ -36,17 +37,13 @@ of downloads and about 77.3 GiB once assembled.
 - The weapon pose follows the right controller and supports a two-hand hold.
 - Magnified scopes use a comfortable overlay and current shots pass through it
   correctly.
-- Controller buttons are translated to normal gamepad input. There are no
-  rendered hands, physical reloads or gesture interactions.
-- Hip-fire ballistics still follow the game's aim rather than a fully physical
-  muzzle. Aiming through the game's sights remains the accurate route.
+- Manual reload: tap [[B]] to eject a magazine, take a fresh one with [[Left Grip]] from the upper-left chest and seat it in the weapon. There is no charging-handle step yet.
+- Shots follow the tracked weapon's muzzle. Raise a scope to the right eye for magnification; aiming is still being tuned.
 - Wide-angle edges, vehicles and some body presentation remain experimental.
 
-## Solo and private co-op only
+## Singleplayer and version limits
 
-Use GRW-XR only in singleplayer or a private co-op session. Do not enter PvP or
-public matchmaking with the proxy installed. The safest test route is offline
-solo play, especially after a game update.
+Use current 0.30.0 in singleplayer. Do not enter PvP or public matchmaking with the proxy installed. Older releases permitted private co-op experimentally; that does not make current 0.30.0 co-op safe or functional.
 
 ## Before launching
 
@@ -69,6 +66,17 @@ its local files remain intact.
 
 | Button | Action |
 |---|---|
+| [[B]] tap | Eject the weapon magazine |
+| [[Left Grip]] at upper-left chest | Take a fresh magazine; push it into the magazine well |
+| [[Left Grip]] at the handguard | Hold the weapon with the support hand until released |
+| [[Grip]] at either shoulder / right hip | Draw a main weapon / pistol |
+| [[Grip]] outside the left thigh | Take a grenade |
+| [[X]] hold | Interact |
+| [[Left Menu]] hold about one second | Recenter and reset standing height |
+| [[Left Stick Click]] | Sprint |
+| [[Right Grip]] + [[A]] | Change shoulder |
+| [[Right Grip]] + [[B]] | Use binoculars |
+| [[Right Grip]] + [[X]] | Toggle night vision |
 | [[F1]] | Open or close the controller-driven settings panel |
 | [[F2]] | Toggle first person and recenter |
 | [[Home]] | Recenter the view |
@@ -79,11 +87,14 @@ its local files remain intact.
 | [[Delete]] | Reset that setting |
 | [[End]] | Start the guided test run |
 
-`Numpad 0` through `Numpad 9` load complete preset files from
+[[Numpad 0]] through [[Numpad 9]] load complete preset files from
 `GRWVR\presets`; an accidental press can therefore change several settings at
 once. The live configuration is `GRWVR\grwxr.cfg`.
 
 ## Logs and troubleshooting
+
+Never use TAA: choose SMAA or Off. Below roughly 70 FPS, runtime reprojection can make the body and weapon jitter; lower render resolution or graphics quality. The first seconds after loading can look doubled while the second-eye camera starts. Recenter if the aircraft entry camera sits wrong.
+
 
 Run `GRWVR\Collect-Logs.bat` and include its ZIP in a report. A log ending in
 `no headset available` means the runtime had no awake headset when VR was

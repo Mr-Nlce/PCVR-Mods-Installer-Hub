@@ -1,0 +1,12 @@
+[
+  {"name":"Blur VR","old":"PCVR-Launcher/Start VR.vbs","script":"PCVR-Launcher/Start-VR.ps1"},
+  {"name":"Hitman Contracts VR","old":"PCVR-Launcher/Start VR.vbs","script":"PCVR-Launcher/Start-VR.ps1"},
+  {"name":"Ratchet & Clank 1 VR","old":"PCVR-Launcher/Start VR.vbs","script":"PCVR-Launcher/Start-VR.ps1"},
+  {"name":"Wreckfest VR","old":"PCVR-Launcher/Start VR.vbs","script":"PCVR-Launcher/Start-VR.ps1"},
+  {"name":"Wreckfest 2 VR","old":"PCVR-Launcher/Start VR.vbs","script":"PCVR-Launcher/Start-VR.ps1"},
+  {"name":"Aliens versus Predator 2 VR","old":"PCVR-Launcher/Start VR.vbs","script":"PCVR-Launcher/Start-AvP2VR.ps1"},
+  {"name":"Cyberpunk 2077 VR","old":"PCVR-Cyberpunk/Start VR.vbs","script":"PCVR-Cyberpunk/Start-CyberpunkVR.ps1"},
+  {"name":"Cyberpunk 2077 VR 2.31","old":"PCVR-Cyberpunk/Start VR.vbs","script":"PCVR-Cyberpunk/Start-CyberpunkVR.ps1"},
+  {"name":"GTA IV VR (bordplate)","old":"_vrmods/VRLaunch/Start GTA4 bordplate.vbs","script":"_vrmods/VRLaunch/Start-GTA4VR.ps1","args":"-Mod bordplate"},
+  {"name":"GTA IV VR (gamepad)","old":"_vrmods/VRLaunch/Start GTA4 gamepad.vbs","script":"_vrmods/VRLaunch/Start-GTA4VR.ps1","args":"-Mod gamepad"}
+]

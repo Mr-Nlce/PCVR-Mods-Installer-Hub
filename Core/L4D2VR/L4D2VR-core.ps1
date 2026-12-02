@@ -7,6 +7,7 @@
 # Invoke-InstallerFallback, Get-GameFolderInteractive).
 # These replace hard "exit 1" aborts with manual fallback prompts.
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
 
 $Host.UI.RawUI.WindowTitle = "Left 4 Dead 2 VR Mod Installer"
 $ErrorActionPreference = "Stop"
@@ -20,8 +21,9 @@ $GAME_EXE = "left4dead2.exe"
 # rather than pinning a static download URL.
 $GITHUB_RELEASES_URL = "https://github.com/keyou91/l4d2vr/releases"
 $L4D2VR_ASSET_NAME = "L4D2VR.zip"
-$l4d2FixtureMode = $env:PCVR_HUB_TEST_MODE -eq '1' -and [bool]$env:PCVR_L4D2_TEST_ROOT
+$l4d2FixtureMode = $env:PCVR_HUB_TEST_MODE -eq '1'
 if ($l4d2FixtureMode) {
+ if (-not $env:PCVR_L4D2_TEST_ROOT) { throw 'L4D2 testing requires an isolated Steam fixture.' }
  $l4d2FixtureRoot = [IO.Path]::GetFullPath($env:PCVR_L4D2_TEST_ROOT)
  $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
  if (-not $l4d2FixtureRoot.StartsWith($tempRoot,[StringComparison]::OrdinalIgnoreCase) -or
@@ -30,7 +32,7 @@ if ($l4d2FixtureMode) {
  }
 }
 
-$LAUNCH_PARAMS = "-heapsize 524288 -processheap -high -novid +crosshair 0 -w 1280 -h 720 +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0"
+$LAUNCH_PARAMS = "-insecure -heapsize 524288 -processheap -high -novid -windowed"
 
 # -------------------------------------------------------
 # Helpers
@@ -54,7 +56,7 @@ function Write-Step {
 function Write-OK { param($text) Write-Host " [OK] $text" -ForegroundColor Green }
 function Write-Warn { param($text) Write-Host " [!!] $text" -ForegroundColor Yellow }
 function Write-Fail { param($text) Write-Host " [XX] $text" -ForegroundColor Red }
-function Write-Info { param($text) Write-Host " [..] $text" -ForegroundColor Gray }
+function Write-Info { param($text) Write-Host " $text" -ForegroundColor Gray }
 
 function Test-L4D2VRArchive([string]$Path) {
  if (-not $Path -or -not (Test-DownloadedPayload -Path $Path -IntendedPath 'L4D2VR.zip')) { return $false }
@@ -62,13 +64,16 @@ function Test-L4D2VRArchive([string]$Path) {
   Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
   $archive = [IO.Compression.ZipFile]::OpenRead($Path)
   try {
-   $found = $false
+   $names = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+   $roots = @()
    foreach ($entry in $archive.Entries) {
     $name = $entry.FullName.Replace('/', '\')
     if ($name.StartsWith('\') -or $name -match '(^|\\)\.\.(\\|$)|^[A-Za-z]:') { return $false }
-    if ($name -match '(^|\\)openvr_api\.dll$') { $found = $true }
+    [void]$names.Add($name)
+    if ($name -match '(?i)(^|\\)openvr_api\.dll$') { $roots += $name.Substring(0,$name.Length-'openvr_api.dll'.Length) }
    }
-   return $found
+   foreach($root in $roots){if($names.Contains($root+'d3d9.dll')){return $true}}
+   return $false
   } finally { $archive.Dispose() }
  } catch { return $false }
 }
@@ -89,7 +94,7 @@ function Find-L4D2VRManualArchive([string]$Destination) {
 
 if ($env:PCVR_L4D2_LIBRARY_ONLY -eq '1') { return }
 
-function Pause-User { param($text = "Press Enter to continue...", $Color = "Yellow") Write-Host ""; Write-Host " >>> $text " -ForegroundColor Black -BackgroundColor Yellow; Read-Host }
+function Pause-User { param($text = "Press Enter to continue...", $Color = "Yellow") [void](Wait-PCVRExplicitEnter -Message $text) }
 
 function Get-SteamPath {
  if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT)) { return $env:PCVR_STEAM_ROOT } # Linux Hub only
@@ -138,6 +143,7 @@ function Find-GamePath {
 # Step 1 (find game) + Step 4 (download + extract latest ZIP) plus
 # the optional Config Tool prompt at the end.
 Write-Header
+Show-AntivirusNotice -Compact
 Write-Host " Choose what to do:" -ForegroundColor White
 Write-Host ""
 Write-Host " [1] Full Install - first time, or to redo everything" -ForegroundColor White
@@ -194,26 +200,23 @@ if (-not $steamPath) {
  }
 }
 
-$libraries = Get-SteamLibraries $steamPath
-$gamePath = Find-GamePath $libraries
-if (-not $gamePath) { $gamePath = Find-SteamGameFolder -AppId "550" -SteamFolderNames @("Left 4 Dead 2") }
+$libraries = if ($l4d2FixtureMode) { @($steamPath) } else { Get-SteamLibraries $steamPath }
+if(-not $gamePath){$gamePath = Find-GamePath $libraries}
+if ($l4d2FixtureMode -and (-not $gamePath -or $gamePath -ne (Join-Path $l4d2FixtureRoot 'Steam\steamapps\common\Left 4 Dead 2'))) {
+ throw 'L4D2 fixture game not found in its isolated Steam library.'
+}
+if (-not $gamePath) { $gamePath = Find-SteamGameFolder -AppId "550" -SteamFolderNames @("Left 4 Dead 2") -HubGameId 'left-4-dead-2-vr' }
 
 if (-not $gamePath) {
  Write-Warn "Left 4 Dead 2 not found in Steam libraries automatically."
- Write-Host " Please enter the Left 4 Dead 2 installation folder path manually:" -ForegroundColor White
- Write-Host " Example: C:\Program Files (x86)\Steam\steamapps\common\Left 4 Dead 2" -ForegroundColor Gray
- while (-not $gamePath) {
- $rawInput = (Read-Host " Game path").Trim().Trim('"')
- if (Test-Path $rawInput) {
- $gamePath = $rawInput
- Write-OK "Game path set: $gamePath"
- } else {
- Write-Fail "Path not found: $rawInput"
- }
- }
+ $gamePath=Get-GameFolderInteractive -GameName $GAME_NAME -ProbeFile $GAME_EXE -HubGameId 'left-4-dead-2-vr' -ManualUrl 'https://store.steampowered.com/app/550/'
 } else {
  Write-OK "Left 4 Dead 2 found: $gamePath"
 }
+if($gamePath -in @('skip','quit',$null) -or -not(Test-Path -LiteralPath $gamePath -PathType Container) -or -not(Test-PCVRGameInstallProof -GameId 'left-4-dead-2-vr' -Root $gamePath)){
+ throw 'The original Left 4 Dead 2 game folder was not selected. No mod files were copied.'
+}
+$gamePath=[IO.Path]::GetFullPath($gamePath)
 
 # -------------------------------------------------------
 # STEP 2: In-game video settings (full install only)
@@ -221,25 +224,20 @@ if (-not $gamePath) {
 if (-not $updateOnly) {
  Write-Step 2 $totalSteps "Video Settings"
 
- Write-Host " Before installing, please set the following in-game video settings:" -ForegroundColor White
+ Write-Host " Start the normal game once to finish its initial setup, then close it." -ForegroundColor White
  Write-Host ""
- Write-Host " Film Grain Amount -> all the way down (0)" -ForegroundColor Yellow
- Write-Host " Filtering Mode -> Anisotropic 16x" -ForegroundColor Yellow
- Write-Host " Shader Detail -> Very High" -ForegroundColor Yellow
- Write-Host " Effect Detail -> High" -ForegroundColor Yellow
- Write-Host " Model / Texture Detail -> High" -ForegroundColor Yellow
- Write-Host " PAGED Pool Memory -> High" -ForegroundColor Yellow
+ Write-Host " Configure multicore rendering and anti-aliasing in the VR Config Menu," -ForegroundColor Yellow
+ Write-Host " not in the game's video settings. The menu is available in a level after installation." -ForegroundColor Yellow
  Write-Host ""
- Write-Info "Note: If you use many Workshop mods or HD texture packs, set"
- Write-Info "PAGED Pool Memory to Low instead - this prevents crashes."
+ Write-Info 'Use the normal DirectX 9 launch option, not Steam Vulkan or -vulkan.'
  Write-Host ""
 
- Pause-User "Press Enter to launch Left 4 Dead 2 and apply these settings..."
+ Pause-User "Press Enter to launch Left 4 Dead 2 for its initial setup..."
  Start-Process "steam://rungameid/550"
 
  Write-Host ""
  Write-Host " Left 4 Dead 2 is launching." -ForegroundColor White
- Write-Host " Go to Options -> Video -> Advanced and apply the settings listed above." -ForegroundColor Gray
+ Write-Host " Finish the game's initial setup, then close the game before continuing." -ForegroundColor Gray
  Write-Host ""
 
  Pause-User "Press Enter once you have applied the video settings and closed the game..."
@@ -335,10 +333,21 @@ try {
  Write-Info 'Extracting and copying the mod; this may take several minutes.'
  Expand-Archive -LiteralPath $vrZip -DestinationPath $vrExtract -Force -ErrorAction Stop
  $vrPayload = Get-ExtractedPayloadRoot -ExtractDir $vrExtract -RelModFile 'openvr_api.dll'
- Get-ChildItem -LiteralPath $vrPayload | ForEach-Object {
-  Copy-Item -LiteralPath $_.FullName -Destination $gamePath -Recurse -Force -ErrorAction Stop
+ $activeHook=Join-Path $gamePath 'd3d9.dll';$parkedHook=Join-Path $gamePath 'd3d9.dll.off'
+ $wasFlat=-not [IO.File]::Exists($activeHook) -and [IO.File]::Exists($parkedHook)
+ $copyPayload={
+  [void](Merge-DirectoryTreeVerified -Source $vrPayload -Destination $gamePath -Label 'L4D2VR publisher files' -KeepExistingRelativePaths @('vr\config.txt','vr\haptics_config.txt'))
+  foreach($path in @((Join-Path $gamePath 'openvr_api.dll'),$activeHook)){Write-PCVRFileCheckResult -Path $path -Present ([IO.File]::Exists($path)) -Phase 'after-publisher-copy-before-mode'}
+  if($wasFlat){[void](Merge-PathItemVerified -Source $activeHook -Destination $parkedHook -Label 'Parked L4D2VR hook');Remove-Item -LiteralPath $activeHook -Force -ErrorAction Stop}
+  foreach($path in @((Join-Path $gamePath 'openvr_api.dll'),$(if($wasFlat){$parkedHook}else{$activeHook}))){Write-PCVRFileCheckResult -Path $path -Present ([IO.File]::Exists($path)) -Phase 'after-mode-restored'}
+ }.GetNewClosure()
+ & $copyPayload
+ $required=@((Join-Path $gamePath 'openvr_api.dll'),$(if($wasFlat){$parkedHook}else{$activeHook}))
+ foreach($path in $required){Write-PCVRFileCheckResult -Path $path -Present ([IO.File]::Exists($path)) -Phase 'immediately-after-copy'}
+ if(-not(Confirm-PlacedFilesSurvive -Paths $required -GameDir $gamePath -Recopy $copyPayload -NoClear)){
+  throw 'Required L4D2VR libraries remain missing after copying. Check the selected folder, permissions and installer log.'
  }
- $null = Assert-PayloadDelivered -ExtractDir $vrExtract -TargetDir $gamePath -RelModFile 'openvr_api.dll' -Label 'L4D2VR'
+ foreach($path in $required){Write-PCVRFileCheckResult -Path $path -Present ([IO.File]::Exists($path)) -Phase 'before-version-receipt'}
  if ($tagName) { Write-OK "L4D2VR $tagName downloaded and extracted!" }
  else { Write-OK 'L4D2VR downloaded and extracted!' }
 } finally {
@@ -346,36 +355,14 @@ try {
 }
 
 # -------------------------------------------------------
-# VR Config Tool
+# Current publisher in-game settings
 # -------------------------------------------------------
 Write-Host ""
 Write-Host " Downloaded and extracted." -ForegroundColor Green
-Write-Host ""
-Write-Host " Would you like to open the VR Mod settings?" -ForegroundColor White
-Write-Info " If you change anything, remember to click Save at the top."
-Write-Host ""
-Write-Host " [Y] Yes, open L4D2VR Config Tool" -ForegroundColor White
-Write-Host " [N] No, I am done" -ForegroundColor Gray
-Write-Host ""
-
-$choice = ""
-while ($choice -notin @("y","n","Y","N")) {
- $choice = (Read-Host " Your choice (Y/N)").Trim()
-}
-
-if ($choice -in @("y","Y")) {
- $configTool = Join-Path $gamePath "L4D2VRConfigTool.exe"
- if (Test-Path $configTool) {
- Write-OK "Opening L4D2VR Config Tool..."
- Start-Process $configTool
- } else {
- Write-Warn "L4D2VRConfigTool.exe not found in game folder."
- Write-Info "Expected location: $configTool"
- }
-}
+Write-Info 'This version uses the in-game VR Config Menu. Press F8 in a level, or open it from the pause menu, then Save.'
 
 # Record install path for the post-install VR-Ready refresh (no full scan needed).
-try { Set-Content -Path (Join-Path $PSScriptRoot ".installed_path") -Value $gamePath -Encoding UTF8 -Force } catch {}
+Set-Content -LiteralPath (Join-Path $PSScriptRoot ".installed_path") -Value $gamePath -Encoding UTF8 -Force -ErrorAction Stop
 # Rolling-release source of truth: this repo can replace L4D2VR.zip under
 # the same tag, so the Hub compares the asset's updated_at timestamp rather
 # than tag_name. Record that exact timestamp beside the installed payload.
@@ -399,14 +386,13 @@ Write-Host "============================================================" -Foreg
 if ($updateOnly) {
  Write-Host " Update Complete" -ForegroundColor White
  Write-Host ""
- Write-Host " [x] L4D2VR$(if ($tagName) { " $tagName" }) mod files refreshed" -ForegroundColor Green
- Write-Host " [-] Video settings and launch parameters untouched" -ForegroundColor Gray
+ Write-Host " [OK] L4D2VR$(if ($tagName) { " $tagName" }) mod files refreshed" -ForegroundColor Green
+ Write-Host " Video settings and launch parameters untouched" -ForegroundColor Gray
 } else {
  Write-Host " Installation Complete" -ForegroundColor White
  Write-Host ""
- Write-Host " [x] L4D2VR$(if ($tagName) { " $tagName" }) installed" -ForegroundColor Green
- Write-Host " [x] Video settings configured in-game" -ForegroundColor Green
- Write-Host " [x] Launch parameters set in Steam" -ForegroundColor Green
+ Write-Host " [OK] L4D2VR$(if ($tagName) { " $tagName" }) installed" -ForegroundColor Green
+ Write-Host " Publisher video/VR settings and Steam launch options covered above" -ForegroundColor Gray
 }
 Write-Host "============================================================" -ForegroundColor Magenta
 Write-Host ""
@@ -424,4 +410,4 @@ Write-Host " Disable 'Present Non-VR Applications on Theater Screen Upon Launch'
 Write-Host ""
 Write-Host " No Mercy. Dead Center. Now in VR. Good luck, Survivor!" -ForegroundColor Magenta
 Write-Host ""
-Pause-User "Press Enter to exit..."
+Pause-User "Press Enter to close setup..."

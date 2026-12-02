@@ -124,8 +124,8 @@ function Get-WKRelease([ValidateSet('Current','Depot')][string]$Mode='Current'){
     if($env:PCVR_WK_TEST_RELEASE_JSON){$args.ReleaseData=Get-Content -LiteralPath $env:PCVR_WK_TEST_RELEASE_JSON -Raw|ConvertFrom-Json}
     $r=Resolve-GitHubReleaseAsset @args
     if(-not $r.Resolved -or -not(Test-IsTrackableInstalledVersion ([string]$r.Tag))){
-        Write-Host '  [!!] The current White Knuckle VR release could not be checked on GitHub.' -ForegroundColor Yellow
-        return [pscustomobject]@{Tag='';Url='';Name='';PageUrl=$RELEASES;Manual=$true}
+        Write-Host '  [!!] GitHub could not confirm the newest version. Using the official v1.2.1 download as a fallback.' -ForegroundColor Yellow
+        return [pscustomobject]@{Tag='v1.2.1';Url="$RELEASES/download/v1.2.1/WhiteKnuckleVR_v1.2.1.zip";Name='WhiteKnuckleVR_v1.2.1.zip';PageUrl=$RELEASES;Manual=$false;Fallback=$true}
     }
     return [pscustomobject]@{Tag=[string]$r.Tag;Url=[string]$r.Url;Name=[string]$r.AssetName;PageUrl=[string]$r.PageUrl;Manual=$false}
 }
@@ -191,7 +191,7 @@ function global:Invoke-WhiteKnuckleVRInstaller{
     try{
         Clear-Host;Write-Host ('='*60) -ForegroundColor Magenta;Write-Host '  White Knuckle VR - Installer' -ForegroundColor Cyan;Write-Host ('='*60) -ForegroundColor Magenta
         Write-Host '  [1] Current Steam build + newest stable WhiteKnuckleVR release' -ForegroundColor Cyan
-        Write-Host "  [2] Independent build $DEPOT_BUILD + pinned WhiteKnuckleVR $PINNED_MOD" -ForegroundColor Cyan
+        Write-Host "  [2] Independent build $DEPOT_BUILD (never update) + pinned WhiteKnuckleVR $PINNED_MOD" -ForegroundColor Cyan
         Write-Host "      Default game folder: $DEPOT_ROOT (or choose another)." -ForegroundColor Gray
         Write-Host '      The normal Steam installation stays separate.' -ForegroundColor Gray
         Write-Host '  BepInEx 5 x64 is required. The first mod launch is flat; the' -ForegroundColor Yellow
@@ -224,6 +224,10 @@ function global:Invoke-WhiteKnuckleVRInstaller{
         }
         $work=Join-Path ([IO.Path]::GetTempPath()) ('pcvr_wk_'+[Guid]::NewGuid().ToString('N'));[void][IO.Directory]::CreateDirectory($work)
         $modArchive=Join-Path $work 'WhiteKnuckleVR.zip'
+        if($release.Fallback -and (Test-Path -LiteralPath (Join-Path $game 'WhiteKnuckleVR\version.txt') -PathType Leaf)){
+            $installedVersion = (Get-Content -LiteralPath (Join-Path $game 'WhiteKnuckleVR\version.txt') -Raw).Trim() -as [version]
+            if($installedVersion -and $installedVersion -gt [version]'1.2.1'){$release.Manual=$true}
+        }
         if($release.Manual){$release=Get-WKManualArchive -Destination $modArchive}
         elseif($release.Local){Copy-Item -LiteralPath $release.Url -Destination $modArchive -Force -ErrorAction Stop}
         else{$modDownload=Invoke-SafeDownload -Urls @($release.Url) -Destination $modArchive -Label "WhiteKnuckleVR $($release.Tag)" -ExpectedReleaseTag ([string]$release.Tag) -ManualUrl $release.PageUrl -AllowSkip $false;if($modDownload -ne $true -and [string]$modDownload -notin @('retry','manual')){throw 'The White Knuckle VR release was not downloaded.'}}

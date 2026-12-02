@@ -80,7 +80,7 @@ function global:Resolve-ReadmeAbbreviatedPath {
         for ($i = 1; $i -lt $parts.Count; $i++) {
             $anchor = $parts[$i..($parts.Count - 1)] -join '\'
             if ($path -eq $anchor -or $path.StartsWith($anchor + '\', [StringComparison]::OrdinalIgnoreCase)) {
-                $relative = $path.Substring($anchor.Length).TrimStart('\')
+                $relative = $path.Substring($anchor.Length).TrimStart('\','/')
                 $anchored = $true
                 break
             }
@@ -93,7 +93,7 @@ function global:Resolve-ReadmeAbbreviatedPath {
             $example = $path -replace '^steamapps\\common\\', ''
             foreach ($name in $names) {
                 if ($name -and ($example -eq $name -or $example.StartsWith($name + '\', [StringComparison]::OrdinalIgnoreCase))) {
-                    $relative = $example.Substring($name.Length).TrimStart('\')
+                    $relative = $example.Substring($name.Length).TrimStart('\','/')
                     break
                 }
             }

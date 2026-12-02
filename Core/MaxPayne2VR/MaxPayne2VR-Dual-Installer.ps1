@@ -52,6 +52,7 @@ $committed=$false
 try {
     Write-Host '';Write-Host '--- [1/4] Resolving the publisher release ---' -ForegroundColor Cyan
     $fixtureArchive=$null
+    $bundle=$null
     if($Mod -eq 'evil') {
         $repo='evilSheep/max-payne-2-vr'
         $fallbackName='max-payne-2-vr-v0.1.0-rc.67.zip'
@@ -61,9 +62,10 @@ try {
             $fixtureArchive=[IO.Path]::GetFullPath($env:PCVR_MP2_TEST_ARCHIVE)
             $release=[pscustomobject]@{Tag=$env:PCVR_MP2_TEST_TAG;Url='';PageUrl='https://github.com/evilSheep/max-payne-2-vr/releases'}
         } else {
-            $release=Resolve-GitHubReleaseAsset -Repo $repo -AssetPatterns @('(?i)^max-payne-2-vr-v.+\.zip$') -IncludePrerelease $true -SkipReleasesWithoutMatchingAsset -FallbackUrl $fallbackUrl -FallbackTag 'v0.1.0-rc.67' -FallbackAssetName $fallbackName
+            $bundle=Get-MP2EvilReleaseBundle
+            $release=$bundle.Full
         }
-        $version=([string]$release.Tag).TrimStart('v')
+        $version=if($bundle){$bundle.Version}else{([string]$release.Tag).TrimStart('v')}
     } else {
         $repo='betotron/MaxPayne2VR-release'
         $fallbackName='MaxPayne2VR-v1.2.zip'
@@ -99,6 +101,7 @@ try {
         if(-not $package -and (Test-Path -LiteralPath (Join-Path $out 'setup-files\tools\release_install.py') -PathType Leaf)) { $package=$out }
         if(-not $package) { throw 'The publisher setup tools are missing from the ZIP.' }
         [void](New-MP2EvilStage -Game $game -Package $package -Stage $prepared)
+        if($bundle.Patch){Install-MP2EvilReleaseHotfix -Patch $bundle.Patch -Work $work -Stage $prepared}
         $content=Join-Path $work 'content'
         [void](New-MP2EvilContentStage -Prepared $prepared -Content $content)
     } else {

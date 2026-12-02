@@ -577,6 +577,7 @@ function global:Apply-DiscoverTileSize { param($sizeKey)
 # Identify which of the four views is currently visible so the
 # S/M/L click + sync routes to the right setting.
 function global:Get-CurrentView {
+    if ($global:ClassicOptionsHost -and $global:ClassicOptionsHost.IsVisible) { return "Options" }
     if ($global:discoverHost -and $global:discoverHost.Visibility -eq [System.Windows.Visibility]::Visible) {
         if ($global:discoverDetail -and $global:discoverDetail.Visibility -eq [System.Windows.Visibility]::Visible) {
             return "Detail"
@@ -601,6 +602,7 @@ function global:Sync-ScaleButtonsToMode {
     # Apply-Scale highlighted them directly on rebuild.
     $view = if ($global:discoverHost) { Get-CurrentView } else { "List" }
     $key = switch ($view) {
+        "Options" { $global:ClassicOptions.Size }
         "Detail"  { $global:DetailSize }
         "Explore" { $global:ExploreSize }
         "Library" { $global:LibrarySize }
@@ -624,6 +626,10 @@ function global:Sync-ScaleButtonsToMode {
 # Per-view S/M/L click: routes to whichever Apply-* corresponds to
 # the visible view, so each view keeps its own independent size.
 function global:On-ScaleClick { param($listScale, $discoverSize, $activeBtn)
+    if ((Get-CurrentView) -eq "Options") {
+        Set-ClassicOptionsSize $discoverSize
+        return
+    }
     # Set the active-button glow FIRST so the user gets instant visual
     # confirmation of their click. The card rebuild below can take ~2s
     # for the full list at a new size; if we ran it inline the UI thread

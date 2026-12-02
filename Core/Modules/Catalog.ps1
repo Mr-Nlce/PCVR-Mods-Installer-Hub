@@ -1,7 +1,948 @@
 ﻿# -------------------------------------------------------
 # Own installers - alphabetical
 # -------------------------------------------------------
+. (Join-Path $PSScriptRoot 'InstallerFileContract.ps1')
+$blackMesaFiles=Get-PCVRFileContract -Id 'black-mesa-vr'
+$blackMesaHelper=(@($blackMesaFiles.Rules|Where-Object Id -eq 'helper')[0]).Paths[0]
+$blackMesaRuntime=@(Get-PCVRFileContractGroups -Contract $blackMesaFiles -Stage Detection|Where-Object {$_ -ne $blackMesaHelper})
+$blackMesaLoaders=@($blackMesaFiles.Rules|Where-Object Role -eq 'VR loader'|ForEach-Object {$_.PackagePaths})
+$blackMesaParked=@($blackMesaFiles.Rules|Where-Object Role -eq 'VR loader'|ForEach-Object {$_.Paths|Where-Object {$_ -notin $blackMesaLoaders}})
 $ownGames = @(
+    @{
+        Id='dead-space-2008-vr'; Title='Dead Space (2008) VR'; TileTitle='Dead Space (2008)'; Controls='MC'; Roomscale=$true
+        SteamId='17470'; SteamFolder='Dead Space'; GameExe='Dead Space.exe'; LaunchExe='Dead Space.exe'
+        SteamLaunchForSteamInstall=$true; LaunchRequiresVrEvidence=$true
+        FallbackPaths=@('STEAM:Dead Space','GOG:Dead Space','GOG:Dead Space (2008)')
+        Mod='DSVR (auto-update)'; Author='Talemann'; Description='Steam / GOG original; OpenXR'; ReadmeDir='DeadSpace2008VR'; Bat='DeadSpace2008VR\START_INSTALLER.bat'; InstallerStepsSource='Modules/DeadSpace2008Setup.ps1'; PowerTier='LOW'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        Color='#152327'; Accent='#60b8c7'; VideoUrl='https://www.youtube.com/watch?v=3ba0O3faXs0'; VideoLabel='Watch VR gameplay'
+        PortraitUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/17470/library_600x900.jpg'
+        HeaderUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/17470/header.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/17470/0000006481.1920x1080.jpg'
+        InfoUrl='https://dspacevr.com/info.html'; Url='https://dspacevr.com/'
+        DownloadUrl='https://dspacevr.com/index.html#dl'
+        WebVersionUrl='https://talemann-vr.com/DeadSpace/download.js'
+        WebVersionPattern='(?m)^\s*var\s+DOWNLOAD_URL\s*=\s*"https://(?:www\.)?biohazardvr\.com/downloads/click\.php\?id=DSVR_([0-9]+(?:\.[0-9]+){1,3})_Setup\.exe"\s*;'
+        PublisherInnoAppId='{C4BFC59C-31CF-476B-B8DD-D200AFFD8686}'
+        ModFile='dsvr_core.dll'; VrInstallEvidence=@('dinput8.dll','openxr_loader.dll','d3d9_dxvk.dll|d3d9_dgvoodoo.dll')
+        UninstallExe='UNINSTALL.bat'; UninstallLabel='Remove DSVR'; UninstallArguments='-HubConfirmed'; UninstallProbeFile='dsvr_core.dll'; UninstallRequireProbe=$true
+        UninstallSteps=@('Close the game. Use the DSVR entry in Windows Installed apps to run the publisher uninstaller.','The setup can patch the original executable. If the game needs repair after removing DSVR, verify the original game files through Steam or GOG.')
+        Quip='Somebody has to fix the Ishimura.'
+        Tags=@('dead space','dead space 2008','isaac clarke','ishimura','talemann','survival horror','sci-fi','action','motion controls','roomscale','openxr','steam','gog')
+    },
+    @{
+        Id='metroid-prime-2-vr'; Title='Metroid Prime 2: Echoes VR'; TileTitle='Metroid Prime 2'
+        Controls='MC'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-27'
+        SteamId=''; SteamFolder='Metroid Prime 2 VR'; GameExe='PrimedGunEchoes.exe'
+        StandaloneVR=$true; RequiresRom=$true; OriginalImportModes=@('Default'); SeparateLauncherBaseGame=$true
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; NoSteamAppIdSidecar=$true; LaunchRequiresVrEvidence=$true
+        Bat='MetroidPrime2VR\START_INSTALLER.bat'; ReadmeDir='MetroidPrime2VR'; InstallerStepsSource='Modules/MetroidPrime2Setup.ps1'
+        Mod='PrimedGun Echoes (auto-update)'; TileMod='Echoes (auto-update)'; Author='iChris4 / Nobbie / Odrannnn'; Description='Own Echoes ROM required'; Pill='OpenXR'
+        GithubRepo='iChris4/MetroidPrime2PortVR'; GithubPrerelease=$true
+        GithubReleaseAssetPatterns=@('(?i)^PrimedGunEchoes-v[0-9][\w.-]*-Windows-x64[.]zip$')
+        GithubRepoPresenceFile='metroid_prime2_port.exe'; GithubRepoVersionFile='.pcvrhub_version'
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true; LinuxInstallerTested=$false
+        ArchiveAnchor='PrimedGunEchoes.exe'; ModFile='PrimedGunEchoes.exe'; LaunchExe='PrimedGunEchoes.exe'
+        VrInstallEvidence=@('PrimedGunEchoes.exe','metroid_prime2_port.exe','Qt6Core.dll','Qt6Gui.dll','Qt6Widgets.dll','Qt6Svg.dll','platforms\qwindows.dll','webgpu_dawn.dll','dxcompiler.dll','dxil.dll')
+        FallbackPaths=@('LOCALAPPDATA:PCVR Games\Metroid Prime 2 VR','C:\Games\Metroid Prime 2 VR','D:\Games\Metroid Prime 2 VR','E:\Games\Metroid Prime 2 VR','C:\Games\PrimedGun Echoes','D:\Games\PrimedGun Echoes')
+        DurableInstallRoots=@('%LOCALAPPDATA%\PCVR Games\Metroid Prime 2 VR','C:\Games\Metroid Prime 2 VR','D:\Games\Metroid Prime 2 VR','E:\Games\Metroid Prime 2 VR')
+        Color='#07151d'; Accent='#76ced6'; HeaderUrl='Assets/MetroidPrime2VR_header.jpg'; PortraitUrl='Assets/MetroidPrime2VR_portrait.jpg'; ScreenshotUrl='Assets/MetroidPrime2VR_screenshot.jpg'; ControlsUrl='Assets/MetroidPrime2VR_controls.jpg'
+        ModPageUrl='https://github.com/iChris4/MetroidPrime2PortVR'; DownloadUrl='https://github.com/iChris4/MetroidPrime2PortVR/releases'
+        InfoUrl='https://discord.com/channels/747967102895390741/1517960537307087100'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/pziWH1OsewM'; VideoLabel='VR Gameplay'
+        SupportUrl='https://ko-fi.com/odrannnn'; SupportLabel='Support the native port'; GameInfoText='Explore the light and dark worlds of Aether as Samus Aran. PrimedGun Echoes adds native OpenXR, tracked arm-cannon aiming and room-scale movement to the GameCube adventure. Your own supported Echoes disc image is required.'
+        Tags=@('action','adventure','sci-fi'); Quip='Two worlds. One arm cannon.'
+        Notice='USA G2ME01 revision 0 recommended. PAL and Trilogy are experimental. First select your own disc in PrimedGun Echoes, enable VR in Port Config, then Play. Prime 1 discs and saves do not work here.'
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_metroid-prime-2-vr_ownership.csv'; UninstallLabel='Remove PrimedGun Echoes'
+        UninstallSteps=@('Close Echoes and its launcher, then choose Uninstall now.','Only unchanged Hub-owned runtime files are removed. Your disc images, user folder, settings, saves and Prime 1 remain.')
+        LaunchIssues=@(
+            @{Id='echoes-disc';Label='Disc image is rejected';Guess='Echoes has its own disc compatibility list. Prime 1 and Remastered are not substitutes.';Steps=@('Use your own Echoes USA G2ME01 revision 0 image. PAL G2MP01 and Trilogy R3ME01/R3MP01 are experimental.','Extract a ZIP/7z before Select Game. ISO, NKit ISO, GCM, RVZ, WIA, GCZ, CISO and WBFS are supported.');Url='https://github.com/iChris4/MetroidPrime2PortVR#supported-discs-and-saves'},
+            @{Id='echoes-vr';Label='Game starts flat or the view is wrong';Guess='The Windows port requires an active OpenXR runtime and Enable VR in Port Config.';Steps=@('Connect the headset, select its OpenXR runtime, enable VR in Port Config and save settings before Play.','For SteamVR headsets such as PSVR2, the publisher also supports the Vulkan backend. Steam Frame/Frameport has an unresolved doubled-view community report; it is not a confirmed Linux route.');Url='https://discord.com/channels/747967102895390741/1517960537307087100/1574409742733017111'},
+            @{Id='echoes-screw-attack';Label='Screw Attack fails after turning';Guess='A beta.3 Steam Frame report describes a direction/recentering problem.';Steps=@('The reporter could temporarily recover by recentering the headset playspace. This is a community workaround, not a confirmed general fix.','Include your disc, runtime and user/primedgun_last_run.log when reporting the issue.');Url='https://github.com/iChris4/MetroidPrime2PortVR/issues/4'},
+            @{Id='echoes-vault';Label='Cannot morph on Sanctuary Fortress Vault platforms';Guess='A beta.3 report describes the morph-ball transition failing on boost-spinner platforms.';Steps=@('The reporter jumped backwards off the platform, morphed in the air and rolled back onto it. This workaround is unconfirmed.','Keep normal in-game saves and attach the game log to the linked issue.');Url='https://github.com/iChris4/MetroidPrime2PortVR/issues/3'}
+        )
+    },
+    @{
+        Id='modern-warfare-remastered-vr'; Title='Call of Duty: Modern Warfare Remastered VR'; TileTitle="Call of Duty:`nMW Remastered"
+        Controls='MC'; UntestedInstaller=$true; Wip=$true; PowerTier='SOLID'; HubAddedAt='2026-11-27'
+        SteamId='393080'; SteamFolder='Call of Duty Modern Warfare Remastered'; GameExe='h1_sp64_ship.exe'
+        BaseGameProofFiles=@('h1_sp64_ship.exe'); OriginalGameAppIds=@('393080')
+        FallbackPaths=@('STEAM:Call of Duty Modern Warfare Remastered','C:\Games\Call of Duty Modern Warfare Remastered','D:\Games\Call of Duty Modern Warfare Remastered','C:\Battle.net\Call of Duty Modern Warfare Remastered','D:\Battle.net\Call of Duty Modern Warfare Remastered','C:\Battle.net\Games\Call of Duty Modern Warfare Remastered','D:\Battle.net\Games\Call of Duty Modern Warfare Remastered','${PROGRAMFILES(X86)}\Call of Duty Modern Warfare Remastered','${PROGRAMFILES}\Call of Duty Modern Warfare Remastered')
+        ArchiveGamePaths=@('C:\Games\Call of Duty Modern Warfare Remastered','D:\Games\Call of Duty Modern Warfare Remastered','C:\Battle.net\Call of Duty Modern Warfare Remastered','D:\Battle.net\Call of Duty Modern Warfare Remastered','C:\Battle.net\Games\Call of Duty Modern Warfare Remastered','D:\Battle.net\Games\Call of Duty Modern Warfare Remastered','${PROGRAMFILES(X86)}\Call of Duty Modern Warfare Remastered','${PROGRAMFILES}\Call of Duty Modern Warfare Remastered')
+        Bat='MWRVR\START_INSTALLER.bat'; ReadmeDir='MWRVR'; InstallerStepsSource='Modules/MWRVRSetup.ps1'
+        Author='lesan0622 / Sian'; Mod='MWR VR (auto-update)'; Description='Campaign; Steam; early beta'; Pill='OpenXR / OpenVR'
+        Color='#1c2422'; Accent='#a7bd84'; HeaderUrl='Assets/MWRVR_header.jpg'; PortraitUrl='Assets/MWRVR_portrait.jpg'; ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/393080/ss_baab41763828721dd15f6dcba7c860b091a732ed.1920x1080.jpg?t=1780963789'
+        GameInfoText='The remastered modern military campaign, converted to VR with tracked hands, physical reloading, room-scale movement and mission-specific interactions. An unofficial early beta based on Overlord.'
+        GithubRepo='lesan0622/MWR-VR'; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^(?:Overlord)?MWR-VR-(?:Beta[-.][0-9]+|[0-9][\w.-]*)[.]zip$')
+        ModPageUrl='https://github.com/lesan0622/MWR-VR'; DownloadUrl='https://github.com/lesan0622/MWR-VR/releases'
+        InfoUrl='https://discord.com/channels/747967102895390741/1568620429411745832'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/r5CT26_XvgQ?t=50'; VideoLabel='VR Gameplay'
+        ArchiveAnchor='overlord.exe'; ArchiveDropIn=$true; LaunchExe='overlord.exe'; ModFile='overlord.exe'
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true; NoSteamAppIdSidecar=$true
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true; LinuxInstallerTested=$false
+        VrInstallEvidence=@('overlord.exe','openxr_loader.dll','overlord.vrmanifest','vr_input\actions.json','vr_input\oculus_touch.json','vr_input\knuckles.json','vr_input\vive_controller.json','overlord-mwr\ui_scripts\vr_gameplay\__init__.lua','overlord-mwr\ac130_cabin\cabin.bin','overlord-mwr\dxvk\d3d11.dll','overlord-mwr\dxvk\dxgi.dll')
+        Tags=@('shooter','action','military','wip'); Quip='All ghillied up. Mind the holster.'
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_modern-warfare-remastered-vr_ownership.csv'; UninstallLabel='Remove MWR VR'
+        UninstallSteps=@('Close the game and VR launcher, then choose Uninstall now.','The Hub removes unchanged files it installed. Original game, profiles, saves, personal settings and changed files remain. Publisher/manual installations need their own removal instructions.')
+        Notice='Early campaign beta; Steam tested by publisher, Battle.net executable untested. Start SteamVR and connect controllers. Hub Start in VR opens the launcher; choose Singleplayer.'
+        LaunchIssues=@(
+            @{Id='mwr-campaign-blockers';Label='Act 3 rappel, claymores or mounted guns fail';Guess='Beta 11 has open campaign reports, including a progression-blocking Act 3 rappel.';Steps=@('Check the current release and the linked Act 3 report; no confirmed general fix is available.','Use Ctrl+Shift+F8 while the problem is visible to create the publisher diagnostic ZIP. Other open reports: issues 10 (claymores/air strikes) and 11 (Heat minigun).');Url='https://github.com/lesan0622/MWR-VR/issues/12'},
+            @{Id='mwr-loading';Label='Loading takes minutes';Guess='A 5-10 minute loading delay is still reported; Beta 11 disables shader preloading for a separately reproduced device-removal fault.';Steps=@('Update to the current MWR VR release and compare loading again.','The author did not reproduce the multi-minute delay. Attach a publisher diagnostic ZIP and mission/checkpoint details to the linked report.');Url='https://github.com/lesan0622/MWR-VR/issues/8'},
+            @{Id='mwr-runtime';Label='Startup crash or DXVK / OpenVR mismatch';Guess='OpenXR is the default. The publisher says DXVK does not support OpenVR and MSI Afterburner can interfere with startup.';Steps=@('Start SteamVR, connect the headset/controllers, open the MWR launcher and choose Singleplayer. Select the intended backend before launch.','If using OpenVR, disable DXVK. Compare with MSI Afterburner closed; do not change system boot or security settings.');Url='https://github.com/lesan0622/MWR-VR'},
+            @{Id='mwr-holster';Label='Weapons fall instead of holstering';Guess='Users report missed body holster slots and tiring hold-grip controls.';Steps=@('Move the weapon into a valid holster slot before releasing Grip. Beta 11 adds a readiness vibration.','The launcher offers hold/toggle grip. This is a control option, not a confirmed fix for every holster report.');Url='https://discord.com/channels/747967102895390741/1568620429411745832/1574934603540467753'}
+        )
+    },
+    @{
+        Id='darkwatch-darker-vr'
+        Title='Darkwatch Darker VR'
+        TileTitle='Darkwatch'
+        Controls='MC'
+        UntestedInstaller=$true
+        PowerTier='BASIC'
+        HubAddedAt='2026-11-26'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamFolder=''
+        GameExe='GameData\runtime\assets\packfile.pck'
+        LaunchExe='Darkwatch Darker VR.exe'
+        BaseGameProofFiles=@('GameData\runtime\assets\packfile.pck','GameData\runtime\assets\audio.pck')
+        Bat='DarkwatchDarkerVR\START_INSTALLER.bat'
+        ReadmeDir='DarkwatchDarkerVR'
+        Mod='Darkwatch Darker VR (auto-update)'; TileMod='Darkwatch (auto-update)'
+        Author='SteveTheTitan92 / Linkssy2'
+        Description='Own USA Xbox ISO required'
+        Pill='OpenXR'
+        Color='#1c2945'
+        Accent='#7dabe4'
+        GithubRepo='stevethetitan92/DarkwatchDarkerVR'
+        GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^Darkwatch-Darker-VR-[\w.-]+-Windows-x64[.]zip$')
+        ModPageUrl='https://github.com/stevethetitan92/DarkwatchDarkerVR'
+        DownloadUrl='https://github.com/stevethetitan92/DarkwatchDarkerVR/releases'
+        VideoUrl='https://youtu.be/_3MZZ5gue4A?t=212'
+        VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$true
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='Darkwatch Darker VR.exe'
+        InstallerStepsSource='Modules/LateNovemberVRSetup.ps1'
+        ModFile='Darkwatch Darker VR.exe'
+        VrInstallEvidence=@('Darkwatch Darker VR.exe','GameData\runtime\darkwatch_xbe.exe','GameData\runtime\darkwatch_xr_bridge.dll','GameData\runtime\openxr_loader.dll','GameData\runtime\assets\packfile.pck','GameData\runtime\assets\audio.pck','GameData\Open-VR-Test.cmd','.pcvrhub_version')
+        HeaderUrl='Assets/DarkwatchDarkerVR_header.jpg'
+        PortraitUrl='Assets/DarkwatchDarkerVR_portrait.jpg'
+        ScreenshotUrl='Assets/DarkwatchDarkerVR_screenshot.jpg'
+        GameInfoText='A supernatural Western shooter where a gunslinger fights the undead. This native VR port imports assets from your own supported original Xbox disc.'
+        Tags=@('shooter','western','horror')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='Darkwatch Darker VR.exe'
+        UninstallLabel='Remove Darkwatch VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1569797865939669206'
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        StandaloneVR=$true
+        RequiresRom=$true
+        ArchivePortableFolder='Darkwatch Darker VR'
+        DurableInstallRoots=@('%LOCALAPPDATA%\PCVR Mods Installer Hub\Darkwatch Darker VR')
+        Notice='Own USA original Xbox ISO/XISO required. Keep at least 12 GiB free. Optional HD textures download about 4.8 GiB.'
+        Quip='The West just got darker.'
+        FallbackPaths=@()
+        ArchiveGamePaths=@()
+        LaunchIssues=@(@{Id='darkwatch-disc';Label='Disc import fails';Guess='The publisher supports the USA original Xbox disc, not the PS2 game or arbitrary region.';Steps=@('Supply your own USA Xbox ISO/XISO in the publisher launcher.','Keep 12 GiB free, and include the import log from install-logs in a report.');Url='https://discord.com/channels/747967102895390741/1569797865939669206'},@{Id='darkwatch-stutter';Label='Stutter despite sufficient GPU performance';Guess='A Pico 4 / Virtual Desktop user reported that the in-game 60 FPS cap caused stutter.';Steps=@('Try Unlimited in the game FPS setting and retest at your headset refresh rate.','Treat this as a reported workaround, not a confirmed fix for every runtime.');Url='https://discord.com/channels/747967102895390741/1569797865939669206'})
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='blood-dragon-vr'
+        Title='Far Cry 3 Blood Dragon VR'
+        TileTitle='Blood Dragon'
+        Controls='MC'
+        UntestedInstaller=$true
+        PowerTier='SOLID'
+        HubAddedAt='2026-11-26'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamId='233270'
+        SteamFolder='Far Cry 3 Blood Dragon'
+        GameExe='bin\fc3_blooddragon_d3d11.exe'
+        LaunchExe='bin\fc3_blooddragon_d3d11.exe'
+        BaseGameProofFiles=@('bin\fc3_blooddragon_d3d11.exe')
+        Bat='BloodDragonVR\START_INSTALLER.bat'
+        ReadmeDir='BloodDragonVR'
+        Mod='Blood Dragon VR (auto-update)'; TileMod='BloodDragon (auto-update)'
+        Author='DrGonzaga'
+        Description='Steam recommended · beta'
+        Pill='OpenXR'
+        Color='#321333'
+        Accent='#f05bce'
+        GithubRepo='DrGonzaga/blood-dragon-vr'
+        GithubPrerelease=$true
+        GithubReleaseAssetPatterns=@('(?i)^BloodDragonVR-[\w.-]+[.]zip$')
+        ModPageUrl='https://github.com/DrGonzaga/blood-dragon-vr'
+        DownloadUrl='https://github.com/DrGonzaga/blood-dragon-vr/releases'
+        VideoUrl='https://youtu.be/vk4wy7hJmZY?t=552'
+        VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$true
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='bin\version.dll'
+        InstallerStepsSource='Modules/LateNovemberVRSetup.ps1'
+        ModFile='bin\version.dll'
+        ModFileAlt='bin\dinput8.dll'
+        VrInstallEvidence=@('bin\version.dll|bin\dinput8.dll','bin\openxr_loader.dll','bin\fc3vr.ini','bin\bdvr-prompts.txt','bin\bdvr-pictures\menu-font.ttf','BloodDragonVR\install.ini','.pcvrhub_version')
+        HeaderUrl='Assets/BloodDragonVR_header.jpg'
+        PortraitUrl='Assets/BloodDragonVR_portrait.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/233270/ss_4670702422e948a9666c29814ac6cfdb941c5a4a.1920x1080.jpg?t=1793371876'
+        GameInfoText='An over-the-top neon action shooter set in a retro-futuristic 2007. Tracked weapons, stereo rendering and an in-headset VR menu bring Rex Colt into VR.'
+        Tags=@('shooter','action','sci-fi','wip')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='bin\version.dll|bin\dinput8.dll'
+        UninstallLabel='Remove Blood Dragon VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1574334598513557614'
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        Wip=$true
+        ModLog='bin/fc3vr.log'
+        Notice='Use the Steam edition, updated and started once in flat mode. Ubisoft Connect support is experimental. A 32-bit OpenXR runtime is required.'
+        Quip='Time to bring the neon back.'
+        FallbackPaths=@('STEAM:Far Cry 3 Blood Dragon','C:\Games\Far Cry 3 Blood Dragon','C:\Games\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon','D:\Games\Far Cry 3 Blood Dragon','D:\Games\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon','C:\Program Files (x86)\Far Cry 3 Blood Dragon','C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon','C:\Program Files\Far Cry 3 Blood Dragon','C:\Program Files\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon')
+        ArchiveGamePaths=@('C:\Games\Far Cry 3 Blood Dragon','C:\Games\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon','D:\Games\Far Cry 3 Blood Dragon','D:\Games\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon','C:\Program Files (x86)\Far Cry 3 Blood Dragon','C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon','C:\Program Files\Far Cry 3 Blood Dragon','C:\Program Files\Ubisoft\Ubisoft Game Launcher\games\Far Cry 3 Blood Dragon')
+        LaunchIssues=@(@{Id='blood-runtime';Label='No headset image or startup crash';Guess='This 32-bit mod requires a 32-bit-capable OpenXR runtime. Steam is the tested game edition.';Steps=@('Start flat once, close it, and run setup again.','For NVIDIA try Threaded Optimization Off; disable overlays.','If using Pimax native 64-bit-only OpenXR, try SteamVR. Attach bin/fc3vr.log after quitting.');Url='https://github.com/DrGonzaga/blood-dragon-vr#troubleshooting'},@{Id='blood-cpu';Label='Immediate crash on a CPU with 32+ threads';Guess='Publisher v0.70 and newer work around a base-game CPU bug; a pre-existing Windows compatibility fix may prevent version.dll loading.';Steps=@('Update the mod including beta releases. Publisher setup selects dinput8.dll when that compatibility fix is present.','To isolate VR hooks temporarily, set Engine=0 under [bd] in bin/fc3vr.ini.');Url='https://github.com/DrGonzaga/blood-dragon-vr#troubleshooting'})
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='borderlands-3-trilex-vr'
+        Title='Borderlands 3 VR'
+        TileTitle='Borderlands 3'
+        Controls='MC'
+        UntestedInstaller=$true
+        PowerTier='HIGH'
+        HubAddedAt='2026-11-26'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamId='397540'
+        SteamFolder='Borderlands 3'
+        GameExe='OakGame\Binaries\Win64\Borderlands3.exe'
+        LaunchExe='PLAY-BORDERLANDS3-VR.cmd'
+        BaseGameProofFiles=@('OakGame\Binaries\Win64\Borderlands3.exe')
+        Bat='Borderlands3TrilexVR\START_INSTALLER.bat'
+        ReadmeDir='Borderlands3TrilexVR'
+        Mod='Trilex VR (auto-update)'
+        Author='Trilex'
+        Description='Steam / Epic · DirectX 11'
+        Pill='OpenXR'
+        Color='#443018'
+        Accent='#f4c15d'
+        GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^Trilex-Mod-Installer-[0-9.]+-Borderlands3-Left-Eye-win-x64[.]zip$','(?i)^Trilex-Mod-Installer-[0-9.]+-Borderlands3-Steam-Epic-HUD-win-x64[.]zip$')
+        ModPageUrl='https://github.com/trilex07/TrilexModInstaller'
+        DownloadUrl='https://github.com/trilex07/TrilexModInstaller/releases'
+        VideoUrl='https://www.youtube.com/watch?v=HRiLfJS3KFM'
+        VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$true
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='OakGame\Binaries\Win64\xinput1_3.dll'
+        InstallerStepsSource='Modules/LateNovemberVRSetup.ps1'
+        ModFile='OakGame\Binaries\Win64\xinput1_3.dll'
+        VrInstallEvidence=@('OakGame\Binaries\Win64\xinput1_3.dll','OakGame\Binaries\Win64\BL3VR\openxr_loader.dll','.pcvrhub_version','PLAY-BORDERLANDS3-VR.cmd','Borderlands3VRLaunch.ps1')
+        HeaderUrl='Assets/Borderlands3TrilexVR_header.jpg'
+        PortraitUrl='Assets/Borderlands3TrilexVR_portrait.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/397540/ss_9868ee40f39749a4c8222502cf86525ee32c1bef.1920x1080.jpg?t=1795638441'
+        GameInfoText='Loot-driven cooperative shooting across Pandora and beyond. Trilex adds motion-controlled weapons, roomscale movement and VR HUD elements.'
+        Tags=@('shooter','rpg','action')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='OakGame\Binaries\Win64\xinput1_3.dll'
+        UninstallLabel='Remove Borderlands 3 VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1574935627818999929'
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        TrilexGame='borderlands3'
+        TrilexHashProof=@('OakGame\Binaries\Win64\xinput1_3.dll','OakGame\Binaries\Win64\BL3VR\openxr_loader.dll')
+        Notice='Select DirectX 11 in the game settings, restart once and close the game before setup. Start SteamVR and launch through the matching Steam or Epic store.'
+        Quip='So much loot. Now within reach.'
+        FallbackPaths=@('STEAM:Borderlands 3','C:\Games\Borderlands 3','C:\Games\Epic Games\Borderlands3','C:\Games\Epic Games\Borderlands3\Borderlands3','D:\Games\Borderlands 3','D:\Games\Epic Games\Borderlands3','D:\Games\Epic Games\Borderlands3\Borderlands3','C:\Program Files (x86)\Borderlands 3','C:\Program Files (x86)\Epic Games\Borderlands3','C:\Program Files (x86)\Epic Games\Borderlands3\Borderlands3','C:\Program Files\Borderlands 3','C:\Program Files\Epic Games\Borderlands3','C:\Program Files\Epic Games\Borderlands3\Borderlands3')
+        ArchiveGamePaths=@('C:\Games\Borderlands 3','C:\Games\Epic Games\Borderlands3','C:\Games\Epic Games\Borderlands3\Borderlands3','D:\Games\Borderlands 3','D:\Games\Epic Games\Borderlands3','D:\Games\Epic Games\Borderlands3\Borderlands3','C:\Program Files (x86)\Borderlands 3','C:\Program Files (x86)\Epic Games\Borderlands3','C:\Program Files (x86)\Epic Games\Borderlands3\Borderlands3','C:\Program Files\Borderlands 3','C:\Program Files\Epic Games\Borderlands3','C:\Program Files\Epic Games\Borderlands3\Borderlands3')
+        LaunchIssues=@(@{Id='bl3-cinema';Label='Only cinema view / no proper VR';Guess='The mod needs DirectX 11 and the correct Steam/Epic runtime variant.';Steps=@('Set DX11 in the flat game, restart and close it.','Remove DX12 launch options; the publisher suggests -dx11 -emulatestereo.','Start SteamVR and launch through the matching store, not the EXE directly.');Url='https://github.com/trilex07/TrilexModInstaller/blob/feature/installer-product/docs/BORDERLANDS3-VR.md'},@{Id='bl3-hud';Label='HUD disappears or vehicle controls / tracking fail';Guess='The publisher fixed wrist HUD restoration, Outrunner controls and a lost-aim tracking fallback in the November 25 HUD package.';Steps=@('Use Install / Repair to get the current Borderlands3 Steam/Epic HUD bundle.','Press both stick clicks to recenter and report remaining problems with the store edition and headset.');Url='https://discord.com/channels/747967102895390741/1574935627818999929'})
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='thief-gold-darkproject-vr'
+        Title='Thief Gold VR'
+        TileTitle='Thief Gold'
+        Controls='MC'
+        UntestedInstaller=$true
+        PowerTier='LOW'
+        HubAddedAt='2026-11-26'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamId='211600'
+        SteamFolder='thief_gold'
+        GameExe='THIEF.EXE'
+        LaunchExe='DarkProjectVR.exe'
+        DarkProjectGame='Gold'
+        PostInstallRefreshIds=@('thief-2-darkproject-vr')
+        VrInstallConfigFile='cam_ext.cfg'
+        VrInstallConfigRequiredPatterns=@('(?im)^\s*hwtl_enable\s+1\s*$','(?im)^\s*dark1\s*$')
+        BaseGameProofFiles=@('THIEF.EXE|Thief.exe|Thief.EXE|thief.exe')
+        Bat='ThiefGoldVR\START_INSTALLER.bat'
+        ReadmeDir='ThiefGoldVR'
+        Mod='Dark Project VR (auto-update)'; TileMod='DarkProj (auto-update)'
+        Author='Rubim'
+        Description='Clean Thief Gold required'
+        Pill='OpenXR'
+        Color='#30251b'
+        Accent='#c5a66a'
+        GithubRepo='jrubimf/DarkProjectVR'
+        GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^ThiefGoldVR-b\d+[.]zip$')
+        ModPageUrl='https://github.com/jrubimf/DarkProjectVR'
+        DownloadUrl='https://github.com/jrubimf/DarkProjectVR/releases'
+        VideoUrl='https://youtu.be/vIqK4w58XBM?t=196'
+        VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$true
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='DarkProjectVR.exe'
+        InstallerStepsSource='Modules/DarkProjectVRSetup.ps1'
+        ModFile='ThiefVR.exe'
+        VrInstallEvidence=@('DarkProjectVR.exe','ThiefVR.exe','d3d9.dll','openxr_loader.dll','main.fxo','cam_ext.cfg','thiefgoldvr\hand.mesh','thiefgoldvr\hand.dds','MODS\hwtl\gamesys.dml','thiefgoldvr\item_defaults\tgold.ini')
+        HeaderUrl='Assets/ThiefGoldVR_header.jpg'
+        PortraitUrl='Assets/ThiefGoldVR_portrait.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/211600/ss_e89a6f219265cff4dda4d8865701d9487f2d3ad4.1920x1080.jpg?t=1780863623'
+        GameInfoText='Garrett steals through dark streets, mansions and haunted ruins. Dark Project VR adds tracked hands, physical interactions and immersive stealth to the original Thief Gold.'
+        Tags=@('stealth','adventure','fantasy')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='ThiefVR.exe'
+        UninstallLabel='Remove Thief Gold VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1532418665993998578'
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        SupportUrl='https://ko-fi.com/rubimsworld/'
+        Notice='Start with a clean Thief Gold installation. Start SteamVR, Virtual Desktop or Quest Link before Play. The Oculus OpenXR 32-bit runtime has a known crash; use SteamVR OpenXR.'
+        Quip='Stay in the shadows.'
+        FallbackPaths=@('STEAM:thief_gold','C:\Games\thief_gold','C:\Games\Thief Gold','C:\Games\GOG Games\Thief Gold','D:\Games\thief_gold','D:\Games\Thief Gold','D:\Games\GOG Games\Thief Gold','C:\Program Files (x86)\thief_gold','C:\Program Files (x86)\Thief Gold','C:\Program Files (x86)\GOG Games\Thief Gold','C:\Program Files\thief_gold','C:\Program Files\Thief Gold','C:\Program Files\GOG Games\Thief Gold')
+        ArchiveGamePaths=@('C:\Games\thief_gold','C:\Games\Thief Gold','C:\Games\GOG Games\Thief Gold','D:\Games\thief_gold','D:\Games\Thief Gold','D:\Games\GOG Games\Thief Gold','C:\Program Files (x86)\thief_gold','C:\Program Files (x86)\Thief Gold','C:\Program Files (x86)\GOG Games\Thief Gold','C:\Program Files\thief_gold','C:\Program Files\Thief Gold','C:\Program Files\GOG Games\Thief Gold')
+        LaunchIssues=@(@{Id='thief-runtime';Label='Oculus OpenXR crashes';Guess='The publisher identifies a known crash in Oculus OpenXR 32-bit.';Steps=@('Use SteamVR and select it as the active OpenXR runtime.','Use a clean original game. In Dark Project VR select Thief Gold, check its folder, and press Play.');Url='https://github.com/jrubimf/DarkProjectVR'},@{Id='thief-physics';Label='Weapons swing on their own / unstable interactions';Guess='The modder confirms that low FPS can destabilise the physics.';Steps=@('Reduce VR resolution and graphics load and compare frame pacing.','Use the launcher Options or the in-game F4 menu; report remaining physics problems with FPS and headset details.');Url='https://discord.com/channels/747967102895390741/1532418665993998578'},@{Id='thief-selected-game';Label='Only the other Thief game became VR Ready';Guess='The publisher applies the selected game when Play is pressed, not when its launcher ZIP is extracted.';Steps=@('In the publisher Main page select Thief Gold and check the original THIEF.EXE folder.','Press Play once, then close the game and publisher. The Hub checks each game separately.');Url='https://github.com/jrubimf/DarkProjectVR'},@{Id='thief-overlay';Label='Movement changes after Steam overlay';Guess='A user reported left/right-only movement after changing focus or volume through the overlay.';Steps=@('Restart the game; this was the reported workaround, not a universal confirmed fix.','If it persists, include the current build and game logs in the support thread.');Url='https://discord.com/channels/747967102895390741/1532418665993998578'})
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='thief-2-darkproject-vr'
+        Title='Thief II: The Metal Age VR'
+        TileTitle='Thief 2: The Metal Age'
+        Controls='MC'
+        UntestedInstaller=$true
+        PowerTier='LOW'
+        HubAddedAt='2026-11-27'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamId='211740'
+        SteamFolder='thief_2'
+        GameExe='THIEF2.EXE'
+        LaunchExe='DarkProjectVR.exe'
+        DarkProjectGame='II'
+        PostInstallRefreshIds=@('thief-gold-darkproject-vr')
+        VrInstallConfigFile='cam_ext.cfg'
+        VrInstallConfigForbiddenPatterns=@('(?im)^\s*dark1(?:\s|$)')
+        VrInstallConfigRequiredPatterns=@('(?im)^\s*hwtl_enable\s+1\s*$','(?im)^\s*use_d3d_display\s*$')
+        BaseGameProofFiles=@('THIEF2.EXE|Thief2.exe|Thief2.EXE|thief2.exe')
+        Bat='Thief2DarkProjectVR\START_INSTALLER.bat'
+        ReadmeDir='Thief2DarkProjectVR'
+        Mod='Dark Project VR (auto-update)'; TileMod='DarkProj (auto-update)'
+        Author='Rubim'
+        Description='Clean Thief 2 · Dark Project VR'
+        Pill='OpenXR'
+        Color='#242014'
+        Accent='#b89750'
+        GithubRepo='jrubimf/DarkProjectVR'
+        GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^ThiefGoldVR-b\d+[.]zip$')
+        ModPageUrl='https://github.com/jrubimf/DarkProjectVR'
+        DownloadUrl='https://github.com/jrubimf/DarkProjectVR/releases'
+        VideoUrl=''
+        VideoLabel=''
+        NeverSteamLaunch=$true
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='DarkProjectVR.exe'
+        InstallerStepsSource='Modules/DarkProjectVRSetup.ps1'
+        ModFile='Thief2VR.exe'
+        VrInstallEvidence=@('DarkProjectVR.exe','Thief2VR.exe','d3d9.dll','openxr_loader.dll','main.fxo','cam_ext.cfg','thiefgoldvr\hand.mesh','thiefgoldvr\hand.dds','MODS\hwtl\gamesys.dml','thiefgoldvr\item_defaults\t2.ini')
+        HeaderUrl='Assets/Thief2DarkProjectVR_header.jpg'
+        PortraitUrl='Assets/Thief2DarkProjectVR_portrait.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/211740/ss_608e81ac8dd873a1cad55be56e673f3e2c248c66.1920x1080.jpg?t=1764279348'
+        GameInfoText='Garrett faces the Mechanists in a city of machines and secrets. Dark Project VR brings tracked hands and physical stealth interactions to Thief II: The Metal Age.'
+        Tags=@('stealth','adventure','steampunk')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='Thief2VR.exe'
+        UninstallLabel='Remove Thief 2 VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1532418665993998578'
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        SupportUrl='https://ko-fi.com/rubimsworld/'
+        Notice='Start with a clean Thief 2 installation. Start SteamVR, Virtual Desktop or Quest Link before Play. The Oculus OpenXR 32-bit runtime has a known crash; use SteamVR OpenXR.'
+        Quip='Keep the Mechanists in the dark.'
+        FallbackPaths=@('STEAM:thief_2','C:\Games\thief_2','C:\Games\Thief 2','C:\GOG Games\Thief 2 - The Metal Age','C:\Games\GOG Games\Thief 2','D:\Games\thief_2','D:\Games\Thief 2','D:\Games\GOG Games\Thief 2','C:\Program Files (x86)\thief_2','C:\Program Files (x86)\Thief 2','C:\Program Files (x86)\GOG Games\Thief 2','C:\Program Files\thief_2','C:\Program Files\Thief 2','C:\Program Files\GOG Games\Thief 2')
+        ArchiveGamePaths=@('C:\Games\thief_2','C:\Games\Thief 2','C:\GOG Games\Thief 2 - The Metal Age','C:\Games\GOG Games\Thief 2','D:\Games\thief_2','D:\Games\Thief 2','D:\Games\GOG Games\Thief 2','C:\Program Files (x86)\thief_2','C:\Program Files (x86)\Thief 2','C:\Program Files (x86)\GOG Games\Thief 2','C:\Program Files\thief_2','C:\Program Files\Thief 2','C:\Program Files\GOG Games\Thief 2')
+        LaunchIssues=@(@{Id='thief-runtime';Label='Oculus OpenXR crashes';Guess='The publisher identifies a known crash in Oculus OpenXR 32-bit.';Steps=@('Use SteamVR and select it as the active OpenXR runtime.','Use a clean original game. In Dark Project VR select Thief 2, check its folder, and press Play.');Url='https://github.com/jrubimf/DarkProjectVR'},@{Id='thief-physics';Label='Weapons swing on their own / unstable interactions';Guess='The modder confirms that low FPS can destabilise the physics.';Steps=@('Reduce VR resolution and graphics load and compare frame pacing.','Use the launcher Options or the in-game F4 menu; report remaining physics problems with FPS and headset details.');Url='https://discord.com/channels/747967102895390741/1532418665993998578'},@{Id='thief2-selected-game';Label='Only Gold became VR Ready';Guess='Gold and Thief 2 have separate publisher Play actions and runtime executables.';Steps=@('In the publisher Main page select Thief 2 and check the original THIEF2.EXE folder.','Press Play once, then close the game and publisher. Gold files do not prove Thief 2.');Url='https://github.com/jrubimf/DarkProjectVR'},@{Id='thief2-black-menu';Label='Black main menu';Guess='Users reported a black Thief 2 menu on earlier builds, including after a clean install. No confirmed general fix was found.';Steps=@('Check the current Latest build and the selected Thief 2 folder.','If it persists, send the publisher/game logs to the linked report.');Url='https://discord.com/channels/747967102895390741/1532418665993998578/1575276098940440637'},@{Id='thief2-overlay';Label='Movement changes after Steam overlay';Guess='A user reported left/right-only movement after changing focus or volume through the overlay.';Steps=@('Restart the game; this was the reported workaround, not a universal confirmed fix.','If it persists, include the current build and game logs in the support thread.');Url='https://discord.com/channels/747967102895390741/1532418665993998578'})
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='the-evil-within-2-vr'
+        Title='The Evil Within 2 VR'
+        TileTitle='The Evil Within 2'
+        Controls='MC'
+        UntestedInstaller=$false
+        PowerTier='HIGH'
+        HubAddedAt='2026-11-26'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamId='601430'
+        SteamFolder='TheEvilWithin2'
+        GameExe='TEW2.exe'
+        LaunchExe='TEW2.exe'
+        BaseGameProofFiles=@('TEW2.exe')
+        Bat='TheEvilWithin2VR\START_INSTALLER.bat'
+        ReadmeDir='TheEvilWithin2VR'
+        Mod='TEW2VR (auto-update)'
+        Author='Talemann'
+        Description='Steam · unfinished beta'
+        Pill='OpenXR'
+        Color='#333436'
+        Accent='#b64137'
+        GithubPrerelease=$false
+        ModPageUrl='https://talemann-vr.com/TEW2/index.html'
+        DownloadUrl='https://talemann-vr.com/TEW2/index.html'
+        VideoUrl='https://www.youtube.com/watch?v=L6FvUvQ1WGU'
+        VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$false
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='tew2vr_core.dll'
+        InstallerStepsSource='Modules/LateNovemberVRSetup.ps1'
+        ModFile='tew2vr_core.dll'
+        VrInstallEvidence=@('dinput8.dll','tew2vr_core.dll','PDAFWPlugin.dll','PDPerfPlugin.dll','tew2vr/direct_draw.bin','tew2vr/tew2vr_settings.ini','tew2vr/licenses/Saira_OFL.txt','.pcvrhub_version')
+        HeaderUrl='Assets/TheEvilWithin2VR_header.jpg'
+        PortraitUrl='Assets/TheEvilWithin2VR_portrait.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/601430/ss_4aa76cf13261564f0984208b109ddcb2071c6cf0.1920x1080.jpg?t=1750783701'
+        GameInfoText='Sebastian Castellanos enters a nightmare world to save his daughter. Talemann''s unfinished beta adds immersive VR and motion-controlled interactions.'
+        Tags=@('horror','action','adventure','wip')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='tew2vr\tew2vr.dll'
+        UninstallLabel='Remove The Evil Within 2 VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1561039015162150942'
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        Wip=$true
+        ModLog='tew2vr/tew2vr.log'
+        Notice='Steam edition. This is an unfinished beta; some parts may not yet be playable. Choose OpenVR or OpenXR in the publisher setup.'
+        Quip='Face the nightmare.'
+        WebVersionUrl='https://talemann-vr.com/TEW2/download.js'
+        WebVersionPattern='TEW2VR_(\d+(?:\.\d+)*)_Setup[.]exe'
+        FallbackPaths=@('STEAM:TheEvilWithin2','C:\Games\TheEvilWithin2','C:\Games\Epic Games\TheEvilWithin2','D:\Games\TheEvilWithin2','D:\Games\Epic Games\TheEvilWithin2','C:\Program Files (x86)\TheEvilWithin2','C:\Program Files (x86)\Epic Games\TheEvilWithin2','C:\Program Files\TheEvilWithin2','C:\Program Files\Epic Games\TheEvilWithin2','STEAM:The Evil Within 2','C:\Games\The Evil Within 2','C:\Games\Epic Games\TheEvilWithin2','D:\Games\The Evil Within 2','D:\Games\Epic Games\TheEvilWithin2','C:\Program Files (x86)\The Evil Within 2','C:\Program Files (x86)\Epic Games\TheEvilWithin2','C:\Program Files\The Evil Within 2','C:\Program Files\Epic Games\TheEvilWithin2')
+        ArchiveGamePaths=@('C:\Games\The Evil Within 2','C:\Games\Epic Games\TheEvilWithin2','D:\Games\The Evil Within 2','D:\Games\Epic Games\TheEvilWithin2','C:\Program Files (x86)\The Evil Within 2','C:\Program Files (x86)\Epic Games\TheEvilWithin2','C:\Program Files\The Evil Within 2','C:\Program Files\Epic Games\TheEvilWithin2','C:\Games\TheEvilWithin2','C:\Games\Epic Games\TheEvilWithin2','D:\Games\TheEvilWithin2','D:\Games\Epic Games\TheEvilWithin2','C:\Program Files (x86)\TheEvilWithin2','C:\Program Files (x86)\Epic Games\TheEvilWithin2','C:\Program Files\TheEvilWithin2','C:\Program Files\Epic Games\TheEvilWithin2')
+        LaunchIssues=@(@{Id='tew-beta';Label='Progression or interactions are unfinished';Guess='The modder explicitly labels this an unfinished beta.';Steps=@('Check the publisher''s issue list before replaying a broken section.','Attach tew2vr/tew2vr.log from the selected game folder when reporting the problem.');Url='https://talemann-vr.com/TEW2/info.html'},@{Id='tew-headset';Label='OpenXR reports no headset';Guess='The loaded mod could create a VirtualDesktopXR instance but xrGetSystem returned XR_ERROR_FORM_FACTOR_UNAVAILABLE during the local test.';Steps=@('Connect the headset to the selected PC runtime before starting the game.','For Virtual Desktop, connect to this PC and enter VR streaming, then restart the game.','openvr_api.dll may be renamed to .bak in OpenXR mode; that alone does not mean the installation is broken.');Url='https://talemann-vr.com/TEW2/instructions.html'})
+        SteamLaunchForSteamInstall=$true
+        LaunchModDll='tew2vr_core.dll'
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='liberty-city-vr'
+        Title='Liberty City VR'
+        TileTitle='Liberty City'
+        Controls='MC'
+        UntestedInstaller=$true
+        PowerTier='BASIC'
+        HubAddedAt='2026-11-26'
+        NoVersionSeed=$true
+        InstallerMustWriteVersion=$true
+        SteamId='12100'
+        SteamFolder='Grand Theft Auto 3'
+        GameExe='gta3.exe'
+        LaunchExe='PLAY-LIBERTY-CITY-VR.cmd'
+        BaseGameProofFiles=@('data/gta3.dat','models/gta3.img')
+        Bat='LibertyCityVR\START_INSTALLER.bat'
+        ReadmeDir='LibertyCityVR'
+        Mod='Liberty City VR (auto-update)'; TileMod='LibertyCity (auto-update)'
+        Author='kornacious / JadenKorn'
+        Description='Own GTA III files / Xbox ISO'
+        Pill='OpenXR'
+        Color='#252c37'
+        Accent='#7eacc1'
+        GithubRepo='kornacious/liberty-city-vr'
+        GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^Liberty-City-VR-[\w.-]+-Windows-PCVR-x64[.]zip$')
+        ModPageUrl='https://github.com/kornacious/liberty-city-vr'
+        DownloadUrl='https://github.com/kornacious/liberty-city-vr/releases'
+        VideoUrl='https://www.youtube.com/watch?v=R9THOYiyWZ4'
+        VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$true
+        PreferDedicatedLaunchExe=$true
+        NoSteamAppIdSidecar=$true
+        LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='PLAY-LIBERTY-CITY-VR.cmd'
+        InstallerStepsSource='Modules/LateNovemberVRSetup.ps1'
+        ModFile='PLAY-LIBERTY-CITY-VR.cmd'
+        VrInstallEvidence=@('PLAY-LIBERTY-CITY-VR.cmd','pcvrhub-liberty-launch.json','.pcvrhub_version','LibertyCityVRLaunch.ps1','LibertyCityVRProof.ps1')
+        HeaderUrl='Assets/LibertyCityVR_header.jpg'
+        PortraitUrl='Assets/LibertyCityVR_portrait.jpg'
+        ScreenshotUrl='Assets/LibertyCityVR_screenshot.jpg'
+        GameInfoText='Explore GTA III''s Liberty City in native OpenXR VR with tracked weapons, full-body IK, physical driving and stereo cutscenes. Import your own PC game files or supported Xbox disc.'
+        Tags=@('action','open world','crime')
+        UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'
+        UninstallRequireProbe=$true
+        UninstallProbeFile='PLAY-LIBERTY-CITY-VR.cmd'
+        UninstallLabel='Remove Liberty City VR'
+        UninstallSteps=@('Close the game, then choose Uninstall now.','Original game data, saves and personal settings are kept.')
+        InfoUrl='https://github.com/kornacious/liberty-city-vr'
+        StandaloneVR=$true
+        ArchivePortableFolder='Liberty City VR'
+        DurableInstallRoots=@('%LOCALAPPDATA%\PCVR Mods Installer Hub\Liberty City VR')
+        Notice='Select Windows PCVR in Setup. Supply your own GTA III PC data or supported Xbox US 1.0 ISO. This does not install the Quest/Android target.'
+        Quip='Welcome back to Liberty City.'
+        FallbackPaths=@('STEAM:Grand Theft Auto 3')
+        ArchiveGamePaths=@()
+        LaunchIssues=@(@{Id='liberty-setup';Label='Setup asks for compilers or an Android SDK';Guess='The source/Quest route differs from the prebuilt Windows PCVR kit.';Steps=@('Use the Windows PCVR release kit and select Windows PCVR, not Quest 3.','Keep the kit, prepared game data and save directories separate.','Use Setup help and Check again; Windows needs Vulkan, OpenXR and possibly the x64 VC++ runtime.');Url='https://github.com/kornacious/liberty-city-vr/blob/main/tools/setup/README.md'})
+        SeparateLauncherBaseGame=$true
+        LinuxInstallerTested=$false
+    },
+    @{
+        Id='transformers-war-for-cybertron-vr'; Title='Transformers: War for Cybertron VR'; TileTitle='War for Cybertron'; Controls='MC'
+        UntestedInstaller=$true; PowerTier='SOLID'; HubAddedAt='2026-11-26'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='42650'; SteamFolder='Transformers War for Cybertron'; GameExe='Binaries\TWFC.exe'; LaunchExe='BinariesVR\TWFC.exe'
+        BaseGameProofFiles=@('Binaries\TWFC.exe'); FallbackPaths=@('STEAM:Transformers War for Cybertron','C:\Transformers War for Cybertron','C:\Transformers - War for Cybertron','D:\Transformers War for Cybertron','D:\Transformers - War for Cybertron','E:\Transformers War for Cybertron','E:\Transformers - War for Cybertron','F:\Transformers War for Cybertron','F:\Transformers - War for Cybertron','G:\Transformers War for Cybertron','G:\Transformers - War for Cybertron','H:\Transformers War for Cybertron','H:\Transformers - War for Cybertron','I:\Transformers War for Cybertron','I:\Transformers - War for Cybertron','J:\Transformers War for Cybertron','J:\Transformers - War for Cybertron','K:\Transformers War for Cybertron','K:\Transformers - War for Cybertron','L:\Transformers War for Cybertron','L:\Transformers - War for Cybertron','M:\Transformers War for Cybertron','M:\Transformers - War for Cybertron','N:\Transformers War for Cybertron','N:\Transformers - War for Cybertron','O:\Transformers War for Cybertron','O:\Transformers - War for Cybertron','P:\Transformers War for Cybertron','P:\Transformers - War for Cybertron','Q:\Transformers War for Cybertron','Q:\Transformers - War for Cybertron','R:\Transformers War for Cybertron','R:\Transformers - War for Cybertron','S:\Transformers War for Cybertron','S:\Transformers - War for Cybertron','T:\Transformers War for Cybertron','T:\Transformers - War for Cybertron','U:\Transformers War for Cybertron','U:\Transformers - War for Cybertron','V:\Transformers War for Cybertron','V:\Transformers - War for Cybertron','W:\Transformers War for Cybertron','W:\Transformers - War for Cybertron','X:\Transformers War for Cybertron','X:\Transformers - War for Cybertron','Y:\Transformers War for Cybertron','Y:\Transformers - War for Cybertron','Z:\Transformers War for Cybertron','Z:\Transformers - War for Cybertron','C:\Games\Transformers War for Cybertron','C:\Games\Transformers - War for Cybertron','C:\Program Files (x86)\Transformers War for Cybertron','C:\Program Files (x86)\Transformers - War for Cybertron','C:\Program Files\Transformers War for Cybertron','C:\Program Files\Transformers - War for Cybertron','C:\Program Files (x86)\Activision\Transformers War for Cybertron','C:\Program Files (x86)\Activision\Transformers - War for Cybertron','C:\Program Files\Activision\Transformers War for Cybertron','C:\Program Files\Activision\Transformers - War for Cybertron','D:\Games\Transformers War for Cybertron','D:\Games\Transformers - War for Cybertron','D:\Program Files (x86)\Transformers War for Cybertron','D:\Program Files (x86)\Transformers - War for Cybertron','D:\Program Files\Transformers War for Cybertron','D:\Program Files\Transformers - War for Cybertron','D:\Program Files (x86)\Activision\Transformers War for Cybertron','D:\Program Files (x86)\Activision\Transformers - War for Cybertron','D:\Program Files\Activision\Transformers War for Cybertron','D:\Program Files\Activision\Transformers - War for Cybertron','E:\Games\Transformers War for Cybertron','E:\Games\Transformers - War for Cybertron','E:\Program Files (x86)\Transformers War for Cybertron','E:\Program Files (x86)\Transformers - War for Cybertron','E:\Program Files\Transformers War for Cybertron','E:\Program Files\Transformers - War for Cybertron','E:\Program Files (x86)\Activision\Transformers War for Cybertron','E:\Program Files (x86)\Activision\Transformers - War for Cybertron','E:\Program Files\Activision\Transformers War for Cybertron','E:\Program Files\Activision\Transformers - War for Cybertron','F:\Games\Transformers War for Cybertron','F:\Games\Transformers - War for Cybertron','F:\Program Files (x86)\Transformers War for Cybertron','F:\Program Files (x86)\Transformers - War for Cybertron','F:\Program Files\Transformers War for Cybertron','F:\Program Files\Transformers - War for Cybertron','F:\Program Files (x86)\Activision\Transformers War for Cybertron','F:\Program Files (x86)\Activision\Transformers - War for Cybertron','F:\Program Files\Activision\Transformers War for Cybertron','F:\Program Files\Activision\Transformers - War for Cybertron','G:\Games\Transformers War for Cybertron','G:\Games\Transformers - War for Cybertron','G:\Program Files (x86)\Transformers War for Cybertron','G:\Program Files (x86)\Transformers - War for Cybertron','G:\Program Files\Transformers War for Cybertron','G:\Program Files\Transformers - War for Cybertron','G:\Program Files (x86)\Activision\Transformers War for Cybertron','G:\Program Files (x86)\Activision\Transformers - War for Cybertron','G:\Program Files\Activision\Transformers War for Cybertron','G:\Program Files\Activision\Transformers - War for Cybertron','H:\Games\Transformers War for Cybertron','H:\Games\Transformers - War for Cybertron','H:\Program Files (x86)\Transformers War for Cybertron','H:\Program Files (x86)\Transformers - War for Cybertron','H:\Program Files\Transformers War for Cybertron','H:\Program Files\Transformers - War for Cybertron','H:\Program Files (x86)\Activision\Transformers War for Cybertron','H:\Program Files (x86)\Activision\Transformers - War for Cybertron','H:\Program Files\Activision\Transformers War for Cybertron','H:\Program Files\Activision\Transformers - War for Cybertron','I:\Games\Transformers War for Cybertron','I:\Games\Transformers - War for Cybertron','I:\Program Files (x86)\Transformers War for Cybertron','I:\Program Files (x86)\Transformers - War for Cybertron','I:\Program Files\Transformers War for Cybertron','I:\Program Files\Transformers - War for Cybertron','I:\Program Files (x86)\Activision\Transformers War for Cybertron','I:\Program Files (x86)\Activision\Transformers - War for Cybertron','I:\Program Files\Activision\Transformers War for Cybertron','I:\Program Files\Activision\Transformers - War for Cybertron','J:\Games\Transformers War for Cybertron','J:\Games\Transformers - War for Cybertron','J:\Program Files (x86)\Transformers War for Cybertron','J:\Program Files (x86)\Transformers - War for Cybertron','J:\Program Files\Transformers War for Cybertron','J:\Program Files\Transformers - War for Cybertron','J:\Program Files (x86)\Activision\Transformers War for Cybertron','J:\Program Files (x86)\Activision\Transformers - War for Cybertron','J:\Program Files\Activision\Transformers War for Cybertron','J:\Program Files\Activision\Transformers - War for Cybertron','K:\Games\Transformers War for Cybertron','K:\Games\Transformers - War for Cybertron','K:\Program Files (x86)\Transformers War for Cybertron','K:\Program Files (x86)\Transformers - War for Cybertron','K:\Program Files\Transformers War for Cybertron','K:\Program Files\Transformers - War for Cybertron','K:\Program Files (x86)\Activision\Transformers War for Cybertron','K:\Program Files (x86)\Activision\Transformers - War for Cybertron','K:\Program Files\Activision\Transformers War for Cybertron','K:\Program Files\Activision\Transformers - War for Cybertron','L:\Games\Transformers War for Cybertron','L:\Games\Transformers - War for Cybertron','L:\Program Files (x86)\Transformers War for Cybertron','L:\Program Files (x86)\Transformers - War for Cybertron','L:\Program Files\Transformers War for Cybertron','L:\Program Files\Transformers - War for Cybertron','L:\Program Files (x86)\Activision\Transformers War for Cybertron','L:\Program Files (x86)\Activision\Transformers - War for Cybertron','L:\Program Files\Activision\Transformers War for Cybertron','L:\Program Files\Activision\Transformers - War for Cybertron','M:\Games\Transformers War for Cybertron','M:\Games\Transformers - War for Cybertron','M:\Program Files (x86)\Transformers War for Cybertron','M:\Program Files (x86)\Transformers - War for Cybertron','M:\Program Files\Transformers War for Cybertron','M:\Program Files\Transformers - War for Cybertron','M:\Program Files (x86)\Activision\Transformers War for Cybertron','M:\Program Files (x86)\Activision\Transformers - War for Cybertron','M:\Program Files\Activision\Transformers War for Cybertron','M:\Program Files\Activision\Transformers - War for Cybertron','N:\Games\Transformers War for Cybertron','N:\Games\Transformers - War for Cybertron','N:\Program Files (x86)\Transformers War for Cybertron','N:\Program Files (x86)\Transformers - War for Cybertron','N:\Program Files\Transformers War for Cybertron','N:\Program Files\Transformers - War for Cybertron','N:\Program Files (x86)\Activision\Transformers War for Cybertron','N:\Program Files (x86)\Activision\Transformers - War for Cybertron','N:\Program Files\Activision\Transformers War for Cybertron','N:\Program Files\Activision\Transformers - War for Cybertron','O:\Games\Transformers War for Cybertron','O:\Games\Transformers - War for Cybertron','O:\Program Files (x86)\Transformers War for Cybertron','O:\Program Files (x86)\Transformers - War for Cybertron','O:\Program Files\Transformers War for Cybertron','O:\Program Files\Transformers - War for Cybertron','O:\Program Files (x86)\Activision\Transformers War for Cybertron','O:\Program Files (x86)\Activision\Transformers - War for Cybertron','O:\Program Files\Activision\Transformers War for Cybertron','O:\Program Files\Activision\Transformers - War for Cybertron','P:\Games\Transformers War for Cybertron','P:\Games\Transformers - War for Cybertron','P:\Program Files (x86)\Transformers War for Cybertron','P:\Program Files (x86)\Transformers - War for Cybertron','P:\Program Files\Transformers War for Cybertron','P:\Program Files\Transformers - War for Cybertron','P:\Program Files (x86)\Activision\Transformers War for Cybertron','P:\Program Files (x86)\Activision\Transformers - War for Cybertron','P:\Program Files\Activision\Transformers War for Cybertron','P:\Program Files\Activision\Transformers - War for Cybertron','Q:\Games\Transformers War for Cybertron','Q:\Games\Transformers - War for Cybertron','Q:\Program Files (x86)\Transformers War for Cybertron','Q:\Program Files (x86)\Transformers - War for Cybertron','Q:\Program Files\Transformers War for Cybertron','Q:\Program Files\Transformers - War for Cybertron','Q:\Program Files (x86)\Activision\Transformers War for Cybertron','Q:\Program Files (x86)\Activision\Transformers - War for Cybertron','Q:\Program Files\Activision\Transformers War for Cybertron','Q:\Program Files\Activision\Transformers - War for Cybertron','R:\Games\Transformers War for Cybertron','R:\Games\Transformers - War for Cybertron','R:\Program Files (x86)\Transformers War for Cybertron','R:\Program Files (x86)\Transformers - War for Cybertron','R:\Program Files\Transformers War for Cybertron','R:\Program Files\Transformers - War for Cybertron','R:\Program Files (x86)\Activision\Transformers War for Cybertron','R:\Program Files (x86)\Activision\Transformers - War for Cybertron','R:\Program Files\Activision\Transformers War for Cybertron','R:\Program Files\Activision\Transformers - War for Cybertron','S:\Games\Transformers War for Cybertron','S:\Games\Transformers - War for Cybertron','S:\Program Files (x86)\Transformers War for Cybertron','S:\Program Files (x86)\Transformers - War for Cybertron','S:\Program Files\Transformers War for Cybertron','S:\Program Files\Transformers - War for Cybertron','S:\Program Files (x86)\Activision\Transformers War for Cybertron','S:\Program Files (x86)\Activision\Transformers - War for Cybertron','S:\Program Files\Activision\Transformers War for Cybertron','S:\Program Files\Activision\Transformers - War for Cybertron','T:\Games\Transformers War for Cybertron','T:\Games\Transformers - War for Cybertron','T:\Program Files (x86)\Transformers War for Cybertron','T:\Program Files (x86)\Transformers - War for Cybertron','T:\Program Files\Transformers War for Cybertron','T:\Program Files\Transformers - War for Cybertron','T:\Program Files (x86)\Activision\Transformers War for Cybertron','T:\Program Files (x86)\Activision\Transformers - War for Cybertron','T:\Program Files\Activision\Transformers War for Cybertron','T:\Program Files\Activision\Transformers - War for Cybertron','U:\Games\Transformers War for Cybertron','U:\Games\Transformers - War for Cybertron','U:\Program Files (x86)\Transformers War for Cybertron','U:\Program Files (x86)\Transformers - War for Cybertron','U:\Program Files\Transformers War for Cybertron','U:\Program Files\Transformers - War for Cybertron','U:\Program Files (x86)\Activision\Transformers War for Cybertron','U:\Program Files (x86)\Activision\Transformers - War for Cybertron','U:\Program Files\Activision\Transformers War for Cybertron','U:\Program Files\Activision\Transformers - War for Cybertron','V:\Games\Transformers War for Cybertron','V:\Games\Transformers - War for Cybertron','V:\Program Files (x86)\Transformers War for Cybertron','V:\Program Files (x86)\Transformers - War for Cybertron','V:\Program Files\Transformers War for Cybertron','V:\Program Files\Transformers - War for Cybertron','V:\Program Files (x86)\Activision\Transformers War for Cybertron','V:\Program Files (x86)\Activision\Transformers - War for Cybertron','V:\Program Files\Activision\Transformers War for Cybertron','V:\Program Files\Activision\Transformers - War for Cybertron','W:\Games\Transformers War for Cybertron','W:\Games\Transformers - War for Cybertron','W:\Program Files (x86)\Transformers War for Cybertron','W:\Program Files (x86)\Transformers - War for Cybertron','W:\Program Files\Transformers War for Cybertron','W:\Program Files\Transformers - War for Cybertron','W:\Program Files (x86)\Activision\Transformers War for Cybertron','W:\Program Files (x86)\Activision\Transformers - War for Cybertron','W:\Program Files\Activision\Transformers War for Cybertron','W:\Program Files\Activision\Transformers - War for Cybertron','X:\Games\Transformers War for Cybertron','X:\Games\Transformers - War for Cybertron','X:\Program Files (x86)\Transformers War for Cybertron','X:\Program Files (x86)\Transformers - War for Cybertron','X:\Program Files\Transformers War for Cybertron','X:\Program Files\Transformers - War for Cybertron','X:\Program Files (x86)\Activision\Transformers War for Cybertron','X:\Program Files (x86)\Activision\Transformers - War for Cybertron','X:\Program Files\Activision\Transformers War for Cybertron','X:\Program Files\Activision\Transformers - War for Cybertron','Y:\Games\Transformers War for Cybertron','Y:\Games\Transformers - War for Cybertron','Y:\Program Files (x86)\Transformers War for Cybertron','Y:\Program Files (x86)\Transformers - War for Cybertron','Y:\Program Files\Transformers War for Cybertron','Y:\Program Files\Transformers - War for Cybertron','Y:\Program Files (x86)\Activision\Transformers War for Cybertron','Y:\Program Files (x86)\Activision\Transformers - War for Cybertron','Y:\Program Files\Activision\Transformers War for Cybertron','Y:\Program Files\Activision\Transformers - War for Cybertron','Z:\Games\Transformers War for Cybertron','Z:\Games\Transformers - War for Cybertron','Z:\Program Files (x86)\Transformers War for Cybertron','Z:\Program Files (x86)\Transformers - War for Cybertron','Z:\Program Files\Transformers War for Cybertron','Z:\Program Files\Transformers - War for Cybertron','Z:\Program Files (x86)\Activision\Transformers War for Cybertron','Z:\Program Files (x86)\Activision\Transformers - War for Cybertron','Z:\Program Files\Activision\Transformers War for Cybertron','Z:\Program Files\Activision\Transformers - War for Cybertron','%ProgramFiles(x86)%\Activision\Transformers War for Cybertron','%ProgramFiles(x86)%\Activision\Transformers - War for Cybertron','%ProgramFiles%\Activision\Transformers War for Cybertron','%ProgramFiles%\Activision\Transformers - War for Cybertron'); ArchiveGamePaths=@('C:\Games\Transformers War for Cybertron','C:\Games\Transformers - War for Cybertron','C:\Program Files (x86)\Transformers War for Cybertron','C:\Program Files (x86)\Transformers - War for Cybertron','C:\Program Files\Transformers War for Cybertron','C:\Program Files\Transformers - War for Cybertron','C:\Program Files (x86)\Activision\Transformers War for Cybertron','C:\Program Files (x86)\Activision\Transformers - War for Cybertron','C:\Program Files\Activision\Transformers War for Cybertron','C:\Program Files\Activision\Transformers - War for Cybertron','D:\Games\Transformers War for Cybertron','D:\Games\Transformers - War for Cybertron','D:\Program Files (x86)\Transformers War for Cybertron','D:\Program Files (x86)\Transformers - War for Cybertron','D:\Program Files\Transformers War for Cybertron','D:\Program Files\Transformers - War for Cybertron','D:\Program Files (x86)\Activision\Transformers War for Cybertron','D:\Program Files (x86)\Activision\Transformers - War for Cybertron','D:\Program Files\Activision\Transformers War for Cybertron','D:\Program Files\Activision\Transformers - War for Cybertron','E:\Games\Transformers War for Cybertron','E:\Games\Transformers - War for Cybertron','E:\Program Files (x86)\Transformers War for Cybertron','E:\Program Files (x86)\Transformers - War for Cybertron','E:\Program Files\Transformers War for Cybertron','E:\Program Files\Transformers - War for Cybertron','E:\Program Files (x86)\Activision\Transformers War for Cybertron','E:\Program Files (x86)\Activision\Transformers - War for Cybertron','E:\Program Files\Activision\Transformers War for Cybertron','E:\Program Files\Activision\Transformers - War for Cybertron','F:\Games\Transformers War for Cybertron','F:\Games\Transformers - War for Cybertron','F:\Program Files (x86)\Transformers War for Cybertron','F:\Program Files (x86)\Transformers - War for Cybertron','F:\Program Files\Transformers War for Cybertron','F:\Program Files\Transformers - War for Cybertron','F:\Program Files (x86)\Activision\Transformers War for Cybertron','F:\Program Files (x86)\Activision\Transformers - War for Cybertron','F:\Program Files\Activision\Transformers War for Cybertron','F:\Program Files\Activision\Transformers - War for Cybertron','G:\Games\Transformers War for Cybertron','G:\Games\Transformers - War for Cybertron','G:\Program Files (x86)\Transformers War for Cybertron','G:\Program Files (x86)\Transformers - War for Cybertron','G:\Program Files\Transformers War for Cybertron','G:\Program Files\Transformers - War for Cybertron','G:\Program Files (x86)\Activision\Transformers War for Cybertron','G:\Program Files (x86)\Activision\Transformers - War for Cybertron','G:\Program Files\Activision\Transformers War for Cybertron','G:\Program Files\Activision\Transformers - War for Cybertron','H:\Games\Transformers War for Cybertron','H:\Games\Transformers - War for Cybertron','H:\Program Files (x86)\Transformers War for Cybertron','H:\Program Files (x86)\Transformers - War for Cybertron','H:\Program Files\Transformers War for Cybertron','H:\Program Files\Transformers - War for Cybertron','H:\Program Files (x86)\Activision\Transformers War for Cybertron','H:\Program Files (x86)\Activision\Transformers - War for Cybertron','H:\Program Files\Activision\Transformers War for Cybertron','H:\Program Files\Activision\Transformers - War for Cybertron','I:\Games\Transformers War for Cybertron','I:\Games\Transformers - War for Cybertron','I:\Program Files (x86)\Transformers War for Cybertron','I:\Program Files (x86)\Transformers - War for Cybertron','I:\Program Files\Transformers War for Cybertron','I:\Program Files\Transformers - War for Cybertron','I:\Program Files (x86)\Activision\Transformers War for Cybertron','I:\Program Files (x86)\Activision\Transformers - War for Cybertron','I:\Program Files\Activision\Transformers War for Cybertron','I:\Program Files\Activision\Transformers - War for Cybertron','J:\Games\Transformers War for Cybertron','J:\Games\Transformers - War for Cybertron','J:\Program Files (x86)\Transformers War for Cybertron','J:\Program Files (x86)\Transformers - War for Cybertron','J:\Program Files\Transformers War for Cybertron','J:\Program Files\Transformers - War for Cybertron','J:\Program Files (x86)\Activision\Transformers War for Cybertron','J:\Program Files (x86)\Activision\Transformers - War for Cybertron','J:\Program Files\Activision\Transformers War for Cybertron','J:\Program Files\Activision\Transformers - War for Cybertron','K:\Games\Transformers War for Cybertron','K:\Games\Transformers - War for Cybertron','K:\Program Files (x86)\Transformers War for Cybertron','K:\Program Files (x86)\Transformers - War for Cybertron','K:\Program Files\Transformers War for Cybertron','K:\Program Files\Transformers - War for Cybertron','K:\Program Files (x86)\Activision\Transformers War for Cybertron','K:\Program Files (x86)\Activision\Transformers - War for Cybertron','K:\Program Files\Activision\Transformers War for Cybertron','K:\Program Files\Activision\Transformers - War for Cybertron','L:\Games\Transformers War for Cybertron','L:\Games\Transformers - War for Cybertron','L:\Program Files (x86)\Transformers War for Cybertron','L:\Program Files (x86)\Transformers - War for Cybertron','L:\Program Files\Transformers War for Cybertron','L:\Program Files\Transformers - War for Cybertron','L:\Program Files (x86)\Activision\Transformers War for Cybertron','L:\Program Files (x86)\Activision\Transformers - War for Cybertron','L:\Program Files\Activision\Transformers War for Cybertron','L:\Program Files\Activision\Transformers - War for Cybertron','M:\Games\Transformers War for Cybertron','M:\Games\Transformers - War for Cybertron','M:\Program Files (x86)\Transformers War for Cybertron','M:\Program Files (x86)\Transformers - War for Cybertron','M:\Program Files\Transformers War for Cybertron','M:\Program Files\Transformers - War for Cybertron','M:\Program Files (x86)\Activision\Transformers War for Cybertron','M:\Program Files (x86)\Activision\Transformers - War for Cybertron','M:\Program Files\Activision\Transformers War for Cybertron','M:\Program Files\Activision\Transformers - War for Cybertron','N:\Games\Transformers War for Cybertron','N:\Games\Transformers - War for Cybertron','N:\Program Files (x86)\Transformers War for Cybertron','N:\Program Files (x86)\Transformers - War for Cybertron','N:\Program Files\Transformers War for Cybertron','N:\Program Files\Transformers - War for Cybertron','N:\Program Files (x86)\Activision\Transformers War for Cybertron','N:\Program Files (x86)\Activision\Transformers - War for Cybertron','N:\Program Files\Activision\Transformers War for Cybertron','N:\Program Files\Activision\Transformers - War for Cybertron','O:\Games\Transformers War for Cybertron','O:\Games\Transformers - War for Cybertron','O:\Program Files (x86)\Transformers War for Cybertron','O:\Program Files (x86)\Transformers - War for Cybertron','O:\Program Files\Transformers War for Cybertron','O:\Program Files\Transformers - War for Cybertron','O:\Program Files (x86)\Activision\Transformers War for Cybertron','O:\Program Files (x86)\Activision\Transformers - War for Cybertron','O:\Program Files\Activision\Transformers War for Cybertron','O:\Program Files\Activision\Transformers - War for Cybertron','P:\Games\Transformers War for Cybertron','P:\Games\Transformers - War for Cybertron','P:\Program Files (x86)\Transformers War for Cybertron','P:\Program Files (x86)\Transformers - War for Cybertron','P:\Program Files\Transformers War for Cybertron','P:\Program Files\Transformers - War for Cybertron','P:\Program Files (x86)\Activision\Transformers War for Cybertron','P:\Program Files (x86)\Activision\Transformers - War for Cybertron','P:\Program Files\Activision\Transformers War for Cybertron','P:\Program Files\Activision\Transformers - War for Cybertron','Q:\Games\Transformers War for Cybertron','Q:\Games\Transformers - War for Cybertron','Q:\Program Files (x86)\Transformers War for Cybertron','Q:\Program Files (x86)\Transformers - War for Cybertron','Q:\Program Files\Transformers War for Cybertron','Q:\Program Files\Transformers - War for Cybertron','Q:\Program Files (x86)\Activision\Transformers War for Cybertron','Q:\Program Files (x86)\Activision\Transformers - War for Cybertron','Q:\Program Files\Activision\Transformers War for Cybertron','Q:\Program Files\Activision\Transformers - War for Cybertron','R:\Games\Transformers War for Cybertron','R:\Games\Transformers - War for Cybertron','R:\Program Files (x86)\Transformers War for Cybertron','R:\Program Files (x86)\Transformers - War for Cybertron','R:\Program Files\Transformers War for Cybertron','R:\Program Files\Transformers - War for Cybertron','R:\Program Files (x86)\Activision\Transformers War for Cybertron','R:\Program Files (x86)\Activision\Transformers - War for Cybertron','R:\Program Files\Activision\Transformers War for Cybertron','R:\Program Files\Activision\Transformers - War for Cybertron','S:\Games\Transformers War for Cybertron','S:\Games\Transformers - War for Cybertron','S:\Program Files (x86)\Transformers War for Cybertron','S:\Program Files (x86)\Transformers - War for Cybertron','S:\Program Files\Transformers War for Cybertron','S:\Program Files\Transformers - War for Cybertron','S:\Program Files (x86)\Activision\Transformers War for Cybertron','S:\Program Files (x86)\Activision\Transformers - War for Cybertron','S:\Program Files\Activision\Transformers War for Cybertron','S:\Program Files\Activision\Transformers - War for Cybertron','T:\Games\Transformers War for Cybertron','T:\Games\Transformers - War for Cybertron','T:\Program Files (x86)\Transformers War for Cybertron','T:\Program Files (x86)\Transformers - War for Cybertron','T:\Program Files\Transformers War for Cybertron','T:\Program Files\Transformers - War for Cybertron','T:\Program Files (x86)\Activision\Transformers War for Cybertron','T:\Program Files (x86)\Activision\Transformers - War for Cybertron','T:\Program Files\Activision\Transformers War for Cybertron','T:\Program Files\Activision\Transformers - War for Cybertron','U:\Games\Transformers War for Cybertron','U:\Games\Transformers - War for Cybertron','U:\Program Files (x86)\Transformers War for Cybertron','U:\Program Files (x86)\Transformers - War for Cybertron','U:\Program Files\Transformers War for Cybertron','U:\Program Files\Transformers - War for Cybertron','U:\Program Files (x86)\Activision\Transformers War for Cybertron','U:\Program Files (x86)\Activision\Transformers - War for Cybertron','U:\Program Files\Activision\Transformers War for Cybertron','U:\Program Files\Activision\Transformers - War for Cybertron','V:\Games\Transformers War for Cybertron','V:\Games\Transformers - War for Cybertron','V:\Program Files (x86)\Transformers War for Cybertron','V:\Program Files (x86)\Transformers - War for Cybertron','V:\Program Files\Transformers War for Cybertron','V:\Program Files\Transformers - War for Cybertron','V:\Program Files (x86)\Activision\Transformers War for Cybertron','V:\Program Files (x86)\Activision\Transformers - War for Cybertron','V:\Program Files\Activision\Transformers War for Cybertron','V:\Program Files\Activision\Transformers - War for Cybertron','W:\Games\Transformers War for Cybertron','W:\Games\Transformers - War for Cybertron','W:\Program Files (x86)\Transformers War for Cybertron','W:\Program Files (x86)\Transformers - War for Cybertron','W:\Program Files\Transformers War for Cybertron','W:\Program Files\Transformers - War for Cybertron','W:\Program Files (x86)\Activision\Transformers War for Cybertron','W:\Program Files (x86)\Activision\Transformers - War for Cybertron','W:\Program Files\Activision\Transformers War for Cybertron','W:\Program Files\Activision\Transformers - War for Cybertron','X:\Games\Transformers War for Cybertron','X:\Games\Transformers - War for Cybertron','X:\Program Files (x86)\Transformers War for Cybertron','X:\Program Files (x86)\Transformers - War for Cybertron','X:\Program Files\Transformers War for Cybertron','X:\Program Files\Transformers - War for Cybertron','X:\Program Files (x86)\Activision\Transformers War for Cybertron','X:\Program Files (x86)\Activision\Transformers - War for Cybertron','X:\Program Files\Activision\Transformers War for Cybertron','X:\Program Files\Activision\Transformers - War for Cybertron','Y:\Games\Transformers War for Cybertron','Y:\Games\Transformers - War for Cybertron','Y:\Program Files (x86)\Transformers War for Cybertron','Y:\Program Files (x86)\Transformers - War for Cybertron','Y:\Program Files\Transformers War for Cybertron','Y:\Program Files\Transformers - War for Cybertron','Y:\Program Files (x86)\Activision\Transformers War for Cybertron','Y:\Program Files (x86)\Activision\Transformers - War for Cybertron','Y:\Program Files\Activision\Transformers War for Cybertron','Y:\Program Files\Activision\Transformers - War for Cybertron','Z:\Games\Transformers War for Cybertron','Z:\Games\Transformers - War for Cybertron','Z:\Program Files (x86)\Transformers War for Cybertron','Z:\Program Files (x86)\Transformers - War for Cybertron','Z:\Program Files\Transformers War for Cybertron','Z:\Program Files\Transformers - War for Cybertron','Z:\Program Files (x86)\Activision\Transformers War for Cybertron','Z:\Program Files (x86)\Activision\Transformers - War for Cybertron','Z:\Program Files\Activision\Transformers War for Cybertron','Z:\Program Files\Activision\Transformers - War for Cybertron','%ProgramFiles(x86)%\Activision\Transformers War for Cybertron','%ProgramFiles(x86)%\Activision\Transformers - War for Cybertron','%ProgramFiles%\Activision\Transformers War for Cybertron','%ProgramFiles%\Activision\Transformers - War for Cybertron')
+        Bat='TransformersWFCVR\START_INSTALLER.bat'; ReadmeDir='TransformersWFCVR'; Mod='TWFC-VR (auto-update)'; Author='liper76'
+        Description='Own Steam / retail copy'; Pill='OpenXR'; Color='#18232d'; Accent='#86b7d0'
+        GithubRepo='liper76/TWFC-VR'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^TWFC-VR-Setup[.]exe$')
+        ModPageUrl='https://github.com/liper76/TWFC-VR'; DownloadUrl='https://github.com/liper76/TWFC-VR/releases'
+        InfoUrl='https://discord.com/channels/747967102895390741/1566705943746453544'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/wZ-C8ut3Yxk?t=342'; VideoLabel='VR Gameplay'
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; NoSteamAppIdSidecar=$true; LaunchRequiresVrEvidence=$true
+        ArchiveAnchor='BinariesVR\xinput1_3.dll'; InstallerStepsSource='Modules/TransformersWFCSetup.ps1'
+        ModFile='BinariesVR\xinput1_3.dll'; VrInstallEvidence=@('BinariesVR\TWFC.exe','BinariesVR\xinput1_3.dll','BinariesVR\openxr_loader.dll','BinariesVR\D3D9.dll','BinariesVR\dgVoodoo.conf','Launch VR.bat','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='BinariesVR\xinput1_3.dll'
+        UninstallLabel='Remove TWFC VR'; UninstallSteps=@('Close TWFC and choose Uninstall now. The publisher removes its VR copy and launchers.','Original Binaries, game data, saves and twfcvr.ini settings are kept.')
+        HeaderUrl='Assets/TransformersWFCVR_header.jpg'; PortraitUrl='Assets/TransformersWFCVR_portrait.jpg'; ControlsUrl='Assets/TransformersWFCVR_controls.jpg'; ScreenshotUrl='Assets/TransformersWFCVR_screenshot.jpg'
+        Notice='Use your own Windows game. Start the separate BinariesVR copy; keep Steam running for Steam editions. A 32-bit OpenXR runtime is required.'
+        GameInfoText='Autobots and Decepticons battle across Cybertron in a third-person action game, brought into first-person stereo VR with tracked motion controls.'
+        ModLog='BinariesVR/twfcvr.log'; Tags=@('action','shooter','sci-fi','transformers'); Quip='Autobots, transform and roll out!'
+        LaunchIssues=@(
+            @{Id='twfc-runtime';Label='Desktop image but no headset view';Guess='This 32-bit game needs a working 32-bit OpenXR runtime; headset-specific startup reports remain open.';Steps=@('Connect the headset, start the intended OpenXR runtime, then launch the VR copy from the Hub.','Read BinariesVR/twfcvr.log. Include the runtime, connection method and exact error in a report.');Url='https://github.com/liper76/TWFC-VR/issues/2'},
+            @{Id='twfc-memory';Label='Steam game stutters or runs out of memory';Guess='Steam DRM limits this 32-bit process to 2 GB; publisher 1.0.5 added memory-budget fixes.';Steps=@('Update through this installer to receive the current publisher fixes.','Lower VR resolution if memory pressure remains. Do not patch the Steam DRM executable to enable LAA.');Url='https://github.com/liper76/TWFC-VR/releases/tag/v1.0.5'},
+            @{Id='twfc-stick';Label='Forward movement slows near stick centre or edge';Guess='Publisher 1.0.7 fixes the reported radial deadzone problem and adds an adjustable full-speed threshold.';Steps=@('Update the mod, then open VR Settings > Stick full-speed threshold (outer).','Adjust the threshold for your controller. Disconnect a conflicting gamepad while testing.');Url='https://github.com/liper76/TWFC-VR/issues/6'}
+        )
+    },
+    @{
+        Id='mgs2-pcvr'; Title='Metal Gear Solid 2 VR'; TileTitle='Metal Gear Solid 2'; Controls='MC'
+        PortraitUrl='Assets/MGS2PCVR_portrait.jpg'
+        UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-26'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='2131640'; SteamFolder='MGS2'; GameExe='METAL GEAR SOLID2.exe'; LaunchExe='METAL GEAR SOLID2.exe'
+        BaseGameProofFiles=@('METAL GEAR SOLID2.exe'); FallbackPaths=@('STEAM:MGS2'); ArchiveGamePaths=@('%ProgramFiles(x86)%\Steam\steamapps\common\MGS2')
+        Bat='MGS2PCVR\START_INSTALLER.bat'; ReadmeDir='MGS2PCVR'; Mod='MGS2-PCVR'; Author='Shiffo0'
+        Description='Master Collection | Tanker'; Pill='OpenXR'; Color='#19252b'; Accent='#9ac8da'
+        GithubRepo='Shiffo0/MGS2-PCVR'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^MGS2-PCVR-v[^/]+[.]zip$')
+        ModPageUrl='https://github.com/Shiffo0/MGS2-PCVR'; DownloadUrl='https://github.com/Shiffo0/MGS2-PCVR/releases'
+        InfoUrl='https://discord.com/channels/747967102895390741/1554182970724716584'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/FrlokX3310A?t=3'; VideoLabel='VR Gameplay'
+        SteamLaunchOnly=$true; NoSteamAppIdSidecar=$true; ArchiveDropIn=$true; ArchivePreserve=@(Get-PCVRFileContractPreservedPaths -Contract (Get-PCVRFileContract -Id 'mgs2-pcvr')); Wip=$true
+        LaunchRequiresVrEvidence=$true; ArchiveAnchor='dg_hook.asi'; InstallerStepsSource='Modules/November26VRSetup.ps1'
+        ModFile='dg_hook.asi'; VrInstallEvidence=@(Get-PCVRFileContractGroups -Contract (Get-PCVRFileContract -Id 'mgs2-pcvr') -Stage Detection)+@('.pcvrhub_mgs2-pcvr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_mgs2-pcvr_ownership.csv'
+        Quip='Kept you waiting, huh?'; LaunchIssues=@(@{Id='mgs2-stereo';Label='Two Eye flicker, WAITING or distorted stereo';Guess='MGSHDFix is required for Two Eye. Version 0.6.3 addresses WAITING on SteamVR with NVIDIA; Steam Frame AER distortion remains open.';Steps=@('Install the current VR package and MGSHDFix, then try Home > VR Rendering > Two Eye.','On Steam Frame, close the game and add vr_fov_symmetric=1 to dg_hook.on for head-turn zoom.','Use AER for flickering surfaces, or Home > View > MONO if stereo remains distorted.');Url='https://github.com/Shiffo0/MGS2-PCVR/releases/tag/v0.6.3'},@{Id='mgs2-input-focus';Label='Tracking works but controllers do nothing';Guess='The SteamVR dashboard can hold input focus.';Steps=@('Close SteamVR dashboard and overlays.','Check logs/dg_hook.log for xr: input focus lost and controller profiles.');Url='https://github.com/Shiffo0/MGS2-PCVR#troubleshooting-and-feedback'},@{Id='mgs2-plant';Label='Stuck at cameras, hanging or Plant chapters';Guess='Plant and contextual actions are incomplete in this release.';Steps=@('Use A to switch to Third Person for camera and hanging sections.','Start with Tanker; a full Plant VR playthrough is not supported yet.');Url='https://github.com/Shiffo0/MGS2-PCVR#known-limitations'})
+        Notice='Master Collection only. MGSHDFix is installed for Two Eye rendering. Plant/Raiden is incomplete. Launch once flat first.'
+        GameInfoText='Snake infiltrates a tanker in a stealth action adventure with stereo VR, tracked hands and manual reloading.'
+        ModLog='logs/dg_hook.log'
+        Tags=@('action','stealth','adventure','openxr','wip')
+    },
+    @{
+        Id='fear-neuroloc-vr'; Title='F.E.A.R. VR (NeuroLoc)'; TileTitle='F.E.A.R. · NeuroLoc'; Controls='MC'
+        UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-26'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='21090'; SteamFolder='FEAR Ultimate Shooter Edition'; GameExe='FEAR.exe'; LaunchExe='F.E.A.R. VR.exe'
+        BaseGameProofFiles=@('FEAR.exe','FEAR.Arch00|FEARA.Arch00|FEARL.Arch00|FEARE.Arch00|FEAR_1.Arch00|FEARA_1.Arch00|FEARL_1.Arch00|FEARE_1.Arch00|FEAR_2.Arch00|FEARA_2.Arch00|FEARL_2.Arch00|FEARE_2.Arch00|FEAR_3.Arch00|FEARA_3.Arch00|FEARL_3.Arch00|FEARE_3.Arch00|FEAR_4.Arch00|FEARA_4.Arch00|FEARL_4.Arch00|FEARE_4.Arch00|FEAR_5.Arch00|FEARA_5.Arch00|FEARL_5.Arch00|FEARE_5.Arch00|FEAR_6.Arch00|FEARA_6.Arch00|FEARL_6.Arch00|FEARE_6.Arch00|FEAR_7.Arch00|FEARA_7.Arch00|FEARL_7.Arch00|FEARE_7.Arch00|FEAR_8.Arch00|FEARA_8.Arch00|FEARL_8.Arch00|FEARE_8.Arch00'); FallbackPaths=@('C:\GOG Games\F.E.A.R. Platinum Collection','C:\GOG Games\FEAR Platinum Collection','C:\GOG Games\F.E.A.R. Platinum','C:\GOG Games\FEAR','D:\GOG Games\F.E.A.R. Platinum Collection','D:\GOG Games\FEAR Platinum Collection','D:\GOG Games\F.E.A.R. Platinum','D:\GOG Games\FEAR','E:\GOG Games\F.E.A.R. Platinum Collection','E:\GOG Games\FEAR Platinum Collection','E:\GOG Games\F.E.A.R. Platinum','E:\GOG Games\FEAR','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum Collection','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR Platinum Collection','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum Collection','%ProgramFiles%\GOG Galaxy\Games\FEAR Platinum Collection','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum','%ProgramFiles%\GOG Galaxy\Games\FEAR','STEAM:FEAR Ultimate Shooter Edition','GOG:F.E.A.R. Platinum','C:\GOG Games\F.E.A.R. Platinum','C:\GOG Games\F.E.A.R.','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum'); ArchiveGamePaths=@('%ProgramFiles(x86)%\Steam\steamapps\common\FEAR Ultimate Shooter Edition','C:\GOG Games\F.E.A.R. Platinum Collection','C:\GOG Games\FEAR Platinum Collection','C:\GOG Games\F.E.A.R. Platinum','C:\GOG Games\FEAR','D:\GOG Games\F.E.A.R. Platinum Collection','D:\GOG Games\FEAR Platinum Collection','D:\GOG Games\F.E.A.R. Platinum','D:\GOG Games\FEAR','E:\GOG Games\F.E.A.R. Platinum Collection','E:\GOG Games\FEAR Platinum Collection','E:\GOG Games\F.E.A.R. Platinum','E:\GOG Games\FEAR','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum Collection','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR Platinum Collection','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum Collection','%ProgramFiles%\GOG Galaxy\Games\FEAR Platinum Collection','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum','%ProgramFiles%\GOG Galaxy\Games\FEAR')
+        Bat='FearNeuroLocVR\START_INSTALLER.bat'; ReadmeDir='FearNeuroLocVR'; Mod='F.E.A.R. VR · NeuroLoc'; Author='NeuroLoc'
+        Description='Steam / GOG | 3-in-1 setup'; Pill='OpenXR'; Color='#291515'; Accent='#df6c5d'
+        GithubRepo='NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^FEAR-VR-Mod-v[^/]+-3in1[.]zip$')
+        ModPageUrl='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate'; DownloadUrl='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate/releases'
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; OriginalGameSteamSubdir=''; ArchiveSteamIds=@('21110','21120')
+        LaunchRequiresVrEvidence=$true; ArchiveAnchor='F.E.A.R. VR.exe'; InstallerStepsSource='Modules/November26VRSetup.ps1'
+        ModFile='F.E.A.R. VR.exe'; VrInstallEvidence=@('F.E.A.R. VR.exe','fearvr_bridge.dll','fearvr_slowmo.dll','d3d9.dll','dinput8.dll','dxwrapper.dll','dsound.dll','dsoal-aldrv.dll','fear-vr\deploy\Game\GameClient.dll','plugins\fearvr_controls316.asi','fearvr-installation.json','УДАЛИТЬ VR-МОД.exe','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='fearvr-installation.json'
+        Quip='Alma is waiting. This time, look behind you.'; LaunchIssues=@(@{Id='neuroloc-flat';Label='Game starts in desktop mode';Guess='The dedicated launcher has separate desktop and VR modes.';Steps=@('Connect the headset and select VR in the dedicated launcher.','For Steam Link select SteamVR as OpenXR runtime. For Virtual Desktop choose VDXR.');Url='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate#requirements-and-installation'},@{Id='neuroloc-controls';Label='Controller layout or flashlight differs';Guess='Older custom layouts are retained during update.';Steps=@('Use VR Options > Controls > Button Layout > Restore This Layout to apply defaults.','Enable VR input diagnostics for a reproduction. VR_Input_Diagnostics.log is capped at 5 MiB. PICO 4 is not hardware-tested by the author.');Url='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate/releases/tag/v1.1.0'})
+        Notice='Select this game in NeuroLoc setup, choose Steam or GOG and the collection root. Use its dedicated VR launcher. Separate clean copies are recommended for other FEAR VR mods.'
+        GameInfoText='NeuroLoc brings tracked hands, manual reloads and stereo VR to the original FEAR campaigns and both expansions.'
+        SupportUrl='https://boosty.to/neuroloc'; SupportText='Support NeuroLoc'; VideoUrl='https://www.youtube.com/watch?v=UFFo9qezZYE'; VideoLabel='VR Gameplay'
+        PortraitUrl='Assets/FearVR_portrait.jpg'; HeaderUrl='Assets/FearVR_header.jpg'; ScreenshotUrl='Assets/FearVR_screenshot.jpg'
+        ModLog='VR_Input_Diagnostics.log'
+        Tags=@('horror','shooter','action','openxr')
+    },
+    @{
+        Id='fear-extraction-point-neuroloc-vr'; Title='F.E.A.R. Extraction Point VR'; TileTitle='F.E.A.R. Extraction Point'; Controls='MC'
+        UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-26'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='21110'; SteamFolder='FEAR Ultimate Shooter Edition'; GameExe='FEARXP.exe'; LaunchExe='F.E.A.R. Extraction Point VR.exe'
+        BaseGameProofFiles=@('FEARXP.exe','FEAR_XP.Arch00|FEARA_XP.Arch00|FEARL_XP.Arch00|FEARE_XP.Arch00'); FallbackPaths=@('C:\GOG Games\F.E.A.R. Platinum Collection\FEARXP','C:\GOG Games\FEAR Platinum Collection\FEARXP','C:\GOG Games\F.E.A.R. Platinum\FEARXP','C:\GOG Games\FEAR\FEARXP','D:\GOG Games\F.E.A.R. Platinum Collection\FEARXP','D:\GOG Games\FEAR Platinum Collection\FEARXP','D:\GOG Games\F.E.A.R. Platinum\FEARXP','D:\GOG Games\FEAR\FEARXP','E:\GOG Games\F.E.A.R. Platinum Collection\FEARXP','E:\GOG Games\FEAR Platinum Collection\FEARXP','E:\GOG Games\F.E.A.R. Platinum\FEARXP','E:\GOG Games\FEAR\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR\FEARXP','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP','%ProgramFiles%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP','%ProgramFiles%\GOG Galaxy\Games\FEAR\FEARXP','STEAM:FEAR Ultimate Shooter Edition\FEARXP','GOG:F.E.A.R. Platinum\FEARXP','C:\GOG Games\F.E.A.R. Platinum\FEARXP','C:\GOG Games\F.E.A.R.\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP'); ArchiveGamePaths=@('%ProgramFiles(x86)%\Steam\steamapps\common\FEAR Ultimate Shooter Edition\FEARXP','C:\GOG Games\F.E.A.R. Platinum Collection\FEARXP','C:\GOG Games\FEAR Platinum Collection\FEARXP','C:\GOG Games\F.E.A.R. Platinum\FEARXP','C:\GOG Games\FEAR\FEARXP','D:\GOG Games\F.E.A.R. Platinum Collection\FEARXP','D:\GOG Games\FEAR Platinum Collection\FEARXP','D:\GOG Games\F.E.A.R. Platinum\FEARXP','D:\GOG Games\FEAR\FEARXP','E:\GOG Games\F.E.A.R. Platinum Collection\FEARXP','E:\GOG Games\FEAR Platinum Collection\FEARXP','E:\GOG Games\F.E.A.R. Platinum\FEARXP','E:\GOG Games\FEAR\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR\FEARXP','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP','%ProgramFiles%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP','%ProgramFiles%\GOG Galaxy\Games\FEAR\FEARXP')
+        Bat='FearExtractionPointVR\START_INSTALLER.bat'; ReadmeDir='FearExtractionPointVR'; Mod='F.E.A.R. VR · NeuroLoc'; Author='NeuroLoc'
+        Description='Steam / GOG | 3-in-1 setup'; Pill='OpenXR'; Color='#291515'; Accent='#df6c5d'
+        GithubRepo='NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^FEAR-VR-Mod-v[^/]+-3in1[.]zip$')
+        ModPageUrl='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate'; DownloadUrl='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate/releases'
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; OriginalGameSteamSubdir='FEARXP'; ArchiveSteamIds=@('21090')
+        LaunchRequiresVrEvidence=$true; ArchiveAnchor='F.E.A.R. Extraction Point VR.exe'; InstallerStepsSource='Modules/November26VRSetup.ps1'
+        ModFile='F.E.A.R. Extraction Point VR.exe'; VrInstallEvidence=@('F.E.A.R. Extraction Point VR.exe','fearvr_bridge.dll','fearvr_slowmo.dll','d3d9.dll','dinput8.dll','dxwrapper.dll','dsound.dll','dsoal-aldrv.dll','fear-vr\deploy\Game\GameClient.dll','plugins\fearvr_controls316.asi','fearvr-installation.json','УДАЛИТЬ VR-МОД.exe','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='fearvr-installation.json'
+        Quip='Alma is waiting. This time, look behind you.'; LaunchIssues=@(@{Id='neuroloc-flat';Label='Game starts in desktop mode';Guess='The dedicated launcher has separate desktop and VR modes.';Steps=@('Connect the headset and select VR in the dedicated launcher.','For Steam Link select SteamVR as OpenXR runtime. For Virtual Desktop choose VDXR.');Url='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate#requirements-and-installation'},@{Id='neuroloc-controls';Label='Controller layout or flashlight differs';Guess='Older custom layouts are retained during update.';Steps=@('Use VR Options > Controls > Button Layout > Restore This Layout to apply defaults.','Enable VR input diagnostics for a reproduction. VR_Input_Diagnostics.log is capped at 5 MiB. PICO 4 is not hardware-tested by the author.');Url='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate/releases/tag/v1.1.0'})
+        Notice='Select this game in NeuroLoc setup, choose Steam or GOG and the collection root. Use its dedicated VR launcher. Separate clean copies are recommended for other FEAR VR mods.'
+        GameInfoText='NeuroLoc brings tracked hands, manual reloads and stereo VR to the original FEAR campaigns and both expansions.'
+        SupportUrl='https://boosty.to/neuroloc'; SupportText='Support NeuroLoc'; VideoUrl='https://www.youtube.com/watch?v=UFFo9qezZYE'; VideoLabel='VR Gameplay'
+        PortraitUrl='Assets/FearVR_portrait.jpg'; HeaderUrl='Assets/FearVR_header.jpg'; ScreenshotUrl='Assets/FearVR_screenshot.jpg'
+        ModLog='VR_Input_Diagnostics.log'
+        Tags=@('horror','shooter','action','openxr')
+    },
+    @{
+        Id='fear-perseus-mandate-neuroloc-vr'; Title='F.E.A.R. Perseus Mandate VR'; TileTitle='F.E.A.R. Perseus Mandate'; Controls='MC'
+        UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-26'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='21120'; SteamFolder='FEAR Ultimate Shooter Edition'; GameExe='FEARXP2.exe'; LaunchExe='F.E.A.R. Perseus Mandate VR.exe'
+        BaseGameProofFiles=@('FEARXP2.exe','FEAR_XP.Arch00|FEARM_XP.Arch00|FEARA_XP.Arch00|FEARL_XP.Arch00|FEARE_XP.Arch00'); FallbackPaths=@('C:\GOG Games\F.E.A.R. Platinum Collection\FEARXP2','C:\GOG Games\FEAR Platinum Collection\FEARXP2','C:\GOG Games\F.E.A.R. Platinum\FEARXP2','C:\GOG Games\FEAR\FEARXP2','D:\GOG Games\F.E.A.R. Platinum Collection\FEARXP2','D:\GOG Games\FEAR Platinum Collection\FEARXP2','D:\GOG Games\F.E.A.R. Platinum\FEARXP2','D:\GOG Games\FEAR\FEARXP2','E:\GOG Games\F.E.A.R. Platinum Collection\FEARXP2','E:\GOG Games\FEAR Platinum Collection\FEARXP2','E:\GOG Games\F.E.A.R. Platinum\FEARXP2','E:\GOG Games\FEAR\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\FEAR\FEARXP2','STEAM:FEAR Ultimate Shooter Edition\FEARXP2','GOG:F.E.A.R. Platinum\FEARXP2','C:\GOG Games\F.E.A.R. Platinum\FEARXP2','C:\GOG Games\F.E.A.R.\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP2'); ArchiveGamePaths=@('%ProgramFiles(x86)%\Steam\steamapps\common\FEAR Ultimate Shooter Edition\FEARXP2','C:\GOG Games\F.E.A.R. Platinum Collection\FEARXP2','C:\GOG Games\FEAR Platinum Collection\FEARXP2','C:\GOG Games\F.E.A.R. Platinum\FEARXP2','C:\GOG Games\FEAR\FEARXP2','D:\GOG Games\F.E.A.R. Platinum Collection\FEARXP2','D:\GOG Games\FEAR Platinum Collection\FEARXP2','D:\GOG Games\F.E.A.R. Platinum\FEARXP2','D:\GOG Games\FEAR\FEARXP2','E:\GOG Games\F.E.A.R. Platinum Collection\FEARXP2','E:\GOG Games\FEAR Platinum Collection\FEARXP2','E:\GOG Games\F.E.A.R. Platinum\FEARXP2','E:\GOG Games\FEAR\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP2','%ProgramFiles(x86)%\GOG Galaxy\Games\FEAR\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum Collection\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\FEAR Platinum Collection\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\F.E.A.R. Platinum\FEARXP2','%ProgramFiles%\GOG Galaxy\Games\FEAR\FEARXP2')
+        Bat='FearPerseusMandateVR\START_INSTALLER.bat'; ReadmeDir='FearPerseusMandateVR'; Mod='F.E.A.R. VR · NeuroLoc'; Author='NeuroLoc'
+        Description='Steam / GOG | 3-in-1 setup'; Pill='OpenXR'; Color='#291515'; Accent='#df6c5d'
+        GithubRepo='NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^FEAR-VR-Mod-v[^/]+-3in1[.]zip$')
+        ModPageUrl='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate'; DownloadUrl='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate/releases'
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; OriginalGameSteamSubdir='FEARXP2'; ArchiveSteamIds=@('21090')
+        LaunchRequiresVrEvidence=$true; ArchiveAnchor='F.E.A.R. Perseus Mandate VR.exe'; InstallerStepsSource='Modules/November26VRSetup.ps1'
+        ModFile='F.E.A.R. Perseus Mandate VR.exe'; VrInstallEvidence=@('F.E.A.R. Perseus Mandate VR.exe','fearvr_bridge.dll','fearvr_slowmo.dll','d3d9.dll','dinput8.dll','dxwrapper.dll','dsound.dll','dsoal-aldrv.dll','fear-vr\deploy\Game\GameClient.dll','plugins\fearvr_controls316.asi','fearvr-installation.json','УДАЛИТЬ VR-МОД.exe','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='fearvr-installation.json'
+        Quip='Alma is waiting. This time, look behind you.'; LaunchIssues=@(@{Id='neuroloc-flat';Label='Game starts in desktop mode';Guess='The dedicated launcher has separate desktop and VR modes.';Steps=@('Connect the headset and select VR in the dedicated launcher.','For Steam Link select SteamVR as OpenXR runtime. For Virtual Desktop choose VDXR.');Url='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate#requirements-and-installation'},@{Id='neuroloc-controls';Label='Controller layout or flashlight differs';Guess='Older custom layouts are retained during update.';Steps=@('Use VR Options > Controls > Button Layout > Restore This Layout to apply defaults.','Enable VR input diagnostics for a reproduction. VR_Input_Diagnostics.log is capped at 5 MiB. PICO 4 is not hardware-tested by the author.');Url='https://github.com/NeuroLoc/FEAR-VR-Mod-Extraction_Point-Perseus_Mandate/releases/tag/v1.1.0'})
+        Notice='Select this game in NeuroLoc setup, choose Steam or GOG and the collection root. Use its dedicated VR launcher. Separate clean copies are recommended for other FEAR VR mods.'
+        GameInfoText='NeuroLoc brings tracked hands, manual reloads and stereo VR to the original FEAR campaigns and both expansions.'
+        SupportUrl='https://boosty.to/neuroloc'; SupportText='Support NeuroLoc'; VideoUrl='https://www.youtube.com/watch?v=UFFo9qezZYE'; VideoLabel='VR Gameplay'
+        PortraitUrl='Assets/FearVR_portrait.jpg'; HeaderUrl='Assets/FearVR_header.jpg'; ScreenshotUrl='Assets/FearVR_screenshot.jpg'
+        ModLog='VR_Input_Diagnostics.log'
+        Tags=@('horror','shooter','action','openxr')
+    },
+
+    @{
+        Id='time-crisis-vr'; Title='Time Crisis VR'; TileTitle='Time Crisis'; Controls='MC'
+        Quip = "Time to reload. The clock is still ticking."
+        UntestedInstaller=$false; PowerTier='LOW'; HubAddedAt='2026-11-19'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        GameExe='TimeCrisisVR.exe'; LaunchExe='TimeCrisisVR.exe'; ModFile='TimeCrisisVR.exe'
+        BaseGameProofFiles=@('TimeCrisisVR.exe','roms\ts2verb.1','roms\ts1wavea.2l')
+        ModLog='timecris.log'
+        Bat='TimeCrisisVR\START_INSTALLER.bat'; ReadmeDir='TimeCrisisVR'; Mod='Time Crisis VR'; Author='DR-89'
+        Description='Arcade ROM data included'; Pill='Arcade ROM'; Color='#201512'; Accent='#f4a16f'
+        GithubRepo='DR-89/time-crisis-vr'; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^TimeCrisisVR-v[^/]+-windows-x64\.zip$')
+        ModPageUrl='https://github.com/DR-89/time-crisis-vr'; DownloadUrl='https://github.com/DR-89/time-crisis-vr/releases'
+        StandaloneVR=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true; ArchivePortableMode='Arcade'
+        FallbackPaths=@('LOCALAPPDATA:PCVR Mods Installer Hub\Time Crisis VR')
+        ArchiveAnchor='TimeCrisisVR.exe'; ArchivePortableFolder='Time Crisis VR'; ArchiveRunningProcesses=@('TimeCrisisVR')
+        VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\Time Crisis VR')
+        DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\Time Crisis VR'))
+        VrInstallEvidence=@('TimeCrisisVR.exe','openxr_loader.dll','Play VR.cmd','roms\ts2verb.1','roms\ts1wavea.2l','models\namco-gun.tcgun','.pcvrhub_time-crisis-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_time-crisis-vr_ownership.csv'; UninstallArguments='-HubConfirmed'
+        PortraitUrl='Assets/TimeCrisisVR_portrait.jpg'; HeaderUrl='Assets/TimeCrisisVR_header.jpg'; ScreenshotUrl='Assets/TimeCrisisVR_screenshot.jpg'
+        InfoUrl='https://discord.com/channels/747967102895390741/1556292444553879662'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/BK1TwMgkVPQ?t=45'; VideoLabel='VR Gameplay'
+        SupportUrl='https://www.patreon.com/c/OpenSourceDevDirk'; SupportText='Support DR-89'
+        GameInfoText='The first Time Crisis brings its arcade shooting and cover mechanics to a native Windows OpenXR port.'
+        Tags=@('arcade','shooter','retro','rail shooter','arcade rom','openxr')
+    },
+    @{
+        Id='time-crisis-2-vr'; Title='Time Crisis II VR'; TileTitle='Time Crisis II'; Controls='MC'
+        Quip = "Two agents. Two guns. No time to waste."
+        UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-19'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        GameExe='TimeCrisis2VR.exe'; LaunchExe='TimeCrisis2VR.exe'; ModFile='TimeCrisis2VR.exe'
+        BaseGameProofFiles=@('TimeCrisis2VR.exe','extracted\tss3verb.1','extracted\tssioprog.ic3')
+        ModLog='tc2.log'
+        Bat='TimeCrisis2VR\START_INSTALLER.bat'; ReadmeDir='TimeCrisis2VR'; Mod='Time Crisis II VR'; Author='DR-89'
+        Description='Arcade ROM data included'; Pill='Arcade ROM'; Color='#101e2b'; Accent='#69c8ff'
+        GithubRepo='DR-89/time-crisis-2-vr'; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^TimeCrisis2VR-v[^/]+-windows-x64\.zip$')
+        ModPageUrl='https://github.com/DR-89/time-crisis-2-vr'; DownloadUrl='https://github.com/DR-89/time-crisis-2-vr/releases'
+        StandaloneVR=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true; ArchivePortableMode='Arcade'
+        FallbackPaths=@('LOCALAPPDATA:PCVR Mods Installer Hub\Time Crisis II VR')
+        ArchiveAnchor='TimeCrisis2VR.exe'; ArchivePortableFolder='Time Crisis II VR'; ArchiveRunningProcesses=@('TimeCrisis2VR')
+        VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\Time Crisis II VR')
+        DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\Time Crisis II VR'))
+        VrInstallEvidence=@('TimeCrisis2VR.exe','openxr_loader.dll','Play VR.cmd','extracted\tss3verb.1','extracted\tssioprog.ic3','models\machine-gun.tcgun','.pcvrhub_time-crisis-2-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_time-crisis-2-vr_ownership.csv'; UninstallArguments='-HubConfirmed'
+        PortraitUrl='Assets/TimeCrisis2VR_portrait.jpg'; HeaderUrl='Assets/TimeCrisis2VR_header.jpg'; ScreenshotUrl='Assets/TimeCrisis2VR_screenshot.jpg'
+        InfoUrl='https://discord.com/channels/747967102895390741/1558538721547128872'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/sM7IEWgDu8k?t=20'; VideoLabel='VR Gameplay'
+        SupportUrl='https://www.patreon.com/c/OpenSourceDevDirk'; SupportText='Support DR-89'
+        GameInfoText='Play the arcade Time Crisis II with tracked aiming, physical cover and optional linked two-player cabinets online.'
+        Tags=@('arcade','shooter','retro','rail shooter','co-op','arcade rom','openxr')
+    },
+    @{
+        Id='mgs4-pcvr'; Title='Metal Gear Solid 4 VR'; TileTitle='Metal Gear Solid 4'; Controls='MC'
+        Quip = "Old Snake. A whole new perspective."
+        PowerTier='SOLID'; HubAddedAt='2026-11-19'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='2492670'; SteamFolder='METAL GEAR SOLID 4'; OriginalGameSteamSubdir='MGS4'; GameExe='mgs4.exe'; LaunchExe='mgs4.exe'
+        BaseGameProofFiles=@('mgs4.exe','data.ini','config\mgs4.ecf'); FallbackPaths=@('STEAM:METAL GEAR SOLID 4\MGS4')
+        ArchiveGamePaths=@('%ProgramFiles(x86)%\Steam\steamapps\common\METAL GEAR SOLID 4\MGS4')
+        Bat='MGS4PCVR\START_INSTALLER.bat'; ReadmeDir='MGS4PCVR'; Mod='MGS4-PCVR'; Author='Shiffo0'
+        Description='Steam Master Collection | DX11'; Pill='OpenXR'; Color='#22231a'; Accent='#d8c67a'
+        GithubRepo='Shiffo0/MGS4-PCVR'; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^MGS4-PCVR-v[^/]+-win64\.zip$')
+        ModPageUrl='https://github.com/Shiffo0/MGS4-PCVR'; DownloadUrl='https://github.com/Shiffo0/MGS4-PCVR/releases'
+        SteamLaunchOnly=$true; NoSteamAppIdSidecar=$true; LaunchRequiresVrEvidence=$true; ArchiveDropIn=$true; ArchiveAnchor='mgs4vr.asi'
+        ArchivePreserve=@('mgs4vr.ini','mgs4vr_poses.txt','mgs4vr_weapons.txt','mgs4vr_grasp.txt')
+        ModFile='mgs4vr.asi'; VrInstallEvidence=@('mgs4vr.asi','winmm.dll','openxr_loader.dll','mgs4vr.ini','.pcvrhub_mgs4-pcvr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_mgs4-pcvr_ownership.csv'; UninstallArguments='-HubConfirmed'
+        VideoUrl='https://www.youtube.com/watch?v=7O-ZVA-vdVw&t=3s'; VideoLabel='VR Gameplay'
+        Notice='Use the Steam Master Collection edition with DirectX 11. MGS4-PCVR v0.3.0 targets game build 26451734.'
+        GameInfoText='Snake''s final mission gains stereo first person, tracked hands and manual pistol reloads in the Steam Master Collection edition.'
+        HeaderUrl='Assets/MGS4PCVR_header.jpg'
+        PortraitUrl='https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2492670/157a186fed0c042110ab99871bdad8e341811ec1/library_capsule.jpg'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2492670/3df8e9b44dee1f10b61e27b19b558cf4a1121f76/ss_3df8e9b44dee1f10b61e27b19b558cf4a1121f76.1920x1080.jpg?t=1788263343'
+        Tags=@('action','adventure','stealth','sci-fi','metal gear','first person','openxr')
+    },
+    @{
+        Id='wobbly-life-vr'; Title='Wobbly Life VR'; TileTitle='Wobbly Life'; Controls='MC'
+        Quip = "Keep it wobbly."
+        PortraitUrl='Assets/WobblyLifeVR_portrait.jpg'
+        UntestedInstaller=$true; PowerTier='SOLID'; HubAddedAt='2026-11-19'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='1211020'; SteamFolder='Wobbly Life'; GameExe='Wobbly Life.exe'; LaunchExe='Wobbly Life.exe'
+        BaseGameProofFiles=@('Wobbly Life.exe','Wobbly Life_Data\Managed\Assembly-CSharp.dll')
+        FallbackPaths=@('STEAM:Wobbly Life'); ArchiveGamePaths=@('%ProgramFiles(x86)%\Steam\steamapps\common\Wobbly Life')
+        Bat='WobblyLifeVR\START_INSTALLER.bat'; ReadmeDir='WobblyLifeVR'; Mod='Wobbly Life VR'; Author='King-EJ'
+        Description='Single player | OpenXR'; Pill='OpenXR'; Color='#283023'; Accent='#d4e66a'
+        GithubRepo='King-EJ/Wobbly-Life-VR'; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^WobblyLifeVR(?:[-_][^/]*)?\.zip$')
+        ModPageUrl='https://github.com/King-EJ/Wobbly-Life-VR'; DownloadUrl='https://github.com/King-EJ/Wobbly-Life-VR/releases'
+        SteamLaunchOnly=$true; NoSteamAppIdSidecar=$true; LaunchRequiresVrEvidence=$true; ArchiveDropIn=$true; ArchiveAnchor='BepInEx\plugins\WobVR\WobVR.dll'
+        ArchiveVersionFile='README_WOBBLY_LIFE_VR.txt'; ArchiveVersionPattern='(?im)^WOBBLY LIFE - VR MOD\s+v(\d+(?:\.\d+)+)'
+        WebVersionUrl='https://raw.githubusercontent.com/King-EJ/Wobbly-Life-VR/main/README.md'; WebVersionPattern='(?im)^WOBBLY LIFE - VR MOD\s+v(\d+(?:\.\d+)+)'
+        ArchivePreserve=@('BepInEx\config\BepInEx.cfg','BepInEx\config\wobblylife.vr.cfg')
+        ModFile='BepInEx\plugins\WobVR\WobVR.dll'; VrInstallEvidence=@('BepInEx\plugins\WobVR\WobVR.dll','BepInEx\plugins\WobVR\OpenXR.dll','BepInEx\core\BepInEx.dll','BepInEx\core\BepInEx.Preloader.dll','winhttp.dll','doorstop_config.ini','.pcvrhub_wobbly-life-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_wobbly-life-vr_ownership.csv'; UninstallArguments='-HubConfirmed'
+        InfoUrl='https://discord.com/channels/747967102895390741/1556148636742586399'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/BrzF0K6MagY?t=16'; VideoLabel='VR Gameplay'
+        Notice='Play single player. In Steam choose Steam Workshop to start Wobbly Life.exe. Use a clean game copy if another VR loader is active.'
+        GameInfoText='Explore Wobbly Island, take jobs and drive vehicles with first-person views and tracked hands in single player.'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1211020/82aee5b999f2706768f0c9085a0e8c5b84033a66/ss_82aee5b999f2706768f0c9085a0e8c5b84033a66.1920x1080.jpg?t=1761037189'
+        Tags=@('sandbox','open world','physics','casual','openxr')
+    },
+    @{
+        Id='flatout-2-vr'; Title='FlatOut 2 VR'; TileTitle='FlatOut 2'
+        PortraitUrl='Assets/FlatOut2VR_portrait.jpg'
+        Controls='VRGP'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId='2990'; SteamFolder='FlatOut 2'; GameExe='FlatOut2.exe'
+        ModLog='scripts\FO2VR.log'
+        GogProductIds=@('1207660523')
+        BaseGameProofFiles=@('FlatOut2.exe','data.bfs|fo2a.bfs'); FallbackPaths=@('STEAM:FlatOut 2','GOG:FlatOut 2','%ProgramFiles(x86)%\GOG Galaxy\Games\FlatOut 2','%ProgramFiles%\GOG Galaxy\Games\FlatOut 2','C:\GOG Games\FlatOut 2','C:\Games\FlatOut 2'); ArchiveGamePaths=@('%ProgramFiles(x86)%\GOG Galaxy\Games\FlatOut 2','%ProgramFiles%\GOG Galaxy\Games\FlatOut 2','C:\GOG Games\FlatOut 2','C:\Games\FlatOut 2')
+        Bat='FlatOut2VR\START_INSTALLER.bat'; ReadmeDir='FlatOut2VR'; Mod='FlatOut 2 VR'
+        Author='Saikava'; Description='Steam / GOG | wheel or pad'; Pill='OpenXR'
+        Color='#321b16'; Accent='#ff7844'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='Saikava/flatout2-vr'
+        GithubReleaseAssetPatterns=@('(?i)^FlatOut2-VR-[^/]+\.zip$'); GithubPrerelease=$false; ArchiveAnchor='scripts\FO2VR.asi'
+        ModPageUrl='https://github.com/Saikava/flatout2-vr'; DownloadUrl='https://github.com/Saikava/flatout2-vr/releases'; LaunchExe='FlatOut2.exe'
+        PreferDedicatedLaunchExe=$false; NeverSteamLaunch=$false; LaunchRequiresVrEvidence=$true
+        ModFile='scripts\FO2VR.asi'; VrInstallEvidence=@('scripts\FO2VR.asi','scripts\FO2VR.ini','scripts\dxvk_d3d9.dll','scripts\openxr_loader.dll','scripts\wineopenxr.dll','winmm.dll','.pcvrhub_flatout-2-vr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_flatout-2-vr_ownership.csv'
+        UninstallLabel='Remove FlatOut 2 VR'; UninstallSteps=@('Close the game first. The Hub removes the VR files it installed. Original game data and saves are kept.'); VideoUrl='https://youtu.be/nEwPOAV10WQ?t=14'
+        VideoLabel='VR Gameplay'; ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2990/0000001055.1920x1080.jpg?t=1765237363'; Notice='SteamVR is the default. Virtual Desktop needs its 32-bit VDXR runtime. Use a 16:9 in-game resolution.'
+        Tags=@('racing','arcade','driving','destruction','wheel'); Quip='The shortest line through the corner is sometimes through the fence.'; QuipLast=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1562906079975710860'; DiscordInviteUrl='https://discord.gg/flat2vr'; ArchiveDropIn=$true
+        SteamLaunchForSteamInstall=$true; ArchivePreserve=@('scripts\FO2VR.ini')
+    },
+    @{
+        Id='gran-turismo-2-pcvr-092'; Title='Gran Turismo 2 PCVR – Current'; TileTitle='Gran Turismo 2 Current'
+        Controls='VRGP'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId=''; SteamFolder='Gran Turismo 2 PCVR Current'; GameExe='runtime\gt2game.exe'
+        BaseGameProofFiles=@(); FallbackPaths=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\GT2 PCVR Current')); ArchiveGamePaths=@()
+        Bat='GT2PCVRCurrent\START_INSTALLER.bat'; ReadmeDir='GT2PCVRCurrent'; Mod='GT2 PCVR Current'
+        Author='Yevhen Dubrovskiy'; Description='Own PS1 disc | Windows PCVR'; Pill='OpenXR'
+        Color='#21231e'; Accent='#7aa9ec'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='dubrovskiy-yevhen-stakelogic/gt-2-pc'
+        GithubReleaseAssetPatterns=@('(?i)^GT2-[^/]+-windows-x64\.zip$'); GithubPrerelease=$false; ArchiveAnchor='tools\gt2game.exe'
+        ModPageUrl='https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc'; DownloadUrl='https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc/releases'; LaunchExe='runtime\gt2game.exe'
+        PreferDedicatedLaunchExe=$false; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
+        ModFile='runtime\gt2game.exe'; VrInstallEvidence=@('runtime\gt2game.exe','runtime\openxr_loader.dll','.pcvrhub_gran-turismo-2-pcvr-092_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_gran-turismo-2-pcvr-092_ownership.csv'
+        UninstallLabel='Remove GT2 PCVR Current'; UninstallSteps=@('Close the game first. The Hub removes the VR files it installed. Original game data and saves are kept.'); VideoUrl='https://youtu.be/iSEGGDxdSOY?t=14'
+        VideoLabel='VR Gameplay'; ScreenshotUrl='Assets/GranTurismo2_screenshot.jpg'; Notice='Use a supported complete PS1 disc image. BIN/CUE retains the sectors used by audio and video. This tile uses a separate directory from the pinned route.'
+        Tags=@('racing','simulation','driving','sim','wheel','playstation'); Quip='Mind the apex.'; QuipLast=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1551366958337761440'; DiscordInviteUrl='https://discord.gg/flat2vr'; PortraitUrl='Assets/GranTurismo2_portrait.jpg'
+        HeaderUrl='Assets/GranTurismo2_header.jpg'; ArchivePortableMode='GT2'; ArchivePortableFolder='GT2 PCVR Current'
+        ArchiveRunningProcesses=@('gt2game'); VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\GT2 PCVR Current'); DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\GT2 PCVR Current'))
+        StandaloneVR=$true; RequiresRom=$true; CountAsGame=$false
+        LaunchArgs='--player --vr'; VrInstallEvidenceRoutes=@(@{Files=@('runtime\arcade\disc.raw2352')},@{Files=@('runtime\simulation\disc.raw2352')})
+    },
+    @{
+        Id='twisted-tower-vr'; Title='Twisted Tower VR'; TileTitle='Twisted Tower'
+        PortraitUrl='Assets/TwistedTowerVR_portrait.jpg'
+        Controls='MC'; UntestedInstaller=$true; PowerTier='SOLID'; HubAddedAt='2026-11-17'
+        SteamId='1575990'; SteamFolder='Twisted Tower'; GameExe='Twisted Tower.exe'
+        BaseGameProofFiles=@('Twisted Tower.exe','GameAssembly.dll'); FallbackPaths=@('STEAM:Twisted Tower','C:\Games\Twisted Tower'); ArchiveGamePaths=@('C:\Games\Twisted Tower')
+        Bat='TwistedTowerVR\START_INSTALLER.bat'; ReadmeDir='TwistedTowerVR'; Mod='Twisted Tower VR'
+        Author='King-EJ'; Description='OpenXR | BepInEx included'; Pill='OpenXR'
+        Color='#2d2118'; Accent='#ed9d5e'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='King-EJ/Twisted-Tower-VR-Mod'
+        GithubReleaseAssetPatterns=@('(?i)^TwistedTowerVRMod[^/]*\.zip$'); GithubPrerelease=$false; ArchiveAnchor='BepInEx\plugins\TTVR\TTVR.dll'
+        ModPageUrl='https://github.com/King-EJ/Twisted-Tower-VR-Mod'; DownloadUrl='https://github.com/King-EJ/Twisted-Tower-VR-Mod/releases'; LaunchExe='Twisted Tower.exe'
+        PreferDedicatedLaunchExe=$false; NeverSteamLaunch=$false; LaunchRequiresVrEvidence=$true
+        ModFile='BepInEx\plugins\TTVR\TTVR.dll'; VrInstallEvidence=@('BepInEx\plugins\TTVR\TTVR.dll','BepInEx\plugins\TTVR\OpenXR.dll','BepInEx\core\BepInEx.Unity.IL2CPP.dll','winhttp.dll','doorstop_config.ini','.pcvrhub_twisted-tower-vr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_twisted-tower-vr_ownership.csv'
+        UninstallLabel='Remove Twisted Tower VR'; UninstallSteps=@('Close the game first. The Hub removes the VR files it installed. Original game data and saves are kept.'); VideoUrl='https://youtu.be/QBGkrqb1IG4?t=143'
+        VideoLabel='VR Gameplay'; ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1575990/a1663a6dd599c47b4f1dd8e4ddb54b8517b2b162/ss_a1663a6dd599c47b4f1dd8e4ddb54b8517b2b162.1920x1080.jpg?t=1793035112'; Notice='The Hub installs the author''s BepInEx 6 IL2CPP loader alongside the current plugin. Start your OpenXR runtime before playing.'
+        Tags=@('horror','shooter','puzzle'); Quip='Mind the next floor.'; QuipLast=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1554738662758154290'; DiscordInviteUrl='https://discord.gg/flat2vr'; ArchiveDropIn=$true
+        ArchiveVersionFile='README_TWISTED_TOWER_VR.txt'; ArchiveLoaderUrl='https://github.com/King-EJ/Twisted-Tower-VR-Mod/releases/download/TwistedTowerVRMod/TwistedTowerVRMod.zip'; SteamLaunchForSteamInstall=$true
+    },
+    @{
+        Id='bloodrush-pcvr'; Title='Until Dawn: Rush of Blood VR'; TileTitle='Rush of Blood'
+        Controls='MC'; UntestedInstaller=$true; PowerTier='HIGH'; HubAddedAt='2026-11-17'
+        SteamId=''; SteamFolder='BloodRush'; GameExe='games\CUSA02350\eboot.bin'
+        BaseGameProofFiles=@('games\CUSA02350\eboot.bin','games\CUSA02350\sce_sys\param.sfo'); FallbackPaths=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\BloodRush'),'C:\BloodRush'); ArchiveGamePaths=@('C:\BloodRush')
+        Bat='BloodRushVR\START_INSTALLER.bat'; ReadmeDir='BloodRushVR'; Mod='BloodRush'
+        Author='maranone'; Description='Own PS4 dump | shadPS4'; Pill='OpenXR'
+        Color='#10292c'; Accent='#54d1c5'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='maranone/BloodRush'
+        GithubReleaseAssetPatterns=@('(?i)^BloodRush(?:[-_][^/]*)?\.zip$'); GithubPrerelease=$true; ArchiveAnchor='BloodRush.exe'
+        ModPageUrl='https://github.com/maranone/BloodRush'; DownloadUrl='https://github.com/maranone/BloodRush/releases'; LaunchExe='BloodRush.exe'
+        PreferDedicatedLaunchExe=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
+        ModFile='BloodRush.exe'; VrInstallEvidence=@('BloodRush.exe','pc-vr\shadps4.exe','games\CUSA02350\eboot.bin','games\CUSA02350\sce_sys\param.sfo','.pcvrhub_bloodrush-pcvr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_bloodrush-pcvr_ownership.csv'
+        UninstallLabel='Remove BloodRush'; UninstallSteps=@('Close the game first. The Hub removes the VR files it installed. Original game data and saves are kept.'); VideoUrl='https://www.youtube.com/watch?v=Bdcpy8vf05o'
+        VideoLabel='VR Gameplay'; ScreenshotUrl='Assets/BloodRushVR_screenshot.jpg'; Notice='Bring your own PS4 game dump for CUSA02350. Import it in BloodRush or drop its extracted folder. Use PC VR in the BloodRush launcher.'
+        Tags=@('horror','rail shooter','arcade','shadps4','playstation'); Quip='Keep your eyes open on the next drop.'; QuipLast=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1560038597699182622'; DiscordInviteUrl='https://discord.gg/flat2vr'; PortraitUrl='Assets/BloodRushVR_portrait.jpg'
+        HeaderUrl='Assets/BloodRushVR_header.jpg'; ArchivePortableMode='BloodRush'; ArchivePortableFolder='BloodRush'
+        ArchivePreserve=@('desktop\user\config.json','desktop\user\input_config\default.ini','desktop\user\input_config\global.ini','desktop\user\keys.json','desktop\user\users.json','pc-vr\user\config.json','pc-vr\user\input_config\default.ini','pc-vr\user\input_config\global.ini','pc-vr\user\keys.json','pc-vr\user\users.json')
+        ArchiveRunningProcesses=@('BloodRush','shadps4'); VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\BloodRush'); DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\BloodRush'))
+        StandaloneVR=$true; RequiresRom=$true; SupportUrl='https://ko-fi.com/retrodepth'
+        SupportText='Support RetroDepth'
+    },
+    @{
+        Id='bf2142-vr'; Title='Battlefield 2142 VR'; TileTitle='Battlefield 2142'
+        Controls='MC'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId=''; SteamFolder='Battlefield 2142'; GameExe='BF2142.exe'
+        BaseGameProofFiles=@('BF2142.exe','mods\bf2142\Objects\Weapons_client.zip'); FallbackPaths=@('C:\Games\Battlefield 2142','%ProgramFiles(x86)%\Electronic Arts\Battlefield 2142','%ProgramFiles(x86)%\EA GAMES\Battlefield 2142','%ProgramFiles(x86)%\Origin Games\Battlefield 2142','%ProgramFiles%\Electronic Arts\Battlefield 2142','%ProgramFiles%\EA GAMES\Battlefield 2142','%ProgramFiles%\Origin Games\Battlefield 2142','%ProgramFiles(x86)%\Electronic Arts\Battlefield 2142 Deluxe Edition','%ProgramFiles(x86)%\EA GAMES\Battlefield 2142 Deluxe Edition','%ProgramFiles(x86)%\Origin Games\Battlefield 2142 Deluxe Edition','%ProgramFiles%\Electronic Arts\Battlefield 2142 Deluxe Edition','%ProgramFiles%\EA GAMES\Battlefield 2142 Deluxe Edition','%ProgramFiles%\Origin Games\Battlefield 2142 Deluxe Edition'); ArchiveGamePaths=@('C:\Games\Battlefield 2142','%ProgramFiles(x86)%\Electronic Arts\Battlefield 2142','%ProgramFiles(x86)%\EA GAMES\Battlefield 2142','%ProgramFiles(x86)%\Origin Games\Battlefield 2142','%ProgramFiles%\Electronic Arts\Battlefield 2142','%ProgramFiles%\EA GAMES\Battlefield 2142','%ProgramFiles%\Origin Games\Battlefield 2142','%ProgramFiles(x86)%\Electronic Arts\Battlefield 2142 Deluxe Edition','%ProgramFiles(x86)%\EA GAMES\Battlefield 2142 Deluxe Edition','%ProgramFiles(x86)%\Origin Games\Battlefield 2142 Deluxe Edition','%ProgramFiles%\Electronic Arts\Battlefield 2142 Deluxe Edition','%ProgramFiles%\EA GAMES\Battlefield 2142 Deluxe Edition','%ProgramFiles%\Origin Games\Battlefield 2142 Deluxe Edition')
+        Bat='BF2142VR\START_INSTALLER.bat'; ReadmeDir='BF2142VR'; Mod='Battlefield 2142 VR'
+        Author='justiceofrip'; Description='Own BF2142 v1.51 required'; Pill='OpenXR'
+        Color='#102630'; Accent='#80c5dd'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='justiceofrip/BF2142VR'
+        GithubReleaseAssetPatterns=@('(?i)^BF2142VRSetup\.exe$'); GithubPrerelease=$true; ArchiveAnchor='BF2142VRSetup.exe'
+        ModPageUrl='https://github.com/justiceofrip/BF2142VR'; DownloadUrl='https://github.com/justiceofrip/BF2142VR/releases'; LaunchExe='BF2142VR\BF2142VRSetup.exe'
+        PreferDedicatedLaunchExe=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
+        ModFile='BF2142VR\install.json'; VrInstallEvidence=@('BF2142VR\install.json','BF2142VR\tools\Player.ps1','BF2142VR\BF2142VRSetup.exe','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='BF2142VR\install.json'
+        UninstallLabel='Remove Battlefield 2142 VR'; UninstallSteps=@('Close the game first. The publisher''s uninstaller removes its VR installation.'); VideoUrl='https://www.youtube.com/watch?v=dzByO6o_5AU'
+        VideoLabel='VR Gameplay'; ScreenshotUrl='Assets/BF2142VR_screenshot.jpg'; Notice='Use your own v1.51 install. Set up Reclamation/OpenSpy and confirm your login in the original game before trying community multiplayer.'
+        Tags=@('shooter','sci-fi','multiplayer','vehicles'); Quip='See you on the Titan.'; QuipLast=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1552432658754052096'; DiscordInviteUrl='https://discord.gg/flat2vr'; PortraitUrl='Assets/BF2142VR_portrait.jpg'
+        HeaderUrl='Assets/BF2142VR_header.jpg'; ArchiveRemoveScript='BF2142VR\tools\Player.ps1'
+    },
+    @{
+        Id='wind-waker-hd-vr'; Title='The Legend of Zelda: The Wind Waker HD VR'; TileTitle='Wind Waker HD'
+        Controls='MC'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId=''; SteamFolder='Wind Waker HD VR'; GameExe='data\bin\wwhd.exe'
+        BaseGameProofFiles=@('data\install.json','data\bin\wwhd.exe'); FallbackPaths=@('LOCALAPPDATA:PCVR Mods Installer Hub\Wind Waker HD VR','C:\Games\Wind Waker HD VR'); Bat='WindWakerHDVR\START_INSTALLER.bat'
+        ReadmeDir='WindWakerHDVR'; Mod='VR-WakerHD'; Author='VR-WakerHD'
+        Pill='OpenXR'; Description='Wii U dump required'; Color='#12313b'
+        Accent='#49bddd'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; DiscordInviteUrl='https://discord.gg/flat2vr'; InfoUrl='https://discord.com/channels/747967102895390741/1564907127103819806'
+        ModPageUrl='https://github.com/VR-WakerHD/VR-WakerHD'; DownloadUrl='https://github.com/VR-WakerHD/VR-WakerHD/releases'; ArchiveAnchor='wind-waker-hd-vr.exe'
+        LaunchExe='wind-waker-hd-vr.exe'; LaunchRequiresVrEvidence=$true; NeverSteamLaunch=$true
+        ModFile='wind-waker-hd-vr.exe'; VrInstallEvidence=@('wind-waker-hd-vr.exe','data\install.json','data\bin\wwhd.exe','data\bin\wwhd-vr-launcher.exe','data\bin\openxr_loader.dll','.pcvrhub_wind-waker-hd-vr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallLabel='Remove VR-WakerHD'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true
+        UninstallProbeFile='.pcvrhub_wind-waker-hd-vr_ownership.csv'; UninstallSteps=@('Uninstall removes the Hub-installed launcher and build tools. Your saves, settings, dumps and generated game data are kept.'); Tags=@('adventure','fantasy','exploration','zelda','wind waker','wii u','motion controls','recomp')
+        GithubRepo='VR-WakerHD/VR-WakerHD'; GithubReleaseAssetPatterns=@('(?i)^VR-WakerHD-Windows-.*-x86_64\.zip$'); GithubPrerelease=$false
+        VideoUrl='https://youtu.be/NTG0z3A0Xu4?t=145'; VideoLabel='VR Gameplay'; PortraitUrl='Assets/WindWakerHDVR_portrait.jpg'
+        HeaderUrl='Assets/WindWakerHDVR_header.jpg'; ScreenshotUrl='Assets/WindWakerHDVR_screenshot.jpg'; RequiresRom=$true
+        Quip='Fair winds, hero.'; QuipLast=$true
+    },
+    @{
+        Id='x-wing-alliance-vr'; Title='Star Wars: X-Wing Alliance VR'; TileTitle='X-Wing Alliance'
+        PortraitUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/361670/699eda2a8d444005fffaab2443a903c49bf41ec7/library_600x900_2x.jpg'
+        Controls='MC'; UntestedInstaller=$false; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId='361670'; SteamFolder='Star Wars X-Wing Alliance'; GameExe='XWingAlliance.exe'
+        BaseGameProofFiles=@('XWingAlliance.exe','MISSIONS\MISSION.LST'); FallbackPaths=@('STEAM:Star Wars X-Wing Alliance','GOG:Star Wars - X-Wing Alliance','C:\GOG Games\Star Wars - X-Wing Alliance'); Bat='OpenXWAVR\START_INSTALLER.bat'
+        ReadmeDir='OpenXWAVR'; Mod='Star Wars: X-Wing Alliance VR (auto-update)'; Author='Neitey'
+        Pill='OpenXR'; Description='OpenXWA | Own game required'; Color='#252018'
+        Accent='#eda266'; GithubRepo='neitey/OpenXWA-Quest'; GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^OpenXWA-PCVR-.*(?:win64|windows).*\.zip$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; InfoUrl='https://discord.com/channels/747967102895390741/1561775407202705549'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/neitey/OpenXWA-Quest'; DownloadUrl='https://github.com/neitey/OpenXWA-Quest/releases'; VideoUrl='https://youtu.be/9T56MfARjYY?t=301'
+        VideoLabel='VR Gameplay'; ArchiveAnchor='OpenXWA.exe'; LaunchExe='OpenXWA-PCVR\OpenXWA.exe'
+        LaunchRequiresVrEvidence=$true; ModFile='OpenXWA-PCVR\OpenXWA.exe'; VrInstallEvidence=@('OpenXWA-PCVR\OpenXWA.exe','OpenXWA-PCVR\openxr_loader.dll','OpenXWA-PCVR\SDL3.dll','.pcvrhub_x-wing-alliance-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_x-wing-alliance-vr_ownership.csv'
+        UninstallArguments='-HubConfirmed'; UninstallLabel='Remove Star Wars: X-Wing Alliance VR'; UninstallSteps=@('Close the game and choose Uninstall now. This removes files installed by the Hub and restores any replaced originals.','Your saves, unrelated mods and locally edited settings are kept.')
+        Notice='The Hub uses the Windows PCVR build with your Steam, GOG or CD game data. Start your active OpenXR runtime before launch.'; Quip='The hangar is open. May the Force be with you.'; QuipLast=$true
+        Tags=@('space','simulation','combat','star wars','flight simulator'); ArchiveSubfolder='OpenXWA-PCVR'; PreferDedicatedLaunchExe=$true
+        NeverSteamLaunch=$true; LaunchArgs='--xr --game-data ..'
+    },
+    @{
+        Id='metro-exodus-vr'; Title='Metro Exodus VR'; TileTitle='Metro Exodus'
+        Controls='MC'; PowerTier='STRONG'; HubAddedAt='2026-11-17'
+        SteamId='412020'; SteamFolder='Metro Exodus'; GameExe='MetroExodus.exe'
+        BaseGameProofFiles=@('MetroExodus.exe','content.vfx'); FallbackPaths=@('STEAM:Metro Exodus'); Bat='MetroExodusVR\START_INSTALLER.bat'
+        ReadmeDir='MetroExodusVR'; Mod='Metro Exodus VR (auto-update)'; Author='RippeR37'
+        Pill='OpenXR'; Description='Steam Standard | Campaign'; Color='#162029'
+        Accent='#b8c9d4'; GithubRepo='RippeR37/MetroExodusVR'; GithubPrerelease=$true
+        GithubReleaseAssetPatterns=@('(?i)^MetroExodusVR[-_]\d[^/]*\.zip$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; InfoUrl='https://discord.com/channels/747967102895390741/1555645599767068672'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/RippeR37/MetroExodusVR'; DownloadUrl='https://github.com/RippeR37/MetroExodusVR/releases'; VideoUrl='https://youtu.be/8fqrfrd4S4c?t=31'
+        VideoLabel='VR Gameplay'; ArchiveAnchor='MetroExodusVR.exe'; LaunchExe='MetroExodusVR\MetroExodusVR.exe'
+        LaunchRequiresVrEvidence=$true; ModFile='MetroExodusVR\MetroExodusVR.exe'; VrInstallEvidence=@('MetroExodusVR\MetroExodusVR.exe','.pcvrhub_metro-exodus-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_metro-exodus-vr_ownership.csv'
+        UninstallArguments='-HubConfirmed'; UninstallLabel='Remove Metro Exodus VR'; UninstallSteps=@('Close the game and choose Uninstall now. This removes files installed by the Hub and restores any replaced originals.','Your saves, unrelated mods and locally edited settings are kept.')
+        Notice='Use Metro Exodus Standard Edition on Steam. Start Steam and your OpenXR runtime, then open the VR launcher. Click the game window to focus it. The publisher beta supports the main campaign.'; Quip='Keep your gas mask close. The Aurora is waiting.'; QuipLast=$true
+        Tags=@('survival','shooter','adventure','post-apocalyptic'); ArchiveSubfolder='MetroExodusVR'; PreferDedicatedLaunchExe=$true
+        VrInstallEvidenceSameChild=@('MetroExodusVR.dll','MetroExodusVR-launcher.exe','version.json')
+        NeverSteamLaunch=$true; SupportUrl='https://buymeacoffee.com/RippeR37'; SupportText='Support RippeR37'
+    },
+    @{
+        Id='moon-sweepers-vr'; Title='Moon Sweepers VR'; TileTitle='Moon Sweepers'
+        PortraitUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5335510/b11598a928ea1ac19bfa83eec2ab071a93ec7313/library_capsule_2x.jpg'
+        HeaderUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5335510/41e1e802dfc069cc245b91043e451a2f9ffa80e3/header.jpg'
+        Controls='MC'; UntestedInstaller=$true; PowerTier='SOLID'; HubAddedAt='2026-11-17'
+        SteamId='5335510'; SteamFolder='Moon Sweepers'; GameExe='MoonSweepers.exe'
+        BaseGameProofFiles=@('MoonSweepers.exe','GameAssembly.dll'); FallbackPaths=@('STEAM:Moon Sweepers'); Bat='MoonSweepersVR\START_INSTALLER.bat'
+        ReadmeDir='MoonSweepersVR'; Mod='Moon Sweepers VR (auto-update)'; Author='VEEERRR77'
+        Pill='SteamVR'; Description='Nexus download required'; Color='#171d32'
+        Accent='#adb5f6'; GithubRepo='VEEERRR77/Moon-Sweepers-VR'; GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^MoonSweepersVR[-_].*\.zip$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; InfoUrl='https://discord.com/channels/747967102895390741/1570524108922425454'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/VEEERRR77/Moon-Sweepers-VR'; DownloadUrl='https://github.com/VEEERRR77/Moon-Sweepers-VR/releases'; VideoUrl='https://www.youtube.com/watch?v=kwIZrM1cHG0'
+        VideoLabel='Gameplay'; ArchiveAnchor='Install.bat'; LaunchExe='MoonSweepers.exe'
+        LaunchRequiresVrEvidence=$true; ModFile='BepInEx\plugins\MoonXrStarter\MoonXrStarter.dll'; VrInstallEvidence=@('BepInEx\plugins\MoonXrStarter\MoonXrStarter.dll','BepInEx\core\BepInEx.Unity.IL2CPP.dll','BepInEx\patchers\MoonSweepers.ModEngine\MoonSweepers.ModEngine.dll','BepInEx\patchers\uuvr-il2cpp-legacy\Uuvr.Patcher.dll','BepInEx\plugins\uuvr-il2cpp-legacy\Uuvr.dll','winhttp.dll','.pcvrhub_moon-sweepers-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_moon-sweepers-vr_ownership.csv'
+        UninstallArguments='-HubConfirmed'; UninstallLabel='Remove Moon Sweepers VR'; UninstallSteps=@('Close the game and choose Uninstall now. This removes files installed by the Hub and restores any replaced originals.','Your saves, unrelated mods and locally edited settings are kept.')
+        Notice='Start SteamVR first. Play solo. The publisher tested Quest Touch and supports gamepad play. The first launch may take a minute or two.'; Quip='One small sweep for you, one giant pile of dust for the Moon.'; QuipLast=$true
+        Tags=@('space','casual','simulation','cleaning'); SteamLaunchOnly=$true; ArchivePreserve=@('BepInEx\config\claude.moonxrstarter.cfg','BepInEx\config\raicuparta.uuvr-legacy.cfg','BepInEx\patchers\MoonSweepers.ModEngine\MoonSweepers.ModEngine.dll','doorstop_config.ini')
+        SupportUrl='https://buymeacoffee.com/VEEERRR'; SupportText='Support VEEERRR77'
+    },
+    @{
+        Id='dying-light-vr'; Title='Dying Light VR'; TileTitle='Dying Light'; Controls='MC'; Roomscale=$true; HubAddedAt='2026-11-16'
+        SteamId='239140'; SteamFolder='Dying Light'; GameExe='DyingLightGame.exe'; BaseGameProofFiles=@('DyingLightGame.exe','DW\Data0.pak')
+        FallbackPaths=@('STEAM:Dying Light','EPIC:DyingLight','EPIC:Dying Light'); NoSteamAppIdSidecar=$true
+        Bat='DyingLightVR\START_INSTALLER.bat'; ReadmeDir='DyingLightVR'; Color='#272319'; Accent='#e0c176'
+        Mod='Dying Light VR (auto-update)'; Author='bymodify-ux'; Pill='OpenXR'; Description='Steam or Epic; motion controls'
+        GithubRepo='bymodify-ux/Dying-Light-VR'; GithubPrerelease=$false; GithubTagOrder='published'; GithubReleaseAssetPatterns=@('(?i)^DyingLightVR_Launcher\.exe$')
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1544181324917506079'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/bymodify-ux/Dying-Light-VR'; DownloadUrl='https://github.com/bymodify-ux/Dying-Light-VR/releases'
+        VideoUrl='https://youtu.be/aCy3KKnyHGY'; VideoLabel='Watch VR gameplay'
+        LaunchExe='DyingLightVR_Launcher.exe'; LaunchArgs='--game-dir .'; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
+        ModFile='dlvr\launcher_installed.txt'; InstalledVersionProofFile='dlvr\launcher_installed.txt'; InstalledVersionProofRegex='(?m)^release=(v?[0-9]+(?:\.[0-9]+)+)\s*$'
+        VrInstallEvidence=@('dlvr\launcher_installed.txt','DyingLightVR_Launcher.exe','LibOVRRT64_1.dll','xinput1_3.dll','DW\Data3.pak','amd_fidelityfx_loader_dx12.dll','amd_fidelityfx_upscaler_dx12.dll')
+        UninstallExe='UNINSTALL_DyingLightVR.ps1'; UninstallLabel='Remove Dying Light VR'; UninstallRequireProbe=$true; UninstallProbeFile='dlvr\launcher_installed.txt'; UninstallArguments='-HubConfirmed'
+        UninstallSteps=@('Close the game. Choose Uninstall now to open the official VR launcher for this folder.', 'In the launcher, open Support, choose Uninstall, confirm, then close the launcher. If it asks you to verify the game files, do so in Steam or Epic.')
+        Notice='Use a Steam or Epic installation outside Program Files. Start in VR opens the official launcher. Choose Launch in VR there.'
+        Quip='Good night, good luck. Mind the gap between rooftops.'; QuipLast=$true
+        Tags=@('dying light','harran','parkour','zombies','survival horror','open world','action','motion controls','openxr','roomscale')
+    },
     @{
         Id="alan-wake-vr"; Controls="MC"; Title="Alan Wake VR"; TileTitle="Alan Wake"; SteamId="108710"; SteamFolder="Alan Wake"; HubAddedAt="2026-10-17"
         VideoUrl="https://www.youtube.com/watch?v=Lx8D8wnEiyE"; VideoLabel="Watch VR gameplay"
@@ -27,7 +968,8 @@ $ownGames = @(
         Color='#15151c'; Accent='#a9363e'; PortraitUrl='Assets/CodeVeronicaVR_portrait.jpg'; HeaderUrl='Assets/CodeVeronicaVR_header.jpg'; ScreenshotUrl='Assets/CodeVeronicaVR_screenshot.jpg'
         InfoUrl='https://discord.com/channels/747967102895390741/1561058621629009951'; ModPageUrl='https://github.com/neto1495mn-sudo/recvx-enhanced-port-pcvr'; DownloadUrl='https://github.com/neto1495mn-sudo/recvx-enhanced-port-pcvr/releases'; DiscordInviteUrl='https://discord.gg/flat2vr'
         GithubRepo='neto1495mn-sudo/recvx-enhanced-port-pcvr'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^RE-Code-Veronica-X-.*(?:PCVR|Port-VR).*windows\.zip$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
-        ModFile='recvx_vr.exe'; VrInstallEvidence=@('recvx_vr.exe','PLAY_VR.bat','save\recvx.ini'); LaunchRequiresVrEvidence=$true
+        OriginalImportModes=@('Default'); NativeOriginalImport=$true; LocateOriginalImport=$true
+        ModFile='recvx_vr.exe'; FileContractId='resident-evil-code-veronica-x-vr'; VrInstallEvidence=@(Get-PCVRFileContractGroups -Contract (Get-PCVRFileContract -Id 'resident-evil-code-veronica-x-vr') -Stage Detection); LaunchRequiresVrEvidence=$true
         HubLaunchScript='CodeVeronicaVR\Start-VR.ps1'; HubStartFile='recvx_vr.exe'; HubLaunchWindowStyle='Hidden'; NeverSteamLaunch=$true
         UninstallExe='UNINSTALL.bat'; UninstallLabel='Remove VR'; UninstallArguments='-HubConfirmed'; UninstallProbeFile='.pcvrhub_codeveronicavr_ownership.csv'; UninstallRequireProbe=$true
         UninstallSteps=@('Close the game and VR launcher. Uninstall now removes unchanged Hub-owned files and restores backed-up originals.','Saves, disc images, changed settings and unrelated files remain.')
@@ -107,14 +1049,14 @@ $ownGames = @(
         InfoUrl='https://github.com/bordplate/GTA4VR'; ModPageUrl='https://github.com/bordplate/GTA4VR'; DownloadUrl='https://github.com/bordplate/GTA4VR/releases'
         GithubRepo='bordplate/GTA4VR'; GithubReleaseAssetPatterns=@('(?i)^GTA4VR\.zip$'); GithubRepoPresenceFile='_vrmods\bordplate\plugins\GTAIV.EFLC.FusionFix.asi'; GithubRepoVersionFile='_vrmods\bordplate\.pcvrhub_version'; GithubRepoModSlot='A'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
         GithubRepoB='Hochgeschwindigkeitsrennfahrer/Grand-Theft-Auto-IV-VR-Mod'; GithubRepoBReleaseAssetPatterns=@('(?i)^(?!.*(?:pdb|symbol|source)).*\.zip$'); GithubRepoBPresenceFile='_vrmods\gamepad\gtaiv_dxvk_vr.asi'; GithubRepoBVersionFile='_vrmods\gamepad\.pcvrhub_version'; GithubRepoBModSlot='B'
-        GithubRepoBRollingUpdate=$true
+        GithubRepoBRollingUpdate=$true; GithubRepoBRollingLegacyVersions=@('v1.0.3','1.0.3','v1.0.2','1.0.2','v1.0.1','1.0.1','v1.0.0','1.0.0','v0.1.0-rc.67','0.1.0-rc.67','v0.1.0-rc.66','0.1.0-rc.66','v0.1.0-rc.63','0.1.0-rc.63','v0.1.0-rc.62-no-psvr2-helper.1','0.1.0-rc.62-no-psvr2-helper.1','v0.1.0-rc.59','0.1.0-rc.59')
         SteamFolder='Grand Theft Auto IV'; FallbackPaths=@('C:\Program Files\Rockstar Games\Grand Theft Auto IV\GTAIV','C:\Program Files (x86)\Rockstar Games\Grand Theft Auto IV\GTAIV')
         
         ModFile='_vrmods\bordplate\plugins\GTAIV.EFLC.FusionFix.asi'; ModFileAlt='_vrmods\gamepad\gtaiv_dxvk_vr.asi'; ModFileAlt2='gtaiv_dxvk_vr.asi'
         TwoMods=$true; GTA4ProfileLaunch=$true; HubLaunchScript='GTA4VR\Start-GTA4VR.ps1'; HubStartFile='GTAIV.exe'; HubLaunchWindowStyle='Hidden'; CombinedModInstaller=$true; SeparateUninstallButtons=$true; DisableSharedTwoModsFallback=$true
-        ModAName='GTA4VR (bordplate)'; ModAButtonLabel='bordplate'; ModASub='_vrmods\VRLaunch'; ModALaunch='Start GTA4 bordplate.vbs'; ModAInstallerChoice='bordplate'
+        ModAName='GTA4VR (bordplate)'; ModAButtonLabel='bordplate'; ModASub='_vrmods\VRLaunch'; ModALaunch='Start-GTA4VR.ps1'; ModALaunchArgs='-Mod bordplate'; ModAInstallerChoice='bordplate'
         ModAProbeFile='_vrmods\bordplate\plugins\GTAIV.EFLC.FusionFix.asi|plugins\GTAIV.EFLC.FusionFix.asi|GTAIV\plugins\GTAIV.EFLC.FusionFix.asi'; ModARequiredFileGroups=@('_vrmods\bordplate\vulkan.dll','_vrmods\bordplate\d3d9.cfg','_vrmods\bordplate\plugins\GTAIV.EFLC.FusionFix.asi','_vrmods\bordplate\plugins\GTAIV.EFLC.FusionFix.ini','_vrmods\bordplate\update\GTAIV.EFLC.FusionFix\GTAIV.EFLC.FusionFix.img','_vrmods\bordplate\d3d9.dll|d3d9.dll|GTAIV\d3d9.dll','_vrmods\bordplate\dinput8.dll|dinput8.dll|GTAIV\dinput8.dll','_vrmods\bordplate\plugins\openxr_loader.dll|plugins\openxr_loader.dll|GTAIV\plugins\openxr_loader.dll')
-        ModBName='gtaiv-dxvk-vr'; ModBButtonLabel='Gamepad'; ModBSub='_vrmods\VRLaunch'; ModBLaunch='Start GTA4 gamepad.vbs'; ModBInstallerChoice='gamepad'
+        ModBName='gtaiv-dxvk-vr'; ModBButtonLabel='Gamepad'; ModBSub='_vrmods\VRLaunch'; ModBLaunch='Start-GTA4VR.ps1'; ModBLaunchArgs='-Mod gamepad'; ModBInstallerChoice='gamepad'
         ModBProbeFile='_vrmods\gamepad\gtaiv_dxvk_vr.asi|gtaiv_dxvk_vr.asi|GTAIV\gtaiv_dxvk_vr.asi'; ModBRequiredFileGroups=@('_vrmods\gamepad\plugins\GTAIV.EFLC.FusionFix.asi','_vrmods\gamepad\.profile.json|gtaiv_dxvk_vr.asi|GTAIV\gtaiv_dxvk_vr.asi','_vrmods\gamepad\d3d9.dll|d3d9.dll|GTAIV\d3d9.dll','_vrmods\gamepad\dinput8.dll|dinput8.dll|GTAIV\dinput8.dll','_vrmods\gamepad\openvr_api.dll|openvr_api.dll|GTAIV\openvr_api.dll')
         FlatVRIniFile='_vrmods\mode.ini'; FlatVRIniSection='Hub'; FlatVRIniKey='Mode'; FlatVRIniVRValue='VR'; FlatVRIniFlatValue='Flat'
         UninstallExe=@('UNINSTALL_GTA4VR.bat','UNINSTALL_GTA4VR.bat'); UninstallLabel=@('Remove bordplate','Remove gamepad mod'); UninstallTargetMod=@('ModA','ModB'); UninstallArguments=@('-Mod bordplate -HubConfirmed','-Mod gamepad -HubConfirmed'); UninstallProbeFile=@('_vrmods\bordplate\.profile.json','_vrmods\gamepad\.profile.json'); UninstallRequireProbe=$true
@@ -202,13 +1144,13 @@ $ownGames = @(
         Author='King-EJ'; Mod='Among the Sleep VR (auto-update)'; Description='SteamVR, motion controls'
         Color='#11182e'; Accent='#dec57a'; PortraitUrl='Assets/AmongSleepVR_portrait.jpg'; HeaderUrl='Assets/AmongSleepVR_header.jpg'; ScreenshotUrl='Assets/AmongSleepVR_screenshot.jpg'
         InfoUrl='https://github.com/King-EJ/Among-the-Sleep-VR'; ModPageUrl='https://github.com/King-EJ/Among-the-Sleep-VR'; DownloadUrl='https://github.com/King-EJ/Among-the-Sleep-VR/releases'
-        WebVersionUrl='https://github.com/King-EJ/Among-the-Sleep-VR/releases'; WebVersionPattern='(?i)/releases/tag/(AmongtheSleepVR[a-z]*)'; WebVersionAliases=@{AmongtheSleepVRa='v0.2.2';AmongtheSleepVR='v0.1.4'}; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        WebVersionUrl='https://github.com/King-EJ/Among-the-Sleep-VR/releases'; WebVersionPattern='(?i)/releases/tag/(AmongtheSleepVR[a-z0-9_-]*)'; WebVersionAliases=@{AmongTheSleepVR_MenuUodate='v0.2.6';AmongtheSleepVRa='v0.2.2';AmongtheSleepVR='v0.1.4'}; NoVersionSeed=$true; InstallerMustWriteVersion=$true
         ModFile='BepInEx\plugins\ATSVR\ATSVR.dll'; LaunchExe='Among the Sleep.exe'; ModFileBepInEx=$true
         VrInstallEvidence=@('winhttp.dll','doorstop_config.ini','BepInEx\core\BepInEx.dll','BepInEx\core\BepInEx.Preloader.dll','BepInEx\plugins\ATSVR\atsxr.dll','.pcvrhub_amongthesleepvr_ownership.csv','.pcvrhub_version')
         FlatVRIniFile='doorstop_config.ini'; FlatVRIniSection='General'; FlatVRIniKey='enabled'; FlatVRIniVRValue='true'; FlatVRIniFlatValue='false'
         UninstallExe='UNINSTALL.bat'; UninstallLabel='Remove Among the Sleep VR'; UninstallArguments='-HubConfirmed'; UninstallProbeFile='.pcvrhub_amongthesleepvr_ownership.csv'; UninstallRequireProbe=$true
         UninstallSteps=@('Close Among the Sleep. Uninstall now removes unchanged Hub-owned VR and loader files and restores protected earlier same-name files. Saves, changed configurations and unrelated files remain.','For temporary flat play, use Flat / VR. It changes only Doorstop enabled in the loader configuration; switch back to VR before playing in VR.')
-        VideoUrl='https://youtu.be/sYke8ZauLfE?t=79'; VideoLabel='Watch gameplay (not VR)'; Quip='Teddy said he would keep you safe. He did not mention bedtime overtime.'; QuipLast=$true
+        VideoUrl='https://youtu.be/sYke8ZauLfE?t=79'; VideoLabel='Gameplay'; Quip='Teddy said he would keep you safe. He did not mention bedtime overtime.'; QuipLast=$true
         Tags=@('horror','adventure','puzzle','among the sleep','teddy','krillbite','king-ej','openxr','motion controls','wip')
     },
 
@@ -232,8 +1174,8 @@ $ownGames = @(
         Id='black-white-vr'; Controls='MC'; Title='Black & White VR'; HubAddedAt='2026-10-25'; GameExe='runblack.exe'; 
         Bat='BlackWhiteVR\START_INSTALLER.bat'; ReadmeDir='BlackWhiteVR'; Author='Buck'; Mod='Black & White VR (auto-update)'; Description='Own copy; patch 1.42'
         Color='#171c0c'; Accent='#b5b973'; PortraitUrl='Assets/BlackWhiteVR_portrait.jpg'; HeaderUrl='Assets/BlackWhiteVR_header.jpg'; ScreenshotUrl='Assets/BlackWhiteVR_screenshot.jpg'
-        InfoUrl='https://github.com/BW1-VR/BW1-VR'; ModPageUrl='https://github.com/BW1-VR/BW1-VR'; DownloadUrl='https://github.com/BW1-VR/BW1-VR/releases'
-        GithubRepo='BW1-VR/BW1-VR'; GithubReleaseAssetPatterns=@('(?i)^Black[. ]White[. ]VR[. ]Mod.+Setup\.exe$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        InfoUrl='https://github.com/BW-VR/BW1-VR'; ModPageUrl='https://github.com/BW-VR/BW1-VR'; DownloadUrl='https://github.com/BW-VR/BW1-VR/releases'
+        GithubRepo='BW-VR/BW1-VR'; GithubReleaseAssetPatterns=@('(?i)^Black[. ]White[. ]VR[. ]Mod.+Setup\.exe$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
         FallbackPaths=@('C:\Program Files (x86)\Lionhead Studios Ltd\Black & White','C:\Black & White'); ModFile='ddraw.dll'; LaunchExe='Black & White VR Mod.exe'; NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true
         FlatVRPublisherLauncher='Black & White VR Mod.exe'
         VrInstallEvidence=@('ddraw.dll','openxr_loader.dll','Black & White VR Mod.exe','dxwrapper\ddraw.dll','dxwrapper\dxwrapper.dll','dxwrapper\dxwrapper.ini','dxwrapper\ddraw.ini','.pcvrhub_version')
@@ -516,13 +1458,13 @@ $ownGames = @(
         PortraitUrl = "Assets/AnomalyGamma_portrait.jpg"
         HeaderUrl   = "Assets/AnomalyGamma_header.jpg"
         ScreenshotUrl = "Assets/AnomalyGamma_screenshot.jpg"
-        Mod         = "GAMMA VR v0.3.5"
+        Mod         = "GAMMA VR v0.3.6"
         # Written by the installer into the game folder, so update detection
         # compares an exact build identity rather than a file timestamp.
         ModVersionFile = "gamma_vr_version.txt"
-        ModVersion     = "0.3.5"
-        ModRequiredFile = "mods\Wearable Devices PDA Messages v7.4.4 - VR Version realzelda414\meta.ini"
-        Description = "Discord: full pack or update"
+        ModVersion     = "0.3.6"
+        ModRequiredFile = "mods\Wearable Devices PDA Messages v8.2.7 - VR Version realzelda414\meta.ini|mods\Wearable Devices PDA Messages v7.4.4 - VR Version realzelda414\meta.ini"
+        Description = "Discord: standalone pack"
         Author      = "GAMMA VR Team"
         Bat         = "AnomalyGammaVR\START_INSTALLER.bat"
         Color       = "#0d140a"
@@ -530,7 +1472,7 @@ $ownGames = @(
         InfoUrl     = "https://discord.gg/kGhd7GvJ5F"
         ModFile     = "GAMMA VR.bat"
         
-        VrInstallEvidence = @("ModOrganizer.exe")
+        VrInstallEvidence = @("ModOrganizer.exe", "usvfs_x64.dll", "STALKERVR_GAMMA\bin\AnomalyDX11.exe")
         LaunchExe   = "GAMMA VR.bat"
         SteamFolder = "Gamma VR"
         FallbackPaths=@("C:\Games\GammaVR", "D:\Games\GammaVR", "E:\Games\GammaVR", "C:\Games\Gamma VR", "D:\Games\Gamma VR", "E:\Games\Gamma VR")
@@ -778,7 +1720,7 @@ $ownGames = @(
         # (GithubRepoAlt is deliberately NOT used here - that field only
         # switches repos when a .vrv_source file containing "francisco"
         # exists, which is GTA5's AV-fallback mechanism.)
-        GithubRepo  = "mohamad-balouza/bioshock-vr"
+        GithubRepo  = "VR-Stereo-Hub/bioshock-trilogy-vr"
         GithubRepoPresenceFile  = "Build\Final\_vrmods\balouza\xinput1_3.dll|Build\FinalEpic\_vrmods\balouza\xinput1_3.dll"
         GithubRepoB = "BioVRDev/Bioshock-Remastered-VR"
         GithubRepoBPresenceFile = "Build\Final\_vrmods\biovrdev\dxgi.dll|Build\FinalEpic\_vrmods\biovrdev\dxgi.dll"
@@ -788,9 +1730,9 @@ $ownGames = @(
         Bat         = "BioshockVR\START_INSTALLER.bat"
         Color       = "#0a1418"
         Accent      = "#39a9bd"
-        InfoUrl     = "https://github.com/mohamad-balouza/bioshock-vr"
-        ModPageUrl  = "https://github.com/mohamad-balouza/bioshock-vr"
-        DownloadUrl = "https://github.com/mohamad-balouza/bioshock-vr/releases"
+        InfoUrl     = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr"
+        ModPageUrl  = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr"
+        DownloadUrl = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr/releases"
         # TWO MODS, ONE FOLDER. Both drop their files into Build\Final and
         # their payload DLLs are BioshockVR.dll vs bioshockvr.dll - the same
         # name on Windows. They cannot coexist there, so the installer parks
@@ -865,15 +1807,15 @@ $ownGames = @(
         SteamId     = "409720"
         VideoUrl    = "https://youtu.be/eLE85Yua2TI?t=152"
         Mod         = "bioshock-vr (auto-update)"
-        GithubRepo  = "mohamad-balouza/bioshock-vr"
+        GithubRepo  = "VR-Stereo-Hub/bioshock-trilogy-vr"
         Description = "Remastered, square res"
         Author      = "balouza"
         Bat         = "Bioshock2VR\START_INSTALLER.bat"
         Color       = "#0a1418"
         Accent      = "#39a9bd"
-        InfoUrl     = "https://github.com/mohamad-balouza/bioshock-vr"
-        ModPageUrl  = "https://github.com/mohamad-balouza/bioshock-vr"
-        DownloadUrl = "https://github.com/mohamad-balouza/bioshock-vr/releases"
+        InfoUrl     = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr"
+        ModPageUrl  = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr"
+        DownloadUrl = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr/releases"
         SteamFolder = "BioShock 2 Remastered"
         FallbackPaths=@("C:\GOG Games\BioShock 2 Remastered", "C:\Program Files (x86)\GOG Galaxy\Games\BioShock 2 Remastered", "C:\Program Files\Epic Games\BioShock2Remastered", "EPIC:BioShock2Remastered")
         # The injector next to the game exe. Steam and GOG use Build\Final,
@@ -904,15 +1846,15 @@ $ownGames = @(
         VideoUrl    = "https://youtu.be/Cq-XVUgy4uY?t=17"
         VideoLabel  = "Watch gameplay"
         Mod         = "bioshock-vr (auto-update)"
-        GithubRepo  = "mohamad-balouza/bioshock-vr"
+        GithubRepo  = "VR-Stereo-Hub/bioshock-trilogy-vr"
         Description = "Early access, heavier"
         Author      = "balouza"
         Bat         = "BioshockInfiniteVR\START_INSTALLER.bat"
         Color       = "#101a24"
         Accent      = "#d8b26a"
-        InfoUrl     = "https://github.com/mohamad-balouza/bioshock-vr"
-        ModPageUrl  = "https://github.com/mohamad-balouza/bioshock-vr"
-        DownloadUrl = "https://github.com/mohamad-balouza/bioshock-vr/releases"
+        InfoUrl     = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr"
+        ModPageUrl  = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr"
+        DownloadUrl = "https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr/releases"
         SteamFolder = "BioShock Infinite"
         FallbackPaths=@("C:\GOG Games\BioShock Infinite", "C:\Program Files (x86)\GOG Galaxy\Games\BioShock Infinite", "EPIC:BioShockInfinite", "EPIC:BioshockInfiniteCompleteEdition", "C:\Program Files\Epic Games\BioshockInfiniteCompleteEdition", "C:\Program Files (x86)\Epic Games\BioshockInfiniteCompleteEdition")
         # !!! NOT Build\Final AS IN BIOSHOCK 1 AND 2 !!!
@@ -953,28 +1895,30 @@ $ownGames = @(
         GithubRepo    = "Hochgeschwindigkeitsrennfahrer/black-mesa-vr"
         GithubRepoRollingUpdate = $true
         GithubRepoVersionFile = '.pcvrhub_version'
+        GithubRollingLegacyVersions = @('multicore-2026-09-08','bugfixes')
         GithubReleaseAssetPatterns = @('(?i)^Black[- ]Mesa[- ]VR.*\.zip$')
         NoVersionSeed = $true
         SteamFolder   = "Black Mesa"
         FallbackPaths = @("STEAM:Black Mesa")
         GameExe       = "bms.exe"
         LaunchExe     = "VRLaunch\Black Mesa VR.lnk"
-        ModFile       = "VR\openxr_helper64\OpenXRHelper64.exe"
+        ModFile       = $blackMesaHelper
+        FileContractId = 'black-mesa-vr'
         TwoMods       = $true
         ModAName      = "Black Mesa"
         ModASub       = "VRLaunch"
         ModALaunch    = "Black Mesa VR.lnk"
-        ModAProbeFile = "VR\openxr_helper64\OpenXRHelper64.exe"
-        ModARequiredFileGroups = @('d3d9.dll|d3d9.dll.pcvrhub-off','bin\d3d9.dll|bin\d3d9.dll.pcvrhub-off','bin\thirdparty\dxvk-windows-x86\d3d9.dll|bin\thirdparty\dxvk-windows-x86\d3d9.dll.pcvrhub-off','VR\config.txt','bms\cfg\bmvr.cfg')
+        ModAProbeFile = $blackMesaHelper
+        ModARequiredFileGroups = $blackMesaRuntime
         ModBName      = "Blue Shift"
         ModBSub       = "VRLaunch"
         ModBLaunch    = "Black Mesa Blue Shift VR.lnk"
         ModBProbeFile = "bshift\gameinfo.txt"
-        ModBRequiredFile = "VR\openxr_helper64\OpenXRHelper64.exe"
-        ModBRequiredFileGroups = @('d3d9.dll|d3d9.dll.pcvrhub-off','bin\d3d9.dll|bin\d3d9.dll.pcvrhub-off','bin\thirdparty\dxvk-windows-x86\d3d9.dll|bin\thirdparty\dxvk-windows-x86\d3d9.dll.pcvrhub-off','VR\config.txt','bms\cfg\bmvr.cfg')
+        ModBRequiredFile = $blackMesaHelper
+        ModBRequiredFileGroups = $blackMesaRuntime
         DisableSharedTwoModsFallback = $true
-        FlatVREnabled  = "d3d9.dll|bin\d3d9.dll|bin\thirdparty\dxvk-windows-x86\d3d9.dll"
-        FlatVRDisabled = "d3d9.dll.pcvrhub-off|bin\d3d9.dll.pcvrhub-off|bin\thirdparty\dxvk-windows-x86\d3d9.dll.pcvrhub-off"
+        FlatVREnabled  = ($blackMesaLoaders -join '|')
+        FlatVRDisabled = ($blackMesaParked -join '|')
         FlatVRAll      = $true
         UninstallExe       = "UNINSTALL.bat"
         UninstallLabel     = "Remove Black Mesa VR"
@@ -1069,6 +2013,7 @@ $ownGames = @(
         Quip        = "Climb anything, cook questionable meals, and chase the next shrine on the horizon."
         Mod         = "BetterVR (auto-update)"
         GithubRepo  = "Crementif/BotW-BetterVR"
+        GithubReleaseAssetPatterns=@('(?i)^BetterVR-.+-windows(?:-x64)?\.zip$')
         Description = "BotW Wii-U ROM required"
         Author      = "Crementif"
         Bat         = "BreathOfTheWildVR\START_INSTALLER.bat"
@@ -1080,7 +2025,9 @@ $ownGames = @(
         HeaderUrl   = "Assets/BreathOfTheWildVR_header.jpg"
         ScreenshotUrl = "Assets/BreathOfTheWildVR_screenshot.jpg"
         InfoUrl     = "https://github.com/Crementif/BotW-BetterVR"
-        UninstallExe = 'UNINSTALL.bat'
+        UninstallExe = 'UNINSTALL_BreathOfTheWildVR.ps1'
+        UninstallRequireProbe=$true; UninstallProbeFile='BetterVR_Launcher.exe'; UninstallArguments='-HubConfirmed'
+        UninstallSteps=@('Close BetterVR and Cemu. Uninstall now removes the BetterVR launcher and its installed files.','Cemu, game files, graphics packs outside BetterVR, saves and settings are kept.')
         ModFile     = "BetterVR_Launcher.exe"
         LaunchExe   = "BetterVR_Launcher.exe"
         Tags        = @("breath of the wild", "botw", "zelda", "bettervr", "cemu", "wii u", "adventure", "open world", "action")
@@ -1164,6 +2111,9 @@ $ownGames = @(
         # desktop shortcut to it.
         LaunchExe   = "Launch-KisakCOD-VR.bat"
         ModFile     = "KisakCOD-sp.exe"
+        LaunchWatchExe = "KisakCOD-sp.exe"
+        LaunchInstallEvidence = @('KisakCOD-sp.exe','Launch-KisakCOD-VR.bat','VR-Settings.bat','binkw32.dll','mss32.dll','steam_api.dll')
+        ModLog = "main\console.log"
         # Release-owned exact evidence. If Windows closes the Hub before its
         # post-install timer consumes the transaction, the next scan can still
         # recover the installed tag from the package itself.
@@ -1191,6 +2141,48 @@ $ownGames = @(
     @{ 
         Controls    = "MC"
         Title       = "Call of Duty: World at War VR"
+
+        Id='call-of-duty-world-at-war-vr'; LegacyGameIds=@('world-at-war-worldwarvr'); TileTitle='World at War'; UntestedInstaller=$false; PowerTier='BASIC'
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
+        AlternativeInstallerLabel='Install / update VR mods'; Author='RyanCraighead / jplakon'
+        BaseGameProofFiles=@('CoDWaW.exe','main\iw_00.iwd')
+        DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'Programs\World War VR'),(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\World War VR Portable'))
+        ModAName='World War VR'; ModAButtonLabel='World War VR'; ModASub='.'; ModALaunch='WorldWarVR.exe'; ModAProbeFile='unins000.exe'
+        ModARequiredFileGroups=@('WorldWarVR.exe'); ModAInstallerChoice='installed'; ModAInstalledPathFile='.installed_path'; ModALaunchAsAdmin=$true
+        ModBName='World War VR Portable'; ModBButtonLabel='Portable'; ModBSub='.'; ModBLaunch='WorldWarVR.exe'; ModBProbeFile='.pcvrhub_world-at-war-worldwarvr_ownership.csv'
+        ModBRequiredFileGroups=@('WorldWarVR.exe','wawvr-launcher.exe','.pcvrhub_version'); ModBInstallerChoice='portable'; ModBInstalledPathFile='..\WorldWarVRPortable\.installed_path'; ModBLaunchAsAdmin=$false
+        GithubRepoModSlot='A'; GithubRepoPresenceFile='WorldWarVR.exe'; GithubRepoVersionFile='.pcvrhub_version'
+        GithubRepoB='jplakon/WorldWarVR'; GithubRepoBPrerelease=$true; GithubRepoBReleaseAssetPatterns=@('(?i)^WorldWarVR-[^/]+-Portable[.]zip$')
+        GithubRepoBModSlot='B'; GithubRepoBPresenceFile='wawvr-launcher.exe'; GithubRepoBVersionFile='.pcvrhub_version'
+        SeparateUninstallButtons=$true; UninstallTargetMod=@('ModA','ModB'); UninstallArguments=@('','-HubConfirmed')
+        UninstallProbeFile=@('unins000.exe','.pcvrhub_world-at-war-worldwarvr_ownership.csv'); UninstallRequireProbe=$true
+        VideoUrl2='https://www.youtube.com/watch?v=wYCFvNN-7Dk'; VideoLabel2='VR Gameplay - Portable'
+        ModButtons=@(@{Label='World War VR project';Url='https://github.com/RyanCraighead/WorldWarVR-Releases'},@{Label='Portable project';Url='https://github.com/jplakon/WorldWarVR'})
+        InstallerProfiles=@(
+@{
+        Id='world-at-war-worldwarvr'; Title='Call of Duty: World at War VR'; TileTitle='World at War'
+        Controls='MC'; UntestedInstaller=$false; PowerTier='BASIC'; HubAddedAt='2026-11-17'
+        SteamId='10090'; SteamFolder='Call of Duty World at War'; GameExe='CoDWaW.exe'
+        BaseGameProofFiles=@('CoDWaW.exe','main\iw_00.iwd'); FallbackPaths=@('STEAM:Call of Duty World at War','%ProgramFiles(x86)%\Activision\Call of Duty - World at War','%ProgramFiles%\Activision\Call of Duty - World at War','C:\Games\Call of Duty World at War'); ArchiveGamePaths=@('%ProgramFiles(x86)%\Activision\Call of Duty - World at War','%ProgramFiles%\Activision\Call of Duty - World at War','C:\Games\Call of Duty World at War')
+        Bat='WorldWarVRPortable\START_INSTALLER.bat'; ReadmeDir='WorldWarVRPortable'; Mod='World War VR Portable'
+        Author='jplakon'; Description='World at War 1.7 required'; Pill='OpenXR'
+        Color='#141f2d'; Accent='#a3b9dd'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='jplakon/WorldWarVR'
+        GithubReleaseAssetPatterns=@('(?i)^WorldWarVR-[^/]+-Portable\.zip$'); GithubPrerelease=$true; ArchiveAnchor='WorldWarVR.exe'
+        ModPageUrl='https://github.com/jplakon/WorldWarVR'; DownloadUrl='https://github.com/jplakon/WorldWarVR/releases'; LaunchExe='WorldWarVR.exe'
+        PreferDedicatedLaunchExe=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
+        ModFile='WorldWarVR.exe'; VrInstallEvidence=@('WorldWarVR.exe','wawvr-launcher.exe','.pcvrhub_world-at-war-worldwarvr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_world-at-war-worldwarvr_ownership.csv'
+        UninstallLabel='Remove World War VR by jplakon'; UninstallSteps=@('Close the game first. The Hub removes the VR files it installed. Original game data and saves are kept.'); VideoUrl='https://www.youtube.com/watch?v=wYCFvNN-7Dk'
+        VideoLabel='VR Gameplay'; ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10090/0000006191.1920x1080.jpg?t=1780962495'; Notice='Select your Windows World at War 1.7 folder in World War VR if it does not detect it. This tile uses its own launcher folder.'
+        Tags=@('fps','action','zombies','shooter','world war ii'); Quip='Check your gear before the next wave.'; QuipLast=$true
+        ArchivePortableMode='WaW'; ArchivePortableFolder='World War VR Portable'; ArchiveRunningProcesses=@('WorldWarVR')
+        VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\World War VR Portable'); DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\World War VR Portable')); SeparateLauncherBaseGame=$true
+        CountAsGame=$false
+            ParentGameId='call-of-duty-world-at-war-vr'; ParentModSlot='B'
+    }
+        )
+
         Quip        = "The war is loud in here. Duck anyway."
         SteamId     = "10090"
         SteamFolder = "Call of Duty World at War"
@@ -1200,8 +2192,7 @@ $ownGames = @(
         # Every release is a prerelease - without this field the Hub
         # would never see a new version.
         GithubPrerelease = $true
-        Description = "Zombies is the tested mode"
-        Author      = "RyanCraighead"
+        Description = "Two independent VR mod options"
         Bat         = "CallOfDutyWaWVR\START_INSTALLER.bat"
         Color       = "#241d14"
         Accent      = "#b8892f"
@@ -1213,16 +2204,19 @@ $ownGames = @(
         # VrInstallRoot instead of a ModFile in the game, and LaunchExe
         # points at ITS launcher, not at the game exe.
         VrInstallRoot = "LOCALAPPDATA:Programs\World War VR"
+        SeparateLauncherBaseGame = $true
+        PreferDedicatedLaunchExe = $true
+        NeverSteamLaunch = $true
         # The author's README explicitly demands running it AS
         # ADMINISTRATOR. Without those rights it cannot reach the game
         # files under Program Files and reports "unsupported build" -
         # which looks like a broken game and is not one.
-        LaunchAsAdmin = $true
+        LaunchAsAdmin = $false
         ModFile     = "WorldWarVR.exe"
         # The mod is a standalone program under VrInstallRoot; its uninstaller sits beside it.
         # The "Uninstall now" button only appears when this file is
         # really on disk, so it can never point at nothing.
-        UninstallExe = "unins000.exe"
+        UninstallExe = @("unins000.exe","UNINSTALL_Portable.bat"); UninstallLabel=@("Remove World War VR","Remove Portable")
         LaunchExe   = "WorldWarVR.exe"
         GameExe     = "CoDWaW.exe"
         FallbackPaths=@("C:\Program Files (x86)\Activision\Call of Duty - World at War", "C:\Program Files\Activision\Call of Duty - World at War")
@@ -1303,17 +2297,17 @@ $ownGames = @(
             "For temporary flat play, use the Flat / VR switch on this page. It parks the route's VR plugin, the native hook needed to activate the port.",
             "For full removal, use Uninstall Now here (or run PCVR-Cyberpunk\Uninstall VR.cmd in the selected game folder). The owned-file uninstaller removes this route and restores backed-up originals. The Hub keeps superseded 0.1.6 scripts and QuickBoot in a game-local legacy backup.",
             "Leave the frameworks (RED4ext, Cyber Engine Tweaks, redscript) in place if other mods use them.",
-            "Current only requires RED4ext 1.31.0 or newer. The separate 2.31 Depot uses pinned frameworks and More Occluders Scripted v0.3 from Nexus. The first VR launch merges graphics, bindings, HUD and comfort settings into UserSettings.json after a dated backup; language, audio, difficulty and saves are preserved.",
-            "No base game file is modified, so a Steam verify is not needed."
+            "Current installs the publisher's self-contained port for game 2.5; extra frameworks are no longer required. Version 0.2.6 starts through bin/x64/XINPUT9_1_0.dll and no longer needs a routine first-start restart. Leave an earlier powrprof.dll in place. The separate 2.31 Depot keeps pinned frameworks and More Occluders Scripted v0.3 from Nexus. The port's first VR launch applies its preset while preserving language, audio, difficulty and saves.",
+            "Use Uninstall Now for the owned file set; original replaced game files are restored and user-edited files are kept."
         )
         Color       = "#0a0e12"
         Accent      = "#fcee0a"
         InfoUrl     = "https://github.com/dariulone/cyberpunk-vr-port"
-        GithubRepo="dariulone/cyberpunk-vr-port"; GithubReleaseAssetPatterns=@("(?i)^CyberpunkVRPort[-_].*\.zip$")
+        GithubRepo="dariulone/cyberpunk-vr-port"; GithubTagOrder="published"; GithubSupersededVersions=@("0.2.45"); GithubResetMinimumVersion="0.2.5"; GithubReleaseAssetPatterns=@("(?i)^CyberpunkVRPort[-_].*\.zip$")
         TrackedVersion = "0.2.3"; NoVersionSeed=$true; InstallerMustWriteVersion=$true
         InstalledVersionProofFile = 'INSTALL.txt'
-        InstalledVersionProofRegex = '(?im)^CyberpunkVRPort[ \t]+v?([0-9]+\.[0-9]+\.[0-9]+)[ \t]*\r?\n[\s\S]*?^[ \t]+Cyberpunk[ \t]+2077[ \t]+2\.5(?:[ \t(]|$)'
-        ModRequiredFile = ".pcvrhub_cyberpunkvrport_ownership.csv"
+        InstalledVersionProofRegex = '(?im)^CyberpunkVRPort[ \t]+v?([0-9]+(?:\.[0-9]+){2,3})[ \t]*\r?\n[\s\S]*?^[ \t]+Cyberpunk[ \t]+2077[ \t]+2\.5(?:[ \t(]|$)'
+        ModRequiredFile = ".pcvrhub_cyberpunkvrport_ownership.csv|.pcvrhub_cyberpunkvrport_native_ownership.csv"
         Quip        = "Wake up, samurai - Night City won't burn itself down."
         # Since CyberpunkVRPort 0.1.0 the mod is a RED4ext plugin, not a
         # dxgi.dll proxy - dxgi.dll is gone from the package entirely, so
@@ -1323,8 +2317,9 @@ $ownGames = @(
         # on/off boundary: without it the CET/redscript parts stay idle and
         # the game starts flat. The Hub parks it instead of deleting it.
         ModFileAlt     = "red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off"
-        FlatVREnabled  = "red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll|red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll"
-        FlatVRDisabled = "red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off|red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll.pcvrhub_off"
+        ModFileAlt2 = "cyberpunkvrport\cyberpunkvrport.dll|cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off"
+        FlatVREnabled  = "cyberpunkvrport\cyberpunkvrport.dll|red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll|red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll"
+        FlatVRDisabled = "cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off|red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off|red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll.pcvrhub_off"
         # Game 2.31 and its mod/framework set are frozen together.
         # A future 2.5 Current route must not update this profile.
         # Everyone who installed a pre-0.1.0 build through the Hub still has
@@ -1350,12 +2345,12 @@ $ownGames = @(
         CurrentLegacyExcludedFile='.pcvrhub_cyberpunk_depot_231'
         CurrentLegacyRequiredFile=@('.pcvrhub.install.json','.pcvrhub_version','red4ext\RED4ext.dll','bin\x64\plugins\cyber_engine_tweaks.asi','engine\tools\scc.exe','red4ext\plugins\TweakXL\TweakXL.dll','red4ext\plugins\ArchiveXL\ArchiveXL.dll','red4ext\plugins\Codeware\Codeware.dll')
         CurrentStandalonePaths=@('C:\GOG Games\Cyberpunk'); CurrentInstalledPathFile='.installed_path_current'; CurrentPreferRememberedPath=$true
-        CurrentRequiredFile=@(".pcvrhub_cyberpunk_25_profile.json",".pcvrhub_cyberpunkvrport_ownership.csv","PCVR-Cyberpunk\Start VR.vbs","PCVR-Cyberpunk\Start-CyberpunkVR.ps1","red4ext\RED4ext.dll","bin\x64\winmm.dll","red4ext\plugins\cyberpunkvrport\archive\cyberpunkvrport.archive","red4ext\plugins\cyberpunkvrport\config\archive.yaml","red4ext\plugins\cyberpunkvrport\config\UserSettings.json","red4ext\plugins\cyberpunkvrport\config\input\CyberpunkVRPort_ScannerHud.xml","red4ext\plugins\cyberpunkvrport\redscript\scc_lib.dll","red4ext\plugins\cyberpunkvrport\scripts\CyberpunkVRPort_EngineStereo\vrport_engine_stereo_menu.reds","red4ext\plugins\cyberpunkvrport\lua\CyberpunkVRPort_Stereo\init.lua")
-        CurrentLaunchExe="PCVR-Cyberpunk\Start VR.vbs"
+        CurrentRequiredFile=@(".pcvrhub_cyberpunk_25_profile.json",".pcvrhub_cyberpunkvrport_ownership.csv","PCVR-Cyberpunk\Start-CyberpunkVR.ps1","red4ext\RED4ext.dll","bin\x64\winmm.dll","red4ext\plugins\cyberpunkvrport\archive\cyberpunkvrport.archive","red4ext\plugins\cyberpunkvrport\config\archive.yaml","red4ext\plugins\cyberpunkvrport\config\UserSettings.json","red4ext\plugins\cyberpunkvrport\config\input\CyberpunkVRPort_ScannerHud.xml","red4ext\plugins\cyberpunkvrport\redscript\scc_lib.dll","red4ext\plugins\cyberpunkvrport\scripts\CyberpunkVRPort_EngineStereo\vrport_engine_stereo_menu.reds","red4ext\plugins\cyberpunkvrport\lua\CyberpunkVRPort_Stereo\init.lua")
+        CurrentLaunchExe="PCVR-Cyberpunk\Start-CyberpunkVR.ps1"
         DepotPath="C:\Games\Cyberpunk 2077 VR 2.31"; DepotInstalledPathFile=".installed_path_depot"
-        DepotRequiredFile=@(".pcvrhub_cyberpunk_231_profile.json",".pcvrhub_cyberpunkvrport_ownership.csv","PCVR-Cyberpunk\Start VR.vbs","PCVR-Cyberpunk\Start-CyberpunkVR.ps1",".pcvrhub_cyberpunk_depot_231","steam_appid.txt","bin\x64\steam_appid.txt","red4ext\RED4ext.dll","bin\x64\winmm.dll","bin\x64\plugins\cyber_engine_tweaks.asi","bin\x64\version.dll","bin\x64\plugins\cyber_engine_tweaks\scripts\json\json.lua","engine\tools\scc.exe","engine\tools\scc_lib.dll","red4ext\plugins\TweakXL\TweakXL.dll","red4ext\plugins\TweakXL\Data\ExtraFlats.dat","red4ext\plugins\TweakXL\Data\InheritanceMap.dat","red4ext\plugins\ArchiveXL\ArchiveXL.dll","red4ext\plugins\ArchiveXL\Bundle\ArchiveXL.archive","red4ext\plugins\Codeware\Codeware.dll","red4ext\plugins\Codeware\Scripts\Codeware.reds","archive\pc\mod\cyberpunkvrport.archive","r6\input\CyberpunkVRPort_ScannerHud.xml","red4ext\plugins\input_loader\input_loader.dll","r6\scripts\MoreOccluders.reds")
+        DepotRequiredFile=@(".pcvrhub_cyberpunk_231_profile.json",".pcvrhub_cyberpunkvrport_ownership.csv","PCVR-Cyberpunk\Start-CyberpunkVR.ps1",".pcvrhub_cyberpunk_depot_231","steam_appid.txt","bin\x64\steam_appid.txt","red4ext\RED4ext.dll","bin\x64\winmm.dll","bin\x64\plugins\cyber_engine_tweaks.asi","bin\x64\version.dll","bin\x64\plugins\cyber_engine_tweaks\scripts\json\json.lua","engine\tools\scc.exe","engine\tools\scc_lib.dll","red4ext\plugins\TweakXL\TweakXL.dll","red4ext\plugins\TweakXL\Data\ExtraFlats.dat","red4ext\plugins\TweakXL\Data\InheritanceMap.dat","red4ext\plugins\ArchiveXL\ArchiveXL.dll","red4ext\plugins\ArchiveXL\Bundle\ArchiveXL.archive","red4ext\plugins\Codeware\Codeware.dll","red4ext\plugins\Codeware\Scripts\Codeware.reds","archive\pc\mod\cyberpunkvrport.archive","r6\input\CyberpunkVRPort_ScannerHud.xml","red4ext\plugins\input_loader\input_loader.dll","r6\scripts\MoreOccluders.reds")
         DepotBaseGameProofFiles=@("bin\x64\Cyberpunk2077.exe","archive\pc\content\basegame_1_engine.archive","r6\cache\final.redscripts")
-        DepotLaunchExe="PCVR-Cyberpunk\Start VR.vbs"; DepotSteamAppIdFile="steam_appid.txt"
+        DepotLaunchExe="PCVR-Cyberpunk\Start-CyberpunkVR.ps1"; DepotSteamAppIdFile="steam_appid.txt"
         DepotPinnedReceipt=@{Marker=".pcvrhub_cyberpunk_depot_231";AppId="1091500";DepotId="1091501";Manifest="4104611899910011352";BuildId="19939064";Mod="0.1.8"}
         HubLaunchScript="Cyberpunk2077VR\Start-CyberpunkVR.ps1"; HubStartFile="PCVR-Cyberpunk\Start-CyberpunkVR.ps1"; HubLaunchWindowStyle="Hidden"; PreferDedicatedLaunchExe=$true
         VrInstallEvidence=@("red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll|red4ext\plugins\cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off|red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll|red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll.pcvrhub_off","red4ext\RED4ext.dll","PCVR-Cyberpunk\Start-CyberpunkVR.ps1")
@@ -1495,7 +2490,8 @@ $ownGames = @(
         Title       = "Deep Rock Galactic VR"; Roomscale=$true
         VideoUrl    = "https://youtu.be/llngmaHmLk8?t=269"
         SteamId     = "548430"
-        Mod         = "VRG v1.2.10"
+        Mod         = "VRG (mod.io)"
+        ReadmeDir   = "DRGVRG"
         DisableVersionTracking = $true
         Pill        = "DRGVR"
         Description = "Full VR with motion controls."
@@ -1661,14 +2657,14 @@ $ownGames = @(
         VideoUrl    = "https://www.youtube.com/watch?v=Idk9sOPqfYc"
         ImprovementTag = "+ 3D weapons mod"
         SteamId     = "2280"
-        Mod         = "GZDoomVR (auto-update)"
+        Mod         = "Game Or Die Doom VR + GZDoomVR"
         GithubRepo  = "hh79/gzdoomvr"
         Description = "Full VR with motion controls."
-        Author      = "hh79"
+        Author      = "Game Or Die / hh79"
         Bat         = "DoomVR\START_INSTALLER.bat"
         Color       = "#1a0000"
         Accent      = "#dd3322"
-        InfoUrl     = "https://github.com/hh79/gzdoomvr"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1566243846340476959"
         ModFile     = "gzdoomvr.exe"
         VrInstallRoot   = "LOCALAPPDATA:GZDoomVR"
         VrInstallEvidence = @("wads\DOOM.WAD")
@@ -1677,6 +2673,23 @@ $ownGames = @(
         SteamFolder = "Ultimate Doom"
         FallbackPaths = @("STEAM:DOOM", "STEAM:Ultimate Doom", "GOG:DOOM", "GOG:Doom", "GOG:DOOM (1993)")
         Tags=@("doom", "questzdoom", "fps", "boomer shooter", "id software", "retro", "classic")
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
+        AlternativeTileOrder=@('ModB','ModA'); AlternativeInstallerLabel='Install / update Doom VR'
+        ModAName='GZDoomVR'; ModAInstallerChoice='gzdoomvr'; ModASub='.'; ModALaunch='gzdoomvr.exe'; ModAProbeFile='gzdoomvr.exe'
+        ModALaunchArgs='-iwad "wads/DOOM.WAD" +vr_mode 10'; ModARequiredFileGroups=@('openvr_api.dll','wads/DOOM.WAD')
+        ModBName='Game Or Die Doom VR'; ModBButtonLabel='Game Or Die'; ModBInstallerChoice='gameordie'
+        ModBSub='game/launchers'; ModBLaunch='Doom (2024 re-release).bat'; ModBProbeFile='game/uzdoom.exe'; ModBInstalledPathFile='.installed_path_gameordie'
+        GithubRepoModSlot='A'; GithubRepoPresenceFile='gzdoomvr.exe'
+        GithubRepoB='GameOrDie007/Doom-VR'; GithubRepoBModSlot='B'; GithubRepoBPresenceFile='game/uzdoom.exe'; GithubRepoBVersionFile='version.txt'; GithubRepoBVersionRegex='(?m)^Doom VR\s+v?(\d+(?:\.\d+)+)'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^Doom-VR-.+-PCVR\.zip$'); NeverSteamLaunch=$true
+        DoomVrLaunchers=@(
+            @{Name='Doom (2024 re-release).bat'; Wad='kex/doom.wad'; Files=@()},
+            @{Name='Doom.bat'; Wad='wads/DOOM.WAD'; Files=@()}
+        )
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/GameOrDie007/Doom-VR'; DownloadUrl='https://github.com/GameOrDie007/Doom-VR/releases'
+        VideoUrl2='https://youtu.be/VgXECAWzyDc?t=104'; VideoLabel2='VR Gameplay - Game Or Die'
+        UninstallSteps=@('Game Or Die: run Uninstall.bat in its shared VR folder. This removes Game Or Die support for every title using that copy.','GZDoomVR: remove the relevant WAD from its wads folder to remove this title, or remove the shared GZDoomVR installation to remove all its titles. Keep your original game files and saves.')
     },
     @{ 
         Controls    = "MC"
@@ -1684,14 +2697,14 @@ $ownGames = @(
         VideoUrl    = "https://www.youtube.com/watch?v=G8mWcEkE-0I"
         ImprovementTag = "+ 3D weapons mod"
         SteamId     = "2300"
-        Mod         = "GZDoomVR (auto-update)"
+        Mod         = "Game Or Die Doom VR + GZDoomVR"
         GithubRepo  = "hh79/gzdoomvr"
         Description = "Full VR with motion controls."
-        Author      = "hh79"
+        Author      = "Game Or Die / hh79"
         Bat         = "Doom2VR\START_INSTALLER.bat"
         Color       = "#1a0000"
         Accent      = "#dd3322"
-        InfoUrl     = "https://github.com/hh79/gzdoomvr"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1566243846340476959"
         ModFile     = "gzdoomvr.exe"
         VrInstallRoot   = "LOCALAPPDATA:GZDoomVR"
         VrInstallEvidence = @("wads\DOOM2.WAD")
@@ -1700,6 +2713,23 @@ $ownGames = @(
         SteamFolder = "Doom 2"
         FallbackPaths = @("STEAM:DOOM II", "STEAM:Doom 2", "STEAM:Ultimate Doom", "STEAM:DOOM", "GOG:DOOM II", "GOG:Doom II", "GOG:Doom 2")
         Tags=@("doom", "doom 2", "questzdoom", "fps", "boomer shooter", "id software", "retro", "classic")
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
+        AlternativeTileOrder=@('ModB','ModA'); AlternativeInstallerLabel='Install / update Doom VR'
+        ModAName='GZDoomVR'; ModAInstallerChoice='gzdoomvr'; ModASub='.'; ModALaunch='gzdoomvr.exe'; ModAProbeFile='gzdoomvr.exe'
+        ModALaunchArgs='-iwad "wads/DOOM2.WAD" +vr_mode 10'; ModARequiredFileGroups=@('openvr_api.dll','wads/DOOM2.WAD')
+        ModBName='Game Or Die Doom VR'; ModBButtonLabel='Game Or Die'; ModBInstallerChoice='gameordie'
+        ModBSub='game/launchers'; ModBLaunch='Doom II (2024 re-release).bat'; ModBProbeFile='game/uzdoom.exe'; ModBInstalledPathFile='.installed_path_gameordie'
+        GithubRepoModSlot='A'; GithubRepoPresenceFile='gzdoomvr.exe'
+        GithubRepoB='GameOrDie007/Doom-VR'; GithubRepoBModSlot='B'; GithubRepoBPresenceFile='game/uzdoom.exe'; GithubRepoBVersionFile='version.txt'; GithubRepoBVersionRegex='(?m)^Doom VR\s+v?(\d+(?:\.\d+)+)'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^Doom-VR-.+-PCVR\.zip$'); NeverSteamLaunch=$true
+        DoomVrLaunchers=@(
+            @{Name='Doom II (2024 re-release).bat'; Wad='kex/doom2.wad'; Files=@()},
+            @{Name='Doom II.bat'; Wad='wads/DOOM2.WAD'; Files=@()}
+        )
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/GameOrDie007/Doom-VR'; DownloadUrl='https://github.com/GameOrDie007/Doom-VR/releases'
+        VideoUrl2='https://youtu.be/VgXECAWzyDc?t=104'; VideoLabel2='VR Gameplay - Game Or Die'
+        UninstallSteps=@('Game Or Die: run Uninstall.bat in its shared VR folder. This removes Game Or Die support for every title using that copy.','GZDoomVR: remove the relevant WAD from its wads folder to remove this title, or remove the shared GZDoomVR installation to remove all its titles. Keep your original game files and saves.')
     },
     @{ 
         Controls    = "MC"
@@ -1855,9 +2885,9 @@ $ownGames = @(
         SaveBuildSwitch = $true
         DepotPath    = "C:\Games\Elden Ring VR"
         DepotLaunchExe = "VRLaunch\Elden Ring VR (Motion Controls).bat"
-        InfoUrl     = "https://www.nexusmods.com/eldenring/mods/10659?tab=description"
-        ModPageUrl  = "https://www.nexusmods.com/eldenring/mods/10659?tab=description"
-        DownloadUrl = "https://www.nexusmods.com/eldenring/mods/10659?tab=files"
+        InfoUrl     = "https://github.com/IlyaMez/EldenringVR"
+        ModPageUrl  = "https://github.com/IlyaMez/EldenringVR"
+        DownloadUrl = "https://github.com/IlyaMez/EldenringVR/releases"
         UninstallExe       = @("UNINSTALL.bat", "UNINSTALL.bat")
         UninstallLabel     = @("Remove Hotbite", "Remove ERVR")
         UninstallTargetMod = @("ModA", "ModB")
@@ -1941,57 +2971,34 @@ $ownGames = @(
         Id="fallout-new-vegas-vr"; Controls="MC"; Title="Fallout: New Vegas VR"; TileTitle="Fallout: New Vegas"; Wip=$false; HubAddedAt="2026-10-17"
         SteamId="22380"; SteamFolder="Fallout New Vegas"; GameExe="FalloutNV.exe"; 
         FallbackPaths=@('STEAM:Fallout New Vegas','EPIC:FalloutNewVegas','C:\Program Files\Epic Games\FalloutNewVegas\Fallout New Vegas English','C:\Program Files (x86)\GOG Galaxy\Games\Fallout New Vegas','C:\GOG Games\Fallout New Vegas','C:\XboxGames\Fallout- New Vegas Ultimate Edition (PC)\Content\Fallout New Vegas English')
-        VideoUrl="https://youtu.be/8A6W_p2Yl64"; VideoLabel="Watch FNVVR gameplay"
-        VideoUrl2="https://youtu.be/iAHKrRGOXqg"; VideoLabel2="Watch TTWVR gameplay"
+        VideoUrl="https://youtu.be/8A6W_p2Yl64"; VideoLabel="VR Gameplay"
         Quip="The Mojave looks different from inside the wasteland."; QuipLast=$true
-        Mod="FNVVR (auto-update)"; Author="df4l / KUPOkinz"; Description="TTWVR: Discord / Nexus"
+        Mod="FNVVR Reborn / MCassador"; Author="df4l / MCassador"; Description="Two motion-control VR mods"; PowerTier='SOLID'
         GithubRepo="df4l/FNVVR"; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^FNVVR-Reborn-v[0-9]+(?:\.[0-9]+)+(?:[-.][A-Za-z0-9.]+)?\.zip$')
+        GithubRepoModSlot='A'; GithubRepoB='MCassador/FalloutNewVegas-VR'; GithubRepoBModSlot='B'; GithubRepoBPrerelease=$false
+        GithubRepoBReleaseAssetPatterns=@('(?i)^(?=.*(?:fallout|new.?vegas))(?=.*(?:instalador|installer|setup)).+\.exe$')
+        GithubRepoBPresenceFile='_vrmods\NewVegas\MCassador\Data\NVSE\Plugins\FNVVR_Bridge.dll'; GithubRepoBVersionFile='_vrmods\NewVegas\MCassador\fnvvr\versao.txt'
         Bat="FNVVR\START_INSTALLER.bat"; ReadmeDir="FNVVR"; Color="#20170d"; Accent="#d39b51"
         InfoUrl="https://github.com/df4l/FNVVR"; ModPageUrl="https://github.com/df4l/FNVVR"; DownloadUrl="https://github.com/df4l/FNVVR/releases"
+        ModButtons=@(@{ Label='FNVVR Reborn releases'; Url='https://github.com/df4l/FNVVR/releases' },@{ Label='MCassador releases'; Url='https://github.com/MCassador/FalloutNewVegas-VR/releases' },@{ Label='FNVVR Reborn Discord'; Url='https://discord.gg/RgRVQ98jwn' })
+        TwoMods=$true; CombinedModInstaller=$true; DisableSharedTwoModsFallback=$true; HubLaunchScript='FNVVR/FNVVR-profiles.ps1'
+        AlternativeInstallerLabel='Install / update New Vegas VR'
+        ModAName='FNVVR Reborn'; ModAButtonLabel='Reborn'; ModASub='.'; ModALaunch='FalloutNV.exe'
+        ModAInstallerChoice='fnvvr'; ModAProbeFile='.pcvrhub_fnvvr_ownership.csv'; ModAInstalledPathFile='.installed_path'
+        ModARequiredFileGroups=@('d3d9.dll|_vrmods\NewVegas\Reborn\d3d9.dll','openvr_api.dll|_vrmods\NewVegas\Reborn\openvr_api.dll','dxvk.conf|_vrmods\NewVegas\Reborn\dxvk.conf','fnvvr\actions.json|_vrmods\NewVegas\Reborn\fnvvr\actions.json','fnvvr\bindings_oculus_touch.json|_vrmods\NewVegas\Reborn\fnvvr\bindings_oculus_touch.json','.pcvrhub_version')
+        ModBName='MCassador'; ModBButtonLabel='MCassador'; ModBSub='.'; ModBLaunch='FalloutNV.exe'; ModBInstallerChoice='mcassador'
+        ModBProbeFile='_vrmods\NewVegas\MCassador\Data\NVSE\Plugins\FNVVR_Bridge.dll'; ModBInstalledPathFile='.installed_path_mcassador'
+        ModBRequiredFileGroups=@('_vrmods\NewVegas\MCassador\d3d9.dll','_vrmods\NewVegas\MCassador\openvr_api.dll','_vrmods\NewVegas\MCassador\opencomposite.ini','_vrmods\NewVegas\MCassador\dxvk.conf','_vrmods\NewVegas\MCassador\nvse_1_4.dll','_vrmods\NewVegas\MCassador\nvse_steam_loader.dll','_vrmods\NewVegas\MCassador\Data\NVSE\Plugins\jip_nvse.dll','_vrmods\NewVegas\MCassador\fnvvr\instalado.txt','_vrmods\NewVegas\MCassador\fnvvr\versao.txt','.pcvrhub_version_b')
         ModFile='d3d9.dll'; LaunchExe='FalloutNV.exe'; SteamLaunchForSteamInstall=$true; LaunchRequiresVrEvidence=$true
         VrInstallEvidence=@('d3d9.dll','openvr_api.dll','dxvk.conf','fnvvr\actions.json','fnvvr\bindings_oculus_touch.json','.pcvrhub_fnvvr_ownership.csv','.pcvrhub_version')
         NoVersionSeed=$true; InstallerMustWriteVersion=$true
-        TwoMods=$true; CombinedModInstaller=$true; SeparateUninstallButtons=$true; TwoModsIndependentRoots=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
-        AlternativeInstallerLabel='Install / update New Vegas mods'
-        GithubRepoModSlot='A'; GithubRepoPresenceFile='d3d9.dll'; GithubRepoVersionFile='.pcvrhub_version'
-        ModAName='FNVVR'; ModAButtonLabel='FNVVR'; ModASub='.'; ModALaunch='FalloutNV.exe'; ModARootLaunch=$true; ModAProbeFile='d3d9.dll'; ModAInstallerChoice='fnvvr'
-        ModAInstalledPathFile='.installed_path'
-        ModARequiredFileGroups=@('FalloutNV.exe','openvr_api.dll','dxvk.conf','fnvvr\actions.json','fnvvr\bindings_oculus_touch.json','.pcvrhub_fnvvr_ownership.csv','.pcvrhub_version')
-        ModBName='TTWVR'; ModBButtonLabel='TTWVR'; ModBSub='.'; ModBLaunch='Start-TTWVR.cmd'; ModBRootLaunch=$true; ModBProbeFile='ttwvr-install.json'; ModBInstallerChoice='ttwvr'
-        ModBRequiredFileGroups=@('Start-TTWVR.cmd','Start-TTWVR.ps1','.pcvrhub_version_b'); ModBInstalledPathFile='.installed_path_ttwvr'
-        ReviewedManualUpdates=@(@{ Source='Discord'; Version='v1.1.5'; Url='https://discord.com/channels/1570233209462194208/1570238629832564858/1571149761212321864'; ReviewedAt='2026-11-14'; Slot='B'; Mode='ModB' })
-        DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\TTWVR\NewVegas'))
-        UninstallExe=@('UNINSTALL.bat','UNINSTALL_TTWVR.ps1'); UninstallLabel=@('Remove FNVVR','Remove TTWVR'); UninstallTargetMod=@('ModA','ModB')
-        UninstallProbeFile=@('.pcvrhub_fnvvr_ownership.csv','ttwvr-install.json'); UninstallRequireProbe=$true; UninstallArguments=@('-HubConfirmed','-HubConfirmed')
-        UninstallSteps=@('Close Fallout: New Vegas, then choose Uninstall now to remove unchanged Hub-owned VR files and restore earlier same-name files.','The game, saves, changed dxvk.conf and fnvvr/vr_options.ini remain.')
-        Notice='Option 1 is FNVVR. Option 2 is TTWVR for New Vegas Ultimate, with downloads from the Tale of Two Realities Discord and Nexus. For both games use A Tale of Two Realities.'
-        NoticeGameTitle='A Tale of Two Realities'; NoticeUrlLabel='Open the combined Fallout 3 and New Vegas setup'
-        Tags=@('fallout new vegas','fnvvr','ttwvr','kuPokinz','df4l','rpg','open world','post apocalyptic','shooter','fps','action','motion controls','steamvr','vulkan')
-    },
-    @{
-        Id='a-tale-of-two-realities-vr'; Controls='MC'; Title='A Tale of Two Realities'; TileTitle='Tale of Two Realities'; HubAddedAt='2026-11-11'
-        SteamId='22380'; SteamFolder='Fallout New Vegas'; GameExe='FalloutNV.exe'; TtwvrRequiresFallout3=$true
-        FallbackPaths=@('STEAM:Fallout New Vegas','EPIC:FalloutNewVegas','C:\Program Files\Epic Games\FalloutNewVegas\Fallout New Vegas English','C:\Program Files (x86)\GOG Galaxy\Games\Fallout New Vegas','C:\GOG Games\Fallout New Vegas')
-        Mod='TTWVR'; Author='KUPOkinz'; Description='Fallout 3 + New Vegas · Discord'
-        Bat='TTWVR\START_INSTALLER.bat'; ReadmeDir='TTWVR'; Color='#171b13'; Accent='#92c46b'
-        InfoUrl='https://discord.com/channels/1570233209462194208/1570243276932653086'
-        ModPageUrl='https://discord.com/channels/1570233209462194208/1570243276932653086'
-        DiscordInviteUrl='https://discord.gg/TrJyyZEds'
-        DownloadUrl='https://discord.com/channels/1570233209462194208/1570238629832564858'
-        ReviewedManualUpdates=@(@{ Source='Discord'; Version='v1.1.5'; Url='https://discord.com/channels/1570233209462194208/1570238629832564858/1571149761212321864'; ReviewedAt='2026-11-14'; Slot='A'; Mode='Default' })
-        VideoUrl='https://youtu.be/iAHKrRGOXqg'; VideoLabel='Watch VR gameplay'
-        Quip='Two wastelands. One Pip-Boy. Try not to spend all your caps in one place.'; QuipLast=$true
-        BaseGameProofFiles=@('FalloutNV.exe','Data\FalloutNV.esm','Data\Fallout - Meshes.bsa')
-        VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\TTWVR\Wastelands')
-        DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\TTWVR\Wastelands'))
-        SeparateLauncherBaseGame=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
-        ModFile='ttwvr-install.json'; LaunchExe='Start-TTWVR.cmd'; PreferDedicatedLaunchExe=$true
-        VrInstallEvidence=@('ttwvr-install.json','Start-TTWVR.cmd','Start-TTWVR.ps1','.pcvrhub_version')
-        NoVersionSeed=$true; InstallerMustWriteVersion=$true
-        UninstallExe='UNINSTALL_TTWVR.ps1'; UninstallLabel='Remove TTWVR'; UninstallProbeFile='ttwvr-install.json'; UninstallRequireProbe=$true; UninstallArguments='-HubConfirmed'
-        UninstallSteps=@('Close Fallout and MO2. Uninstall now removes unchanged Hub-owned TTWVR files and deactivates its MO2 entry.','The prepared TTW profile, games, dependencies, saves and edited files remain.')
-        Notice='Requires Fallout 3 GOTY and New Vegas Ultimate in English. The Hub guides the conversion and opens required download pages after confirmation.'
-        Tags=@('fallout 3','fallout new vegas','tale of two wastelands','ttwvr','kuPokinz','motion controls','rpg','open world','post apocalyptic','shooter','fps','steamvr','vdxr','multiplayer')
+        GithubRepoPresenceFile='.pcvrhub_fnvvr_ownership.csv'; GithubRepoVersionFile='.pcvrhub_version'
+        UninstallExe=@('UNINSTALL.bat','START_INSTALLER.bat'); UninstallLabel=@('Remove FNVVR Reborn','Remove MCassador')
+        UninstallTargetMod=@('ModA','ModB'); UninstallProbeFile=@('.pcvrhub_fnvvr_ownership.csv','_vrmods\NewVegas\MCassador\fnvvr\instalado.txt'); UninstallRequireProbe=$true
+        UninstallArguments=@('-HubConfirmed','-Mod mcassador -Uninstall')
+        UninstallSteps=@('Close the game. Choose the mod you want to remove. The Hub will keep the other VR profile and your saves.')
+        Notice='MCassador requires the Steam edition. Use Alterar to select the setup folder shown by the Hub. Use the tile buttons to switch profiles and launch.'
+        Tags=@('fallout new vegas','fnvvr','df4l','mcassador','rpg','open world','post apocalyptic','shooter','fps','action','motion controls','steamvr','vulkan')
     },
     @{ TwoModsSeparateBaseGame=$true; 
         Controls    = "MC"; Gem=$true; GemModName="thefreemike"
@@ -2157,7 +3164,7 @@ $ownGames = @(
     },
     @{
         Id="gothic-ii-vr"; Controls="MC"; Title="Gothic II VR"; Roomscale=$true; Wip=$false; SteamId="39510"; HubAddedAt="2026-09-24"
-        VideoUrl="https://youtu.be/ROqIqK28Nrk?si=mygr6NINC_eo2P45&t=636"; VideoLabel="Watch flat gameplay (not VR footage)"
+        VideoUrl="https://youtu.be/ROqIqK28Nrk?si=mygr6NINC_eo2P45&t=636"; VideoLabel="Gameplay"
         Quip="The Valley of Mines is closer than ever."
         QuipLast=$true
         Mod="Gothic II VR (auto-update)"; GithubRepo="dubrovskiy-yevhen-stakelogic/gothic2-vr"; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^Gothic-II-VR-[0-9].*-PCVR\.zip$','(?i)^Gothic-II-VR-[0-9].*-(?:PCVR-and-Quest|Player)\.zip$','(?i)^Gothic-II-VR-\d+(?:\.\d+)+\.zip$')
@@ -2166,7 +3173,7 @@ $ownGames = @(
         InfoUrl="https://discord.com/channels/747967102895390741/1549536264657576046"; ModPageUrl="https://github.com/dubrovskiy-yevhen-stakelogic/gothic2-vr"; DownloadUrl="https://github.com/dubrovskiy-yevhen-stakelogic/gothic2-vr/releases"
         SteamFolder="Gothic II"; GameExe="system\Gothic2.exe"; 
         FallbackPaths=@("STEAM:Gothic II","C:\Program Files (x86)\Steam\steamapps\common\Gothic II","GOG:Gothic 2 Gold","C:\Program Files (x86)\GOG Galaxy\Games\Gothic 2 Gold","C:\GOG Games\Gothic 2 Gold","C:\Program Files (x86)\JoWooD\Gothic II","C:\Program Files (x86)\JoWooD Productions Software AG\Gothic II Gold")
-        VrInstallRoot="C:\Games\Gothic II VR"; DurableInstallRoots=@("C:\Games\Gothic II VR","D:\Games\Gothic II VR","E:\Games\Gothic II VR")
+        VrInstallRoot="C:\Games\Gothic II VR"; DurableInstallRoots=@("C:\Games\Gothic II VR","D:\Games\Gothic II VR","E:\Games\Gothic II VR"); SeparateLauncherBaseGame=$true
         ModFile="Gothic2Notr.exe"; VrInstallEvidence=@("openxr_loader.dll","Tempest.dll","dxcompiler.dll","Start-PCVR.ps1","START-PCVR.cmd","START-STEAMVR.cmd","START-OCULUS.cmd","START-VIRTUAL-DESKTOP.cmd","vrhands\BigHandLeft.uxrh","vrhands\BigHandRight.uxrh",".pcvrhub_gothicii_ownership.csv",".pcvrhub_version")
         LaunchExe="START-PCVR.cmd"; NeverSteamLaunch=$true
         UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove Gothic II VR"; UninstallProbeFile=".pcvrhub_gothicii_ownership.csv"; UninstallArguments="-HubConfirmed"; UninstallRequireProbe=$true
@@ -2231,32 +3238,32 @@ $ownGames = @(
         Tags=@("goldeneye", "goldeneye 007", "gevr", "n64", "rom", "james bond", "007", "openxr", "fps", "shooter", "stealth", "motion controls", "roomscale", "beta", "wip")
     },
     @{
-        Controls    = "BOTH"
+        Controls    = "MC"
         Title       = "Grand Theft Auto V VR"
-        VideoUrl    = "https://youtu.be/T2LoOFt9hiY?t=202"
+        VideoUrl    = "https://www.youtube.com/watch?v=FPZG6-CBKSE"
         Quip        = "Pull off the heist, outrun the stars, and own the streets of Los Santos."
         SteamId     = "271590"
-        Mod         = "GTAVR + R.E.A.L."
-        GithubRepo  = "SanguShellz/GTA-VRV-Patcher"
-        GithubRepoAlt = "FranciscoManzanilla/GTA-VRV-Patcher"
-        GithubRepoModSlot = "B"
-        GithubRepoPresenceFile = "RealVR.asi|RealVR.asi.off"
+        Mod         = "GTAVXR + DeployAbi GTAVR"
+        GithubRepo  = "LVL-VR/GTAVXR"
+        GithubRepoModSlot = "A"
+        GithubRepoPresenceFile = "GTAVXR_SourceBaseline.exe"
+        GithubRepoVersionFile = ".pcvrhub_gtavxr_version"
+        GithubRepoReleaseAssetPatterns = @('(?i)^GTAVXR(?:[-_.]?v?\d+(?:\.\d+)+)?\.exe$')
         GithubRepoB = "DeployAbi/GTAVR"
         GithubRepoBPrerelease = $true
-        GithubRepoBModSlot = "A"
+        GithubRepoBModSlot = "B"
         GithubRepoBPresenceFile = "gtavr_install_manifest.txt"
         GithubRepoBVersionFile = ".pcvrhub_deployabi_version"
         GithubRepoBReleaseAssetPatterns = @('(?i)^GTAVR-Setup-and-Play\.exe$')
         NoVersionSeed = $true
-        Description = "GTA5 Legacy, not Enhanced"
-        Author      = "DeployAbi / Luke Ross"
+        Description = "GTA V Legacy required"
+        Author      = "LVL / DeployAbi"
         Bat         = "GTAVR\START_INSTALLER.bat"
         Color       = "#0c140a"
         Accent      = "#7cb342"
-        InfoUrl     = "https://discord.com/channels/747967102895390741/1545350924237668453"
-        ModPageUrl  = "https://github.com/DeployAbi/GTAVR"
-        DownloadUrl = "https://github.com/DeployAbi/GTAVR/releases"
-        LaunchExe   = "VRLaunch\GTA5 VR (DeployAbi).bat"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1569893524252659722"
+        ModPageUrl  = "https://github.com/LVL-VR/GTAVXR"
+        DownloadUrl = "https://github.com/LVL-VR/GTAVXR/releases/latest"
         GameExe     = "GTA5.exe"
         SteamFolder = "Grand Theft Auto V"
         FallbackPaths = @("STEAM:Grand Theft Auto V", "EPIC:GTAV", "XBOX:Grand Theft Auto V", "C:\Program Files\Rockstar Games\Grand Theft Auto V")
@@ -2267,43 +3274,33 @@ $ownGames = @(
         
         BaseGameProofMinBytes = 104857600
         TwoMods     = $true
+        TwoModsIndependentRoots = $true
+        DisableSharedTwoModsFallback = $true
         CombinedModInstaller = $true
         AlternativeInstallerLabel = "Install / update VR setups"
-        ModAName    = "GTAVR Motion"
-        ModAButtonLabel = "GTAVR Motion"
-        ModASub     = "VRLaunch"
-        ModALaunch  = "GTA5 VR (DeployAbi).bat"
-        ModAProbeFile = "gtavr_install_manifest.txt"
-        ModARequiredFile = "OVRInject.dll"
-        ModAInstalledPathFile = ".deployabi_path"
-        ModAInstallerChoice = "current"
-        ModAUpdateRequiredFile = ".pcvrhub_deployabi_version"
-        ModBName    = "R.E.A.L. Gamepad"
-        ModBButtonLabel = "R.E.A.L."
+        ModAName    = "GTAVXR"
+        ModAButtonLabel = "GTAVXR"
+        ModASub     = "VRLaunch\GTAVXR"
+        ModALaunch  = "GTAVXR.exe"
+        ModAProbeFile = "GTAVXR_SourceBaseline.exe"
+        ModARequiredFileGroups = @('VRLaunch\GTAVXR\GTAVXR.exe', '.pcvrhub_gtavxr_version')
+        ModAInstalledPathFile = ".gtavxr_path"
+        ModAInstallerChoice = "gtavxr"
+        ModBName    = "GTAVR by DeployAbi"
+        ModBButtonLabel = "DeployAbi"
         ModBSub     = "VRLaunch"
-        ModBLaunch  = "GTA5 VR (Gamepad).bat"
-        ModBProbeFile = "RealVR.asi|RealVR.asi.off"
-        ModBRequiredFile = "RealVR.ini"
-        ModBInstallerChoice = "legacy"
-        ModCName    = "R.E.A.L. Motion"
-        ModCButtonLabel = "Old Motion"
-        ModCSub     = "VRLaunch"
-        ModCLaunch  = "GTA5 VR Motion (WIP).bat"
-        ModCProbeFile = "GTAVR.asi|GTAVR.asi.off"
-        ModCRequiredFile = "RealVR.asi|RealVR.asi.off"
-        ModCInstallerChoice = "legacy"
+        ModBLaunch  = "GTA5 VR (DeployAbi).bat"
+        ModBProbeFile = "gtavr_install_manifest.txt"
+        ModBRequiredFile = "OVRInject.dll"
+        ModBInstalledPathFile = ".deployabi_path"
+        ModBInstallerChoice = "current"
+        ModBUpdateRequiredFile = ".pcvrhub_deployabi_version"
         UninstallSteps = @(
-            "For DeployAbi GTAVR, open VRLaunch\DeployAbi\GTAVR-Setup-and-Play.exe and click its own Uninstall action. It uses gtavr_install_manifest.txt to remove only its recorded payload.",
-            "The Hub's three launch buttons switch safely without uninstalling: DeployAbi parks RealVR.asi and GTAVR.asi; either R.E.A.L. button creates gtavr.disabled so DeployAbi stays inert.",
-            "To remove the older R.E.A.L. setup completely, compare against its installed package and remove only its files: RealVR.ini, RealVR.asi or RealVR.asi.off, the asi folder, RealRepo, RealConfig.bat and its launch files. Restore a package-created settings_ori.xml if present.",
-            "ScriptHookV.dll, dinput8.dll and openvr_api.dll are shared loader names and may belong to the other setup or another mod. Do not delete them without verifying ownership.",
-            "Never uninstall GTA V or delete the whole game folder just to remove either VR mod. Saves and Rockstar profile data are not part of the Hub removal steps."
+            "GTAVXR: In the Suite, choose Settings > GTAVXR in the game > Uninstall. This keeps the Suite library and VR saves.",
+            "DeployAbi: Open VRLaunch\DeployAbi\GTAVR-Setup-and-Play.exe and use its Uninstall action.",
+            "Refresh the Hub after uninstalling. Keep the GTA V Legacy base game and Rockstar saves."
         )
-        # Option 1 uses DeployAbi's current-build launcher from GitHub, with
-        # the author-posted Discord EXE as fallback. Option 2 retains R.E.A.L. + VRV for existing
-        # users; both generations may coexist and the launch switcher parks
-        # the inactive hook rather than deleting either installation.
-        Tags        = @("grand theft auto", "gta", "gta v", "gta 5", "deployabi", "motion controls", "luke ross", "real", "open world", "action", "crime", "driving", "shooter", "sandbox")
+        Tags        = @("grand theft auto", "gta", "gta v", "gta 5", "gtavxr", "deployabi", "motion controls", "openxr", "steamvr", "open world", "action", "crime", "driving", "shooter", "sandbox")
     },
     @{ 
         Controls    = "MC"
@@ -2458,14 +3455,14 @@ $ownGames = @(
         VideoUrl    = "https://www.youtube.com/watch?v=JpX6CRyRG1I"
         ImprovementTag = "+ 3D weapons mod"
         SteamId     = "2390"
-        Mod         = "GZDoomVR (auto-update)"
+        Mod         = "Game Or Die Doom VR + GZDoomVR"
         GithubRepo  = "hh79/gzdoomvr"
         Description = "Full VR with motion controls."
-        Author      = "hh79"
+        Author      = "Game Or Die / hh79"
         Bat         = "HereticVR\START_INSTALLER.bat"
         Color       = "#15001a"
         Accent      = "#aa3399"
-        InfoUrl     = "https://github.com/hh79/gzdoomvr"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1566243846340476959"
         ModFile     = "gzdoomvr.exe"
         VrInstallRoot   = "LOCALAPPDATA:GZDoomVR"
         VrInstallEvidence = @("wads\HERETIC.WAD")
@@ -2474,6 +3471,23 @@ $ownGames = @(
         SteamFolder = "Heretic Shadow of the Serpent Riders"
         FallbackPaths = @("STEAM:Heretic + Hexen", "STEAM:Heretic Shadow of the Serpent Riders", "STEAM:Heretic", "GOG:Heretic + Hexen", "GOG:Heretic Shadow of the Serpent Riders", "GOG:Heretic", "XBOX:Heretic + Hexen")
         Tags=@("heretic", "questzdoom", "fantasy", "fps", "raven", "boomer shooter", "retro", "classic")
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
+        AlternativeTileOrder=@('ModB','ModA'); AlternativeInstallerLabel='Install / update Doom VR'
+        ModAName='GZDoomVR'; ModAInstallerChoice='gzdoomvr'; ModASub='.'; ModALaunch='gzdoomvr.exe'; ModAProbeFile='gzdoomvr.exe'
+        ModALaunchArgs='-iwad "wads/HERETIC.WAD" +vr_mode 10'; ModARequiredFileGroups=@('openvr_api.dll','wads/HERETIC.WAD')
+        ModBName='Game Or Die Doom VR'; ModBButtonLabel='Game Or Die'; ModBInstallerChoice='gameordie'
+        ModBSub='game/launchers'; ModBLaunch='Heretic (2025 enhanced).bat'; ModBProbeFile='game/uzdoom.exe'; ModBInstalledPathFile='.installed_path_gameordie'
+        GithubRepoModSlot='A'; GithubRepoPresenceFile='gzdoomvr.exe'
+        GithubRepoB='GameOrDie007/Doom-VR'; GithubRepoBModSlot='B'; GithubRepoBPresenceFile='game/uzdoom.exe'; GithubRepoBVersionFile='version.txt'; GithubRepoBVersionRegex='(?m)^Doom VR\s+v?(\d+(?:\.\d+)+)'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^Doom-VR-.+-PCVR\.zip$'); NeverSteamLaunch=$true
+        DoomVrLaunchers=@(
+            @{Name='Heretic (2025 enhanced).bat'; Wad='kex/heretic.wad'; Files=@('kex/heretic_ex.wad','mods/hh_patch_common.pk3','mods/hh_patch_heretic.pk3')},
+            @{Name='Heretic.bat'; Wad='wads/HERETIC.WAD'; Files=@()}
+        )
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/GameOrDie007/Doom-VR'; DownloadUrl='https://github.com/GameOrDie007/Doom-VR/releases'
+        VideoUrl2='https://youtu.be/VgXECAWzyDc?t=104'; VideoLabel2='VR Gameplay - Game Or Die'
+        UninstallSteps=@('Game Or Die: run Uninstall.bat in its shared VR folder. This removes Game Or Die support for every title using that copy.','GZDoomVR: remove the relevant WAD from its wads folder to remove this title, or remove the shared GZDoomVR installation to remove all its titles. Keep your original game files and saves.')
     },
     @{ 
         Controls    = "MC"
@@ -2481,14 +3495,14 @@ $ownGames = @(
         VideoUrl    = "https://youtu.be/jvjSAUrV1YQ?t=127"
         ImprovementTag = "+ 3D weapons mod"
         SteamId     = "2360"
-        Mod         = "GZDoomVR (auto-update)"
+        Mod         = "Game Or Die Doom VR + GZDoomVR"
         GithubRepo  = "hh79/gzdoomvr"
         Description = "Full VR with motion controls."
-        Author      = "hh79"
+        Author      = "Game Or Die / hh79"
         Bat         = "HexenVR\START_INSTALLER.bat"
         Color       = "#15001a"
         Accent      = "#9933cc"
-        InfoUrl     = "https://github.com/hh79/gzdoomvr"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1566243846340476959"
         ModFile     = "gzdoomvr.exe"
         VrInstallRoot   = "LOCALAPPDATA:GZDoomVR"
         VrInstallEvidence = @("wads\HEXEN.WAD")
@@ -2497,6 +3511,23 @@ $ownGames = @(
         SteamFolder = "Hexen Beyond Heretic"
         FallbackPaths = @("STEAM:Heretic + Hexen", "STEAM:Hexen Beyond Heretic", "STEAM:Hexen", "GOG:Heretic + Hexen", "GOG:Hexen Beyond Heretic", "GOG:HeXen", "XBOX:Heretic + Hexen")
         Tags=@("hexen", "questzdoom", "fantasy", "fps", "raven", "boomer shooter", "retro", "classic")
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
+        AlternativeTileOrder=@('ModB','ModA'); AlternativeInstallerLabel='Install / update Doom VR'
+        ModAName='GZDoomVR'; ModAInstallerChoice='gzdoomvr'; ModASub='.'; ModALaunch='gzdoomvr.exe'; ModAProbeFile='gzdoomvr.exe'
+        ModALaunchArgs='-iwad "wads/HEXEN.WAD" +vr_mode 10'; ModARequiredFileGroups=@('openvr_api.dll','wads/HEXEN.WAD')
+        ModBName='Game Or Die Doom VR'; ModBButtonLabel='Game Or Die'; ModBInstallerChoice='gameordie'
+        ModBSub='game/launchers'; ModBLaunch='Hexen (2025 enhanced).bat'; ModBProbeFile='game/uzdoom.exe'; ModBInstalledPathFile='.installed_path_gameordie'
+        GithubRepoModSlot='A'; GithubRepoPresenceFile='gzdoomvr.exe'
+        GithubRepoB='GameOrDie007/Doom-VR'; GithubRepoBModSlot='B'; GithubRepoBPresenceFile='game/uzdoom.exe'; GithubRepoBVersionFile='version.txt'; GithubRepoBVersionRegex='(?m)^Doom VR\s+v?(\d+(?:\.\d+)+)'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^Doom-VR-.+-PCVR\.zip$'); NeverSteamLaunch=$true
+        DoomVrLaunchers=@(
+            @{Name='Hexen (2025 enhanced).bat'; Wad='kex/hexen.wad'; Files=@('kex/hexen_ex.wad','mods/hh_patch_common.pk3','mods/hh_patch_hexen.pk3')},
+            @{Name='Hexen.bat'; Wad='wads/HEXEN.WAD'; Files=@()}
+        )
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/GameOrDie007/Doom-VR'; DownloadUrl='https://github.com/GameOrDie007/Doom-VR/releases'
+        VideoUrl2='https://youtu.be/VgXECAWzyDc?t=104'; VideoLabel2='VR Gameplay - Game Or Die'
+        UninstallSteps=@('Game Or Die: run Uninstall.bat in its shared VR folder. This removes Game Or Die support for every title using that copy.','GZDoomVR: remove the relevant WAD from its wads folder to remove this title, or remove the shared GZDoomVR installation to remove all its titles. Keep your original game files and saves.')
     },
     @{ 
         Controls    = "MC"
@@ -2543,7 +3574,8 @@ $ownGames = @(
         ThunderstorePackage = "HowToFishXR"
         ModFile     = "BepInEx\plugins\HowToFishXR\HowToFishVR.dll"
         SteamFolder = "How to Fish"
-        GameExe     = "How to Fish\How to Fish.exe"
+        OriginalGameSteamSubdir = "How to Fish"
+        GameExe     = "How to Fish.exe"
         LaunchExe   = "How to Fish.exe"
         FallbackPaths = @("STEAM:How to Fish\How to Fish")
         FlatVRIniFile      = "BepInEx\config\com.jaxon.howtofishvr.cfg"
@@ -2765,6 +3797,7 @@ $ownGames = @(
         InfoUrl="https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc"; ModPageUrl="https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc"; DownloadUrl="https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc/releases/tag/v0.9.1"
         GithubRepo="dubrovskiy-yevhen-stakelogic/gt-2-pc"; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^GT2-0\.9\.1\.zip$'); NoVersionSeed=$true
         SteamFolder="GT2-VR\runtime"; VrInstallRoot=(Join-Path $env:LOCALAPPDATA 'GT2-VR\runtime'); DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'GT2-VR\runtime'))
+        FallbackPaths=@('LOCALAPPDATA:GT2-VR\runtime')
         ModFile="gt2game.exe"; LaunchExe="PLAY-PCVR.bat"; NeverSteamLaunch=$true; StandaloneVR=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true
         VrInstallEvidence=@("gt2game.exe","openxr_loader.dll","PLAY-PCVR.bat","PLAY-PCVR-META.bat","PLAY-PCVR-STEAMVR.bat","PLAY-PCVR-VD.bat",".pcvrhub_version")
         VrInstallEvidenceRoutes=@(@{Files=@("arcade\disc.raw2352")},@{Files=@("simulation\disc.raw2352")})
@@ -2811,6 +3844,7 @@ $ownGames = @(
         InfoUrl="https://github.com/iChris4/Wiicompiled_VR"; ModPageUrl="https://github.com/iChris4/Wiicompiled_VR"; DownloadUrl="https://github.com/iChris4/WheelWizard_VR/releases"
         GithubRepo="iChris4/Wiicompiled_VR"; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^WiiCompiled-Setup\.exe$'); NoVersionSeed=$true
         SteamFolder="RecompVR\Install"; VrInstallRoot=(Join-Path $env:APPDATA 'CT-MKWII\RecompVR\Install'); DurableInstallRoots=@((Join-Path $env:APPDATA 'CT-MKWII\RecompVR\Install'))
+        FallbackPaths=@('APPDATA:CT-MKWII\RecompVR\Install')
         GameExe="Base\WiiCompiled.exe"; ModFile="Base\WiiCompiled.exe"; LaunchExe="WiiCompiled-Setup.exe"; LaunchArgs="--launch-base"; NeverSteamLaunch=$true; StandaloneVR=$true
         VrInstallEvidence=@("install-state.json","WiiCompiled-Setup.exe","Base\WiiCompiled.exe",".pcvrhub_version")
         UninstallSteps=@("In WheelWizard VR, choose Settings > Other > WiiCompiled OpenXR VR, then Home > Uninstall. This removes the VR backend while keeping the normal Recomp installation.","WheelWizard preserves configuration, shared NAND, saves, Miis and Retro Rewind progress. Keep your own disc image separately.")
@@ -2824,13 +3858,13 @@ $ownGames = @(
         Bat="Diablo2ResurrectedVR\START_INSTALLER.bat"; ReadmeDir="Diablo2ResurrectedVR"; Color="#24170f"; Accent="#d66527"
         PortraitUrl="Assets/Diablo2ResurrectedVR_portrait.jpg"; HeaderUrl="Assets/Diablo2ResurrectedVR_header.jpg"
         InfoUrl="https://github.com/natpoh/diablo2-vr-port"; ModPageUrl="https://github.com/natpoh/diablo2-vr-port"; DownloadUrl="https://bodywalkvr.com/api/download/latest?product=d2r_vr"
-        WebVersionUrl="https://raw.githubusercontent.com/natpoh/diablo2-vr-port/main/README.md"; WebVersionPattern='(?i)What.s new in\s+(?<version>\d+\.\d+(?:\.\d+)?)\s*:'; NoVersionSeed=$true
+        WebVersionUrl="https://raw.githubusercontent.com/natpoh/diablo2-vr-port/main/CHANGELOG.md"; WebVersionPattern='(?m)^##\s+(?<version>\d+(?:\.\d+){1,3})\b'; NoVersionSeed=$true
         SteamFolder="Diablo II Resurrected"; GameExe="D2R.exe"; 
         FallbackPaths=@("STEAM:Diablo II Resurrected","C:\Program Files (x86)\Steam\steamapps\common\Diablo II Resurrected","C:\Program Files (x86)\Diablo II Resurrected","C:\XboxGames\Diablo II Resurrected - PC\Content")
-        ModFile="d2rloader\plugins\d2rl-vrcam.dll"; LaunchExe="D2R_VR_Settings.exe"; NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true
-        VrInstallEvidence=@("D2R.exe","D2RLoader.exe","D2R_VR_Settings.exe","d2rloader\plugins\d2rl-vrcam.dll","FlatVR_DepthProvider.addon64","ReShade64.dll",".pcvrhub_version")
-        VrInstallLocalAppDataEvidence=@("BodyWalkVR\plugins\d2r_bridge\d2r_bridge.dll")
-        UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove D2R VR"; UninstallProbeFile="d2rloader\plugins\d2rl-vrcam.dll"; UninstallArguments="-HubConfirmed"; UninstallRequireProbe=$true
+        ModFile="mods\D2R-VR\d2rloader\plugins\d2rl-vrcam.dll"; ModFileAlt="d2rloader\plugins\d2rl-vrcam.dll"; LaunchExe="D2R_VR_Settings.exe"; NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true
+        VrInstallEvidence=@("D2RLoader.exe","mods\D2R-VR\d2rloader\plugins\d2rl-vrcam.dll|d2rloader\plugins\d2rl-vrcam.dll")
+        InstalledVersionProofFile='mods\D2R-VR\vrmod-manifest.json'; InstalledVersionProofRegex='"version"\s*:\s*"([0-9]+(?:\.[0-9]+){1,3})"'
+        UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove D2R VR"; UninstallArguments="-HubConfirmed"
         UninstallSteps=@("Use Uninstall now to run the registered D2R VR publisher uninstaller.","Keep Diablo II game files, saves and shared BodyWalk settings. The publisher removes its own plugin and add-ons.")
         Notice="OFFLINE SINGLE-PLAYER ONLY: using injected code online risks a Blizzard account ban. Install D2RLoader 1.3.1 before the publisher Setup. Setup may require UAC and can install BodyWalk Lite."
         Tags=@("action","rpg","fantasy","diablo ii","diablo 2","resurrected","d2r","bodywalk","flatvr","d2rloader","motion controls","offline","prerelease")
@@ -2885,6 +3919,7 @@ $ownGames = @(
         Accent      = "#cc2222"
         InfoUrl     = "https://github.com/keyou91/l4d2vr"
         ModFile     = "openvr_api.dll"
+        VrInstallEvidence = @('openvr_api.dll','d3d9.dll|d3d9.dll.off')
         # FLAT/VR SWITCH by parking the mod's d3d9.dll (2026-08-20). The
         # author names exactly this as one of his two ways back to the
         # flat game.
@@ -3019,11 +4054,11 @@ $ownGames = @(
         
         VrInstallEvidence = @("Mods\DawnVRMod.dll", "Plugins\DawnVREnabler.dll", "version.dll", "MelonLoader\MelonLoader.dll", "MelonLoader\0Harmony.dll")
         SteamFolder = "Life is Strange - Before the Storm"
-        FallbackPaths=@("GOG:Life is Strange Before the Storm", "EPIC:Life is Strange Before the Storm")
+        FallbackPaths=@("STEAM:LIS - Before the Storm Remastered", "GOG:Life is Strange Before the Storm", "EPIC:Life is Strange Before the Storm")
         Tags=@("life is strange", "before the storm", "lis", "dawn", "narrative", "story", "walking sim")
     },
     @{
-        Id="high-entropy-challenges-vr"; Controls="MC"; Title="High Entropy: Challenges VR"; Wip=$false; VideoUrl="https://www.youtube.com/watch?v=wy4LTR_TqYY"; VideoLabel="Watch gameplay (not VR)"
+        Id="high-entropy-challenges-vr"; Controls="MC"; Title="High Entropy: Challenges VR"; Wip=$false; VideoUrl="https://www.youtube.com/watch?v=wy4LTR_TqYY"; VideoLabel="Gameplay"
         SteamId="1389630"; SteamFolder="High Entropy Challenges"; FreeBaseGame=$true; HubAddedAt="2026-10-03"
         Quip="When the doors will not open, the right answer is often a terminal."; QuipLast=$true
         Mod="HECVR 0.1.5"; Author="King-EJ"; Description="Free game; test build"
@@ -3166,7 +4201,52 @@ $ownGames = @(
         )
         Tags        = @("mage arena", "mavr", "j_axon", "magic", "spells", "wizard", "pvp", "multiplayer", "coop", "arena", "fantasy", "comedy")
     },
-    @{ Wip=$true;  
+    @{
+        Controls    = "MC"
+        Title       = "Max Payne 1 VR"
+        SteamId     = '12140'
+        Mod         = 'Max Payne VR (auto-update)'
+        Author      = 'evilSheep'
+        Description = 'Steam 1.05 · SteamVR'
+        Quip        = 'The snow falls slower in bullet time.'
+        Color       = '#241719'
+        Accent      = '#e45b62'
+        Bat         = 'MaxPayne1VR\START_INSTALLER.bat'
+        ReadmeDir   = 'MaxPayne1VR'
+        GameExe     = 'maxpayne.exe'
+        SteamFolder = 'Max Payne'
+        FallbackPaths = @('STEAM:Max Payne')
+        GithubRepo  = 'evilSheep/max-payne-1-vr'
+        GithubPrerelease = $true
+        GithubAutoUpdatePrereleases = $true
+        GithubReleaseAssetPatterns = @('(?i)^MaxPayneVR-v\d+(?:\.\d+)+\.zip$')
+        GithubAssetVersionPattern = '(?i)MaxPayneVR-(?<version>v\d+(?:\.\d+)+)\.zip$'
+        GithubRepoPresenceFile = 'maxpaynevr.asi'
+        GithubRepoVersionFile = 'mp1vr_install.txt'
+        GithubRepoVersionRegex = '(?i)^Max Payne VR (?<version>v?\d+(?:\.\d+)+) installed\b'
+        NoVersionSeed = $true
+        InstallerMustWriteVersion = $true
+        ModFile     = 'maxpaynevr.asi'
+        VrInstallEvidence = @('maxpaynevr.asi','d3d8.dll','maxpaynevr_triggers.exe','maxpaynevr.ini','data\menu\menu.txt','data\menu\menuid.h','mp1vr_install.txt')
+        LaunchExe   = 'maxpayne.exe'
+        SteamLaunchOnly = $true
+        LaunchRequiresVrEvidence = $true
+        NoSteamAppIdSidecar = $true
+        ModPageUrl  = 'https://github.com/evilSheep/max-payne-1-vr'
+        PortraitUrl = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/12140/library_600x900.jpg'
+        HeaderUrl   = 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/12140/header.jpg'
+        ScreenshotUrl = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/12140/0000003256.1920x1080.jpg?t=1737136163'
+        DownloadUrl = 'https://github.com/evilSheep/max-payne-1-vr/releases'
+        VideoUrl    = 'https://youtu.be/gm8W6ASV22Q?t=11'
+        ModLog      = 'maxpaynevr.log'
+        UninstallSteps = @(
+            'Close Max Payne. Extract the publisher mod ZIP, open Install Max Payne VR.cmd and click Uninstall.',
+            'Choose No at the prompt to keep your settings and weapon calibrations. The publisher restores the original Steam executable and removes the optional texture pack.',
+            'Refresh the Hub when the publisher finishes.'
+        )
+        Tags = @('action','shooter','narrative','max payne','max payne 1','noir','bullet time','steamvr')
+    },
+    @{ Wip=$false;
         Controls    = "MC"
         Title       = "Max Payne 2 VR"; Roomscale=$true
         VideoUrl    = "https://youtu.be/eWRuLyLwpNQ"
@@ -3189,7 +4269,8 @@ $ownGames = @(
         GithubRepoModSlot = "B"
         GithubRepoB = "evilSheep/max-payne-2-vr"
         GithubRepoBPrerelease = $true
-        GithubRepoBReleaseAssetPatterns = @('(?i)^max-payne-2-vr-v.+\.zip$')
+        GithubRepoBRollingUpdate = $true
+        GithubRepoBReleaseAssetPatterns = @('(?i)^max-payne-2-vr-v[0-9]+(?:[.][0-9]+)+-menu-hotfix[.]zip$','(?i)^max-payne-2-vr-v[0-9]+(?:[.][0-9]+)+(?:-(?:alpha|beta|rc)[-.]?[0-9]+)?[.]zip$')
         GithubRepoBVersionFile = ".pcvrhub_maxpayne2_evil_version"
         GithubRepoBModSlot = "A"
         NoVersionSeed = $true
@@ -3239,7 +4320,7 @@ $ownGames = @(
             "Saves, game archives and personal VR settings are preserved."
         )
         Quip        = "Nothing was bulletproof. Not even the weather."
-        Tags=@("max payne 2", "max payne", "action", "shooter", "story", "narrative", "atmospheric", "noir", "bullet time", "motion controls", "wip")
+        Tags=@("max payne 2", "max payne", "action", "shooter", "story", "narrative", "atmospheric", "noir", "bullet time", "motion controls")
     },
     @{ 
         Controls    = "MC"
@@ -3389,10 +4470,10 @@ $ownGames = @(
         Tags=@("stealth","fps","action","no one lives forever","nolf","cate archer","relith","gameordie007","lithtech","openxr","motion controls","roomscale","spy")
     },
     @{
-        Id="bannerlord-vr"; Controls="MC"; Title="Mount & Blade II: Bannerlord VR"; Wip=$true; SteamId="261550"; HubAddedAt="2026-09-24"
+        Id="bannerlord-vr"; Controls="MC"; Title="Mount & Blade II: Bannerlord VR"; Wip=$false; SteamId="261550"; HubAddedAt="2026-09-24"
         QuipLast=$true
         VideoUrl="https://youtu.be/6YZVZ1uzF3o?t=22"; VideoLabel="Watch gameplay"; Quip="Raise your banner, then hold the line in VR."
-        Mod="BannerlordVR (auto-update)"; GithubRepo="NotLooky/BannerlordVR"; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^BannerlordVR-?v?\d[^/]*\.zip$'); GithubAssetVersionPattern='(?i)^BannerlordVR-?v?(\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.]+)?)\.zip$'; Description="WIP: physical combat alpha"; Author="NotLooky"
+        Mod="BannerlordVR (auto-update)"; GithubRepo="NotLooky/BannerlordVR"; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^BannerlordVR-?v?\d[^/]*\.zip$'); GithubAssetVersionPattern='(?i)^BannerlordVR-?v?(\d+(?:\.\d+){1,3}(?:[-+][A-Za-z0-9.]+)?)\.zip$'; Description="Physical combat alpha"; Author="NotLooky"
         Bat="BannerlordVR\START_INSTALLER.bat"; Color="#151514"; Accent="#b19762"
         ScreenshotUrl="Assets/BannerlordVR_screenshot.jpg"
         InfoUrl="https://github.com/NotLooky/BannerlordVR"; ModPageUrl="https://github.com/NotLooky/BannerlordVR"; DownloadUrl="https://github.com/NotLooky/BannerlordVR/releases"
@@ -3403,7 +4484,7 @@ $ownGames = @(
         SteamLaunchOnly=$true; UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove BannerlordVR"; UninstallProbeFile=".pcvrhub_bannerlordvr_ownership.csv"; UninstallArguments="-HubConfirmed"; UninstallRequireProbe=$true
         UninstallSteps=@("Use Uninstall now to remove only unchanged Hub-owned BannerlordVR module files and restore any pre-existing collisions.","Harmony, the game, saves and unrelated modules remain installed.")
         Notice="Physical-controls alpha. The current publisher ZIP was built for Bannerlord v1.4.8 stable; v1.5.6 beta is also listed, but exact-package headset testing is pending. Enable Harmony above Bannerlord VR. The publisher lists VDXR, SteamVR and Meta/Oculus OpenXR. Single-player only. Menus and interactions remain unfinished and crashes are possible."
-        Tags=@("bannerlord","mount and blade","mount & blade","notlooky","motion controls","physical combat","openxr","harmony","medieval","sandbox","rpg","strategy","wip")
+        Tags=@("bannerlord","mount and blade","mount & blade","notlooky","motion controls","physical combat","openxr","harmony","medieval","sandbox","rpg","strategy")
     },
     @{ 
         Controls    = "MC"
@@ -3565,7 +4646,7 @@ $ownGames = @(
         ModAProbeScope   = "Current"
         ModAInstalledPathFile = ".installed_path_current"
         ModBName         = "cybensis original"
-        ModBButtonLabel  = "Depot"
+        ModBButtonLabel  = "Depot (never update)"
         ModBSub          = "VRLaunch"
         ModBLaunch       = "Outward VR (cybensis).bat"
         ModBProbeFile    = @("Outward_Defed\BepInEx\plugins\OutwardVR.dll", "BepInEx\plugins\OutwardVR.dll")
@@ -3732,6 +4813,31 @@ $ownGames = @(
         # old AstienVR mod and belongs only to the legacy 1.44.a depot.
         ModFile     = "BepInEx\plugins\Andrey04o-PeakVR\com.andrey04o.PeakVR.dll"
         CurrentModFile = "BepInEx\plugins\Andrey04o-PeakVR\com.andrey04o.PeakVR.dll"
+        CurrentRequiredFile = @(
+            'winhttp.dll','doorstop_config.ini',
+            'BepInEx\core\0Harmony.dll','BepInEx\core\0Harmony20.dll',
+            'BepInEx\core\BepInEx.dll','BepInEx\core\BepInEx.Harmony.dll','BepInEx\core\BepInEx.Preloader.dll',
+            'BepInEx\core\HarmonyXInterop.dll','BepInEx\core\Mono.Cecil.dll','BepInEx\core\Mono.Cecil.Mdb.dll',
+            'BepInEx\core\Mono.Cecil.Pdb.dll','BepInEx\core\Mono.Cecil.Rocks.dll',
+            'BepInEx\core\MonoMod.RuntimeDetour.dll','BepInEx\core\MonoMod.Utils.dll',
+            'BepInEx\plugins\Andrey04o-PeakVR\peakvr',
+            'BepInEx\plugins\Andrey04o-PeakVR\RuntimeDeps\Unity.XR.CoreUtils.dll',
+            'BepInEx\plugins\Andrey04o-PeakVR\RuntimeDeps\Unity.XR.Interaction.Toolkit.dll',
+            'BepInEx\plugins\Andrey04o-PeakVR\RuntimeDeps\Unity.XR.Management.dll',
+            'BepInEx\plugins\Andrey04o-PeakVR\RuntimeDeps\Unity.XR.OpenXR.dll',
+            'BepInEx\plugins\Andrey04o-PeakVR\RuntimeDeps\UnityEngine.SpatialTracking.dll',
+            'BepInEx\patchers\Andrey04o-PeakVR\LCVR.Preload.dll',
+            'BepInEx\patchers\Andrey04o-PeakVR\RuntimeDeps\openvr_api.dll',
+            'BepInEx\patchers\Andrey04o-PeakVR\RuntimeDeps\openxr_loader.dll',
+            'BepInEx\patchers\Andrey04o-PeakVR\RuntimeDeps\UnityOpenXR.dll',
+            'BepInEx\patchers\Andrey04o-PeakVR\RuntimeDeps\XRSDKOpenVR.dll',
+            'BepInEx\plugins\PEAKModding-PEAKLib_Core\com.github.PEAKModding.PEAKLib.Core.dll',
+            'BepInEx\plugins\PEAKModding-PEAKLib_UI\com.github.PEAKModding.PEAKLib.UI.dll',
+            'BepInEx\plugins\PEAKModding-SoftDependencyFix\com.github.PEAKModding.SoftDependencyFix.dll',
+            'BepInEx\core\com.github.MonoDetour.dll','BepInEx\core\com.github.MonoDetour.Reflection.dll',
+            'BepInEx\core\com.github.MonoDetour.Bindings.Reorg.dll','BepInEx\core\com.github.MonoDetour.Interop.HarmonyX.dll',
+            'BepInEx\patchers\MonoDetour-MonoDetour_BepInEx_5\0.com.github.MonoDetour.BepInEx.5.dll'
+        )
         DepotModFile   = "BepInEx\plugins\Andrey04o-PeakVR\com.andrey04o.PeakVR.dll"
         # Anyone who installed PeakVR through the Hub BEFORE 2026-08-13 is
         # missing two required packages (MonoDetour_BepInEx_5,
@@ -3810,7 +4916,7 @@ $ownGames = @(
         Tags=@("penumbra", "black plague", "horror", "adventure", "puzzle", "atmospheric", "frictional games", "rubocopter", "steamvr")
     },
     @{
-        Id="penumbra-requiem-vr"; Controls="MC"; Title="Penumbra: Requiem VR"; SteamId="22140"; HubAddedAt="2026-10-13"; VideoUrl="https://www.youtube.com/watch?v=FB6xXrBn-8E"; VideoLabel="Watch VR gameplay"
+        Id="penumbra-requiem-vr"; Controls="MC"; Title="Penumbra: Requiem VR"; TileTitle="Penumbra: Requiem"; SteamId="22140"; HubAddedAt="2026-10-13"; VideoUrl="https://www.youtube.com/watch?v=FB6xXrBn-8E"; VideoLabel="Watch VR gameplay"
         Quip="The puzzles continue where Black Plague left you."
         Mod="VR Framework (auto-update)"; GithubRepo="rubocopter/penumbra_vr_framework"; GithubPrerelease=$true
         GithubReleaseAssetPatterns=@('(?i)^PenumbraVR-Setup-\d+(?:\.\d+){2}\.exe$')
@@ -3922,18 +5028,38 @@ $ownGames = @(
         Title       = "Portal 2 VR"; Roomscale=$true
         VideoUrl    = "https://youtu.be/OnFCTqKJP80?t=73"
         SteamId     = "620"
-        Mod         = "Portal2VR (auto-update)"
-        GithubRepo  = "Spencer0187/portal2vr-roomscale"
-        Description = "Motion controls, roomscale."
-        Author      = "Spencer0187"
+        Mod         = "Portal 2 VR Enriched"
+        Description = "Enriched + existing Roomscale"
+        Author      = "oxenar7 / Spencer0187"
         Bat         = "Portal2VR\START_INSTALLER.bat"
         Color       = "#0a1a2a"
         Accent      = "#ff6600"
-        InfoUrl     = "https://github.com/Spencer0187/portal2vr-roomscale"
-        ModFile     = "VR\manifest.vrmanifest"
+        ReadmeDir   = "Portal2VR"
+        InfoUrl     = "https://github.com/oxenar7/portal2-vr-enriched"
+        DownloadUrl = "https://github.com/oxenar7/portal2-vr-enriched/releases"
+        GithubRepo  = "oxenar7/portal2-vr-enriched"
+        GithubRepoModSlot='A'; GithubRepoVersionFile='.pcvrhub_version_b'
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        GithubReleaseAssetPatterns=@('(?i)^Portal2VR-Enriched-v[0-9].*-win32\.zip$')
         SteamFolder = "Portal 2"
-        FlatVREnabled  = "bin\openvr_api.dll"
-        FlatVRDisabled = "bin\openvr_api.dll-"
+        FallbackPaths=@("STEAM:Portal 2")
+        GameExe = "portal2.exe"
+        BaseGameProofFiles=@('portal2.exe','portal2\gameinfo.txt')
+        TwoMods=$true; CombinedModInstaller=$true; DisableSharedTwoModsFallback=$true
+        AlternativeInstallerLabel='Install / update Enriched'
+        HubLaunchScript='Portal2VR\Portal2VR-Launch.ps1'
+        ArchiveAnchor='Portal 2 VR Enriched Launcher.exe'
+        ModAName='Portal 2 VR Enriched'; ModAButtonLabel='Enriched'; ModAInstalledVersionSlot='B'
+        ModAInstalledPathFile='.installed_path_enriched'
+        ModAProbeFile='_vrmods\Portal2VR-Enriched\Portal 2 VR Enriched Launcher.exe'
+        ModARequiredFileGroups=@('_vrmods\Portal2VR-Enriched\manifest.json','_vrmods\Portal2VR-Enriched\Release\d3d9.dll','_vrmods\Portal2VR-Enriched\L4D2VR\manifest.vrmanifest','_vrmods\Portal2VR-Enriched\L4D2VR\SteamVRActionManifest\action_manifest.json','_vrmods\Portal2VR-Enriched\thirdparty\openvr\bin\win32\openvr_api.dll')
+        ModBName='Portal2VR Roomscale (legacy)'; ModBButtonLabel='Roomscale'; ModBInstalledVersionSlot='A'
+        ModBProbeFile='VR\manifest.vrmanifest'
+        ModBRequiredFileGroups=@('VR\config.txt','dsound.dll','bin\openvr_api.dll|bin\openvr_api.dll-')
+        ModFile='_vrmods\Portal2VR-Enriched\Portal 2 VR Enriched Launcher.exe'
+        LaunchRequiresVrEvidence=$true
+        Notice='Use SteamVR. In Enriched, choose Portal 2 and Play in VR. To return to legacy Roomscale on the same Steam copy, first select Restore original files in the Enriched launcher.'
+        UninstallSteps=@('Close Portal 2. Open Enriched, select Portal 2 and click Restore original files. Wait for the launcher to finish.','To remove the Enriched launcher afterward, delete _vrmods/Portal2VR-Enriched from the Portal 2 folder.')
         Tags=@("portal2", "portal 2", "comedy", "puzzle", "story")
     },
     @{
@@ -3941,7 +5067,7 @@ $ownGames = @(
         SteamFolder="ProjectZomboid"; HubAddedAt="2026-10-17"; Wip=$false
         VideoUrl="https://youtu.be/uW8gyMKnSIU?t=2459"; VideoLabel="Watch VR gameplay"
         Quip="Survive another day, this time from inside the world."; QuipLast=$true
-        Mod="PZVR (Steam Workshop)"; Author="axizt / GingasVR"; Description="Build 42.21; Workshop setup"
+        Mod="PZVR (Steam Workshop)"; Author="axizt / GingasVR"; Description="Build 42 | Workshop setup"
         Bat="ProjectZomboidVR\START_INSTALLER.bat"; ReadmeDir="ProjectZomboidVR"
         Color="#1b1112"; Accent="#b64b43"
         InfoUrl="https://steamcommunity.com/sharedfiles/filedetails/?id=3816830877"
@@ -4009,6 +5135,7 @@ $ownGames = @(
         ModCInstallerChoice = "unleashed"
         ModCSub = "."
         ModCLaunch = "ironwail.exe"
+        TwoModsSeparateBaseGame = $true
         ModCProbeFile = "ironwail.exe"
         ModCRequiredFileGroups = @("ironwail.pak", "openxr_loader.dll", "quakevr\progs.dat", "install.json", "setup\QuakeVR-Setup.exe")
         ModCInstalledPathFile = ".installed_path_unleashed"
@@ -4137,6 +5264,7 @@ $ownGames = @(
         # 3-way split button (Start Current / Start Depot / Reinstall).
         DualMode        = $true
         CurrentRouteUpdate = $true
+        CurrentRequiredFile = @('winhttp.dll','BepInEx\core\BepInEx.dll','BepInEx\core\BepInEx.Preloader.dll','BepInEx\patchers\FixPluginTypesSerialization\FixPluginTypesSerialization.dll','BepInEx\patchers\RepoXR\RepoXR.Preload.dll','BepInEx\patchers\RepoXR\RuntimeDeps\UnityOpenXR.dll','BepInEx\patchers\RepoXR\RuntimeDeps\openxr_loader.dll','BepInEx\plugins\RepoXR\RepoXR.dll','BepInEx\plugins\RepoXR\repoxrassets','BepInEx\plugins\RepoXR\Addressables\catalog_0.1.hash','BepInEx\plugins\RepoXR\Addressables\catalog_0.1.json','BepInEx\plugins\RepoXR\RuntimeDeps\Unity.Mathematics.dll','BepInEx\plugins\RepoXR\RuntimeDeps\Unity.XR.CoreUtils.dll','BepInEx\plugins\RepoXR\RuntimeDeps\Unity.XR.Interaction.Toolkit.dll','BepInEx\plugins\RepoXR\RuntimeDeps\Unity.XR.Management.dll','BepInEx\plugins\RepoXR\RuntimeDeps\Unity.XR.OpenXR.dll','BepInEx\plugins\RepoXR\RuntimeDeps\UnityEngine.SpatialTracking.dll')
         DepotPath       = "C:\Games\REPO VR"
         DepotLaunchExe  = "REPO.exe"
         DepotLaunchArgs = "--repoxr-skip-checksum=1.1.2"
@@ -4300,6 +5428,7 @@ $ownGames = @(
         Controls    = "MC"
         Title       = "Richard Burns Rally VR"
         SteamFolder = "Richard Burns Rally"
+        FallbackPaths = @('%ProgramFiles(x86)%\SCi Games\Richard Burns Rally','%ProgramFiles%\SCi Games\Richard Burns Rally','C:\Richard Burns Rally')
         DurableInstallRoots = @("C:\Games\Richard Burns Rally VR","D:\Games\Richard Burns Rally VR","E:\Games\Richard Burns Rally VR")
         VideoUrl    = "https://youtu.be/i8Y4nFo5OxA?t=69"
         Quip        = "Pace notes in your ear, gravel under the tyres, the next corner blind."
@@ -4843,7 +5972,7 @@ $ownGames = @(
         VideoLabel  = "Watch VR gameplay"
         Quip        = "Now this is podracing. Sebulba still thinks the track is his."
         Mod         = "Racer PCVR (auto-update)"
-        GithubRepo  = "GameOrDie007/Star-Wars-Episode-I-Racer-PCVR"
+        GithubRepo  = "GameOrDie007/Star-Wars-Episode-I-Racer-PC"
         GithubReleaseAssetPatterns = @('(?i)^Star-Wars-Episode-I-Racer-PCVR-v?[0-9].*\.zip$')
         Description = "VDXR or Oculus runtime"
         Author      = "GameOrDie007"
@@ -4852,9 +5981,9 @@ $ownGames = @(
         ReadmeDir   = "StarWarsEpisodeIRacerVR"
         Color       = "#1b0d08"
         Accent      = "#e28b32"
-        InfoUrl     = "https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PCVR"
-        ModPageUrl  = "https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PCVR"
-        DownloadUrl = "https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PCVR/releases"
+        InfoUrl     = "https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PC"
+        ModPageUrl  = "https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PC"
+        DownloadUrl = "https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PC/releases"
         GameExe     = "SWEP1RCR.EXE"
         LaunchExe   = "SWEP1RCR.EXE"
         ModFile     = "openxr_loader.dll"
@@ -4892,7 +6021,7 @@ $ownGames = @(
     },
     @{ Wip=$true;  
         Controls    = "MC"
-        Title       = "Stardew Valley VR"
+        Title       = "Stardew Valley VR"; TileTitle="Stardew Valley"
         Quip        = "Tend the farm in first person, then swing the scythe with your own arm."
         SteamId     = "413150"
         VideoUrl    = "https://youtu.be/Bv7ZgCPmLt8"
@@ -4931,14 +6060,14 @@ $ownGames = @(
         VideoLabel  = "Watch gameplay"
         ImprovementTag = "+ 3D weapons mod"
         SteamId     = "317040"
-        Mod         = "GZDoomVR (auto-update)"
+        Mod         = "Game Or Die Doom VR + GZDoomVR"
         GithubRepo  = "hh79/gzdoomvr"
         Description = "Full VR with motion controls."
-        Author      = "hh79"
+        Author      = "Game Or Die / hh79"
         Bat         = "StrifeVR\START_INSTALLER.bat"
         Color       = "#0a1500"
         Accent      = "#7aa033"
-        InfoUrl     = "https://github.com/hh79/gzdoomvr"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1566243846340476959"
         ModFile     = "gzdoomvr.exe"
         VrInstallRoot   = "LOCALAPPDATA:GZDoomVR"
         VrInstallEvidence = @("wads\strife1.wad")
@@ -4947,6 +6076,23 @@ $ownGames = @(
         SteamFolder = "Strife"
         FallbackPaths = @("STEAM:Strife Veteran Edition", "GOG:The Original Strife Veteran Edition", "GOG:Strife")
         Tags=@("strife", "questzdoom", "fps", "rpg", "cyberpunk", "boomer shooter", "retro", "classic")
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsSeparateBaseGame=$true; DisableSharedTwoModsFallback=$true
+        AlternativeTileOrder=@('ModB','ModA'); AlternativeInstallerLabel='Install / update Doom VR'
+        ModAName='GZDoomVR'; ModAInstallerChoice='gzdoomvr'; ModASub='.'; ModALaunch='gzdoomvr.exe'; ModAProbeFile='gzdoomvr.exe'
+        ModALaunchArgs='-iwad "wads/strife1.wad" +vr_mode 10'; ModARequiredFileGroups=@('openvr_api.dll','wads/strife1.wad')
+        ModBName='Game Or Die Doom VR'; ModBButtonLabel='Game Or Die'; ModBInstallerChoice='gameordie'
+        ModBSub='game/launchers'; ModBLaunch='Strife - Veteran Edition.bat'; ModBProbeFile='game/uzdoom.exe'; ModBInstalledPathFile='.installed_path_gameordie'
+        GithubRepoModSlot='A'; GithubRepoPresenceFile='gzdoomvr.exe'
+        GithubRepoB='GameOrDie007/Doom-VR'; GithubRepoBModSlot='B'; GithubRepoBPresenceFile='game/uzdoom.exe'; GithubRepoBVersionFile='version.txt'; GithubRepoBVersionRegex='(?m)^Doom VR\s+v?(\d+(?:\.\d+)+)'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^Doom-VR-.+-PCVR\.zip$'); NeverSteamLaunch=$true
+        DoomVrLaunchers=@(
+            @{Name='Strife - Veteran Edition.bat'; Wad='wads/strife1.wad'; Files=@('wads/SVE.wad','wads/voices.wad')},
+            @{Name='Strife.bat'; Wad='wads/strife1.wad'; Files=@('wads/voices.wad')}
+        )
+        DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/GameOrDie007/Doom-VR'; DownloadUrl='https://github.com/GameOrDie007/Doom-VR/releases'
+        VideoUrl2='https://youtu.be/VgXECAWzyDc?t=104'; VideoLabel2='VR Gameplay - Game Or Die'
+        UninstallSteps=@('Game Or Die: run Uninstall.bat in its shared VR folder. This removes Game Or Die support for every title using that copy.','GZDoomVR: remove the relevant WAD from its wads folder to remove this title, or remove the shared GZDoomVR installation to remove all its titles. Keep your original game files and saves.')
     },
     @{ 
         Controls    = "MC"
@@ -5166,8 +6312,8 @@ $ownGames = @(
         Mod="SuperMario-3D-World"; Pill="Mario 3D World"; Author="Destroyjevski"; Description="Cemu 2.6; own Wii U game"
         Bat="SuperMario3DWorldVR\START_INSTALLER.bat"; ReadmeDir="SuperMario3DWorldVR"; Color="#1f375e"; Accent="#efc749"
         PortraitUrl="Assets/SuperMario3DWorld_portrait.jpg"; HeaderUrl="Assets/SuperMario3DWorld_header.jpg"; ScreenshotUrl="Assets/SuperMario3DWorld_screenshot.jpg"
-        InfoUrl="https://github.com/Destroyjevski/SuperMario3DWorld-VR"; ModPageUrl="https://github.com/Destroyjevski/SuperMario3DWorld-VR"; DownloadUrl="https://github.com/Destroyjevski/SuperMario3DWorld-VR/releases"
-        GithubRepo="Destroyjevski/SuperMario3DWorld-VR"; GithubPrerelease=$true; GithubTagOrder='published'; GithubReleaseAssetPatterns=@('(?i)^SuperMario3DWorld-VR-Alpha-[0-9.]+[a-z]?-install\.zip$')
+        InfoUrl="https://github.com/Svveepa/SuperMario3DWorld-VR"; ModPageUrl="https://github.com/Svveepa/SuperMario3DWorld-VR"; DownloadUrl="https://github.com/Svveepa/SuperMario3DWorld-VR/releases"
+        GithubRepo="Svveepa/SuperMario3DWorld-VR"; GithubPrerelease=$true; GithubTagOrder='published'; GithubReleaseAssetPatterns=@('(?i)^SuperMario3DWorld-VR-Alpha-[0-9.]+[a-z]?-install\.zip$')
         VrInstallRoot="C:\Games\Cemu\Mario3DWorld-VR"; SeparateLauncherBaseGame=$true; ModFile="Start-VR.cmd"; LaunchExe="Start-VR.cmd"; NeverSteamLaunch=$true
         VrInstallEvidence=@("Start-VR.cmd","Start-VR.ps1","layer\cemuvr_layer.dll","layer\VK_LAYER_CEMUVR_core.json","graphicPacks\Mario3DWorld_VR\rules.txt","graphicPacks\Mario3DWorld_VR\patch_vr.asm","graphicPacks\Mario3DWorld_FPS\rules.txt",".pcvrhub_sm3dwvr_ownership.csv",".pcvrhub_version")
         UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove Super Mario 3D World VR"; UninstallProbeFile=".pcvrhub_sm3dwvr_ownership.csv"; UninstallArguments="-HubConfirmed"; UninstallRequireProbe=$true
@@ -5228,20 +6374,36 @@ $ownGames = @(
         VideoUrl    = "https://youtu.be/7f2uciU6NuI?t=46"
         Pill        = "VRTRAKILL"
         SteamId     = "1229490"
-        Mod         = "VRTRAKILL_FRAUD v2.0.0"
-        Description = "Full VR, Steam depot build."
-        Author      = "Squaresweets"
+        Mod         = "VRTRAKILL (auto-update)"
+        Description = "Motion controls, current Steam"
+        Author      = "NathanKneT / Squaresweets"
         Bat         = "UltrakillVR\START_INSTALLER.bat"
         Color       = "#1a0000"
         Accent      = "#ff2222"
-        InfoUrl     = "https://github.com/Squaresweets/VRTRAKILL_FRAUD"
+        InfoUrl     = "https://github.com/NathanKneT/VRTRAKILL"
+        ModPageUrl  = "https://github.com/NathanKneT/VRTRAKILL"
+        DownloadUrl = "https://github.com/NathanKneT/VRTRAKILL/releases"
+        GithubRepo  = "NathanKneT/VRTRAKILL"
+        GithubReleaseAssetPatterns = @('(?i)^VRTRAKILL-v?\d+(?:\.\d+)+(?:-[A-Za-z0-9.]+)?-full\.zip$')
         ModFile     = "BepInEx\plugins\VRTRAKILL\VRTRAKILL.dll"
+        CurrentModFile = "BepInEx\plugins\VRTRAKILL\VRTRAKILL.dll"
+        CurrentRequiredFile = @("winhttp.dll","doorstop_config.ini","BepInEx\core\BepInEx.dll","BepInEx\core\BepInEx.Preloader.dll","BepInEx\patchers\VRPatcher.dll","BepInEx\patchers\AssetsTools.NET.dll","BepInEx\patchers\classdata.tpk","BepInEx\plugins\VRTRAKILL\vrtrakillassetbundle","ULTRAKILL_Data\Managed\Unity.XR.OpenVR.dll","ULTRAKILL_Data\Plugins\x86_64\XRSDKOpenVR.dll","ULTRAKILL_Data\Plugins\x86_64\openvr_api.dll","ULTRAKILL_Data\StreamingAssets\SteamVR\actions.json","ULTRAKILL_Data\UnitySubsystems\XRSDKOpenVR\UnitySubsystemsManifest.json",".pcvrhub_ultrakillcurrent_ownership.csv",".pcvrhub_version")
+        CurrentInstalledPathFile = ".installed_path_current"
         SteamFolder = "ULTRAKILL"
-        LaunchExe   = "ULTRAKILL.exe"
+        GameExe     = "ULTRAKILL.exe"
+        LaunchExe   = "ULTRAKILL.exe"; SteamLaunchForSteamInstall=$true
         FallbackPaths = @("C:\Games\ULTRAKILL VR",
             "STEAM_CONTENT\ULTRAKILL-VR",
-            "STEAM_COMMON\ULTRAKILL-VR", "GOG:ULTRAKILL")
-        DepotInstall  = $true
+            "STEAM_COMMON\ULTRAKILL-VR")
+        DualMode=$true; DepotInstall=$true; CurrentRouteUpdate=$true
+        CurrentButtonLabel="Current"; DepotButtonLabel="Fraud Depot"
+        DepotPath="C:\Games\ULTRAKILL VR"; DepotInstalledPathFile=".installed_path"
+        DepotModFile="BepInEx\plugins\VRTRAKILL\VRTRAKILL.dll"
+        DepotRequiredFile=@("winhttp.dll","BepInEx\core\BepInEx.dll","steam_appid.txt")
+        DepotForbiddenFiles=@(".pcvrhub_ultrakillcurrent_ownership.csv")
+        DepotLaunchExe="ULTRAKILL.exe"; DepotSteamAppIdFile="steam_appid.txt"
+        UninstallExe="REMOVE_ULTRAKILL_CURRENT.cmd"; UninstallTargetRoute="Current"; UninstallRestrictToDetectedMod=$true
+        UninstallLabel="Remove Current VRTRAKILL"; UninstallProbeFile=".pcvrhub_ultrakillcurrent_ownership.csv"; UninstallArguments="-HubConfirmed"; UninstallRequireProbe=$true
         Tags=@("ultrakill", "vrtrakill", "fraud", "action", "fast paced", "fps", "shooter")
     },
     @{
@@ -5464,6 +6626,7 @@ $ownGames = @(
         VideoUrl="https://www.youtube.com/watch?v=dshTY6jZAbM"; VideoLabel="Watch VR gameplay"
         Quip="The battlefield changes when every movement is your own."
         Mod="MGS5VR (auto-update)"; GithubRepo="nikamigaming-create/MGS5VR"; GithubPrerelease=$true
+        GithubReleaseAssetPatterns=@('(?i)^MGS5VR(?!.*[-_.](?:source|src|sdk|symbols|debug)(?:[-_.]|$))(?:[-_.].*)?\.zip$')
         Description="Experimental, OpenXR"; Author="nikamigaming-create"
         Bat="MGS5VR\START_INSTALLER.bat"; Color="#15120e"; Accent="#c7312f"
         InfoUrl="https://github.com/nikamigaming-create/MGS5VR"; ModPageUrl="https://github.com/nikamigaming-create/MGS5VR"; DownloadUrl="https://github.com/nikamigaming-create/MGS5VR/releases"
@@ -5521,7 +6684,7 @@ $ownGames = @(
         Notice="The publisher tested Steam build 1.11.0 (1394). Xbox game files may be located, but that build has not been publisher-verified. First MelonLoader launch can take longer than usual."
         Tags=@("simulation","casual","sandbox","powerwash simulator","wet reality","onetin84","openxr","melonloader","motion controls","roomscale","cleaning","steam","xbox","prerelease")
     },
-    @{ Wip=$true; 
+    @{ Wip=$false; 
         Id="powerwash-simulator-2-vr"; Controls="MC"; Title="PowerWash Simulator 2 VR"; Roomscale=$true; SteamId="2968420"
         HubAddedAt="2026-09-20"; VideoUrl="https://youtu.be/57vS_Zzclpk"; VideoLabel="Watch VR gameplay"
         HeaderUrl="Assets/PowerWashSimulator2VR_header.jpg"
@@ -5563,7 +6726,7 @@ $ownGames = @(
             "Start in VR remains the primary launch route. Steam installs use the Steam bootstrap; recognized non-Steam installs use their recorded executable."
         )
         Notice="Steam is the publisher-tested game version. Epic and Xbox / Microsoft Store folders can be recognized, but their VR compatibility remains publisher-unverified. Remove UnityExplorer from the Mods folder while playing because it prevents menu selection."
-        Tags=@("powerwash simulator 2", "powerwash simulator", "wet reality", "onetin84", "openxr", "melonloader", "motion controls", "roomscale", "simulation", "cleaning", "steam", "epic", "xbox", "microsoft store", "prerelease", "beta", "wip")
+        Tags=@("powerwash simulator 2", "powerwash simulator", "wet reality", "onetin84", "openxr", "melonloader", "motion controls", "roomscale", "simulation", "cleaning", "steam", "epic", "xbox", "microsoft store", "prerelease", "beta")
     },
     @{
         Id="prey-2006-vr"; Controls="MC"; Title="Prey (2006) VR"; Roomscale=$true; SteamId="3970"
@@ -5661,7 +6824,7 @@ $ownGames = @(
         )
         Tags=@("warhammer 40000", "warhammer 40k", "darktide", "darktidevr", "openxr", "fps", "coop", "action", "shooter", "roomscale", "motion controls", "tracked hands", "alpha")
     },
-    @{ Wip=$true; 
+    @{ Wip=$false; 
         Id="earth-defense-force-6-vr"; Controls="MC"; Title="EARTH DEFENSE FORCE 6 VR"; Roomscale=$true; SteamId="2291060"
         HubAddedAt="2026-09-13"; VideoUrl="https://www.youtube.com/watch?v=OBUrLA9_F48"; VideoLabel="Watch gameplay"
         Quip="EDF deploys in stereo, and this time both hands answer the call."
@@ -5680,7 +6843,7 @@ $ownGames = @(
             "The shared EDFModLoader files remain installed because another EDF6 mod may depend on them."
         )
         Notice="Early release. The Steam build is required, not every weapon or vehicle variant has been tested, and Quest/VDXR bindings are included but were not hardware-tested by the author."
-        Tags=@("earth defense force 6", "edf6", "edf6vr", "openxr", "action", "shooter", "coop", "vehicles", "roomscale", "motion controls", "dual wield", "alpha", "wip")
+        Tags=@("earth defense force 6", "edf6", "edf6vr", "openxr", "action", "shooter", "coop", "vehicles", "roomscale", "motion controls", "dual wield", "alpha")
     },
     @{
         Id="titanfall-2-vr"; Controls="MC"; Title="Titanfall 2 VR"; SteamId="1237970"; Gem=$true
@@ -6031,6 +7194,10 @@ $ownGames = @(
         GithubRepo="Braxusx/FarCry2VR"; GithubReleaseAssetPatterns=@('(?i)^FarCry2VR(?:-Launcher_)?[0-9]+(?:\.[0-9]+)+\.exe$','(?i)^FarCry2VR-[0-9]+(?:\.[0-9]+)+\.zip$')
         NoVersionSeed=$true; InstallerMustWriteVersion=$true; NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true
         ModFile="bin\dinput8.dll"; LaunchExe="FarCry2VR-Launcher.exe"
+        LaunchWatchExe=@('bin\FarCry2VR.exe','bin\FarCry2.exe'); LaunchWatchWaitForPlay=$true
+        LaunchInstallEvidence=@('FarCry2VR-Launcher.exe','bin\dinput8.dll','bin\openxr_loader.dll','bin\fc2vr.ini',
+            'bin\fc2vr_dlss\fc2vr_dlss_host64.exe|bin\fc2vr_dlss_host64.exe','bin\fc2vr_dlss\nvngx_dlss.dll|bin\nvngx_dlss.dll')
+        ModLog="bin\fc2vr.log"
         VrInstallEvidence=@('bin\dinput8.dll','bin\openxr_loader.dll',
             '.pcvrhub_farcry2vr_ownership.csv','.pcvrhub_version')
         UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove Far Cry 2 VR"; UninstallProbeFile=".pcvrhub_farcry2vr_ownership.csv"
@@ -6241,7 +7408,7 @@ $ownGames = @(
         GithubRepo="andreystashev/hitman-blood-money-vr-showcase"; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^BloodMoneyVR-[0-9]+(?:\.[0-9]+)+-alpha\.zip$')
         VrInstallRoot="LOCALAPPDATA:BloodMoneyVR"; DurableInstallRoots=@((Join-Path $env:LOCALAPPDATA 'BloodMoneyVR'),(Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\BloodMoneyVR'))
         SeparateLauncherBaseGame=$true; StandaloneVR=$true; ModFile='BloodMoneyVR.exe'; LaunchExe='BloodMoneyVR.exe'; NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true
-        VrInstallEvidence=@('BloodMoneyVR.exe','vr.ini','.pcvrhub_version')
+        VrInstallEvidence=@('BloodMoneyVR.exe')
         NoVersionSeed=$true; InstallerMustWriteVersion=$true
         UninstallExe='UNINSTALL.bat'; UninstallLabel='Remove Blood Money VR'; UninstallProbeFile='unins000.exe'; UninstallRequireProbe=$true; UninstallArguments='-HubConfirmed'
         UninstallSteps=@('Close Hitman and the VR launcher, then choose Uninstall now to run the publisher uninstaller.','The original game, saves, settings, logs and unrelated files remain.')
@@ -6251,9 +7418,10 @@ $ownGames = @(
     @{ 
         Id          = "mass-effect-1-le-vr"
         Controls    = "BOTH"
+        UntestedInstaller=$true; PowerTier='HIGH'; InstallerStepsSource='Modules/MEVRInstaller.ps1'
         Title       = "Mass Effect 1 LE VR"
         VideoUrl    = "https://youtu.be/zk1qG2ozU1k?t=34"
-        VideoLabel  = "VR gameplay (gamepad)"
+        VideoLabel  = "VR Gameplay"
         SteamId     = "1328670"
         Quip        = "I'm Commander Shepard, and this is my favorite mod on the Citadel."
         Mod         = "MEVR / GP (auto-update)"
@@ -6301,9 +7469,153 @@ $ownGames = @(
 )
 
 $ownGamesGP = @(
+    @{
+        Id='nfs-hot-pursuit-remastered-vr'; Title='Need for Speed: Hot Pursuit Remastered VR'; TileTitle='Hot Pursuit Remastered'; Controls='GP'
+        Quip = "Seacrest County is calling. Watch your mirrors."
+        HeaderUrl='Assets/NFSHotPursuitRemasteredVR_header.jpg'; PortraitUrl='Assets/NFSHotPursuitRemasteredVR_portrait.jpg'
+        UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-19'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        SteamId='1328660'; SteamFolder='Need For Speed Hot Pursuit Remastered'; GameExe='NFS11Remastered.exe'
+        BaseGameProofFiles=@('NFS11Remastered.exe'); FallbackPaths=@('STEAM:Need For Speed Hot Pursuit Remastered')
+        Bat='NFSHotPursuitRemasteredVR\START_INSTALLER.bat'; ReadmeDir='NFSHotPursuitRemasteredVR'
+        Mod='Hot Pursuit Remastered VR'; Author='sqofer'; Description='Steam Remastered | OpenXR'; Pill='OpenXR'
+        Color='#1b1726'; Accent='#c2a5ee'; GithubRepo='sqofer/NFS-Hot-Pursuit-Remastered-VR'
+        GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^NFS_HotPursuit_Remastered_VR_[^/]+\.exe$')
+        ModPageUrl='https://github.com/sqofer/NFS-Hot-Pursuit-Remastered-VR'; DownloadUrl='https://github.com/sqofer/NFS-Hot-Pursuit-Remastered-VR/releases'
+        ArchiveAnchor='NFS_HotPursuit_Remastered_VR_Setup.exe'; LaunchExe='NFSHP_Remastered_VR_Launcher.exe'; ModFile='NFSHP_Remastered_VR_Launcher.exe'
+        NeverSteamLaunch=$true; PreferDedicatedLaunchExe=$true; NoSteamAppIdSidecar=$true; LaunchRequiresVrEvidence=$true
+        VrInstallEvidence=@('NFSHP_Remastered_VR_Launcher.exe','NFSHPR_OpenXR_install.json','d3d11.dll','openxr_loader.dll','NFSHPR_OpenXR.ini','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='NFSHPR_OpenXR_install.json'; UninstallArguments='-HubConfirmed'
+        UninstallSteps=@('In the publisher setup choose Uninstall VR mod for the same game folder.')
+        InfoUrl='https://discord.com/channels/747967102895390741/1558558533023174727'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/6OfjxlhjSEw?t=22'; VideoLabel='VR Gameplay'
+        SupportUrl='https://store.steampowered.com/app/1636850/CYBRID/'; SupportText='Support sqofer'
+        Notice='Use the Steam edition of Hot Pursuit Remastered. The publisher setup checks the supported build. Start in VR opens the VR launcher.'
+        GameInfoText='Race or pursue drivers in Seacrest County. The OpenXR mod uses the hood camera for its driver-seat view.'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1328660/ss_d4bf9f107a31fd5088f2cfa811381bd00b64310c.1920x1080.jpg?t=1779987591'
+        Tags=@('racing','driving','arcade','nfs','cockpit','wheel','openxr')
+    },
+    @{
+        Id='batman-arkham-knight-vr'; Title='Batman: Arkham Knight VR'; TileTitle='Batman Arkham Knight'
+        PortraitUrl='Assets/BatmanArkhamKnightVR_portrait.jpg'
+        Controls='GP'; UntestedInstaller=$true; PowerTier='STRONG'; HubAddedAt='2026-11-17'
+        SteamId='208650'; SteamFolder='Batman Arkham Knight'; GameExe='Binaries\Win64\BatmanAK.exe'
+        BaseGameProofFiles=@('Binaries\Win64\BatmanAK.exe'); FallbackPaths=@('STEAM:Batman Arkham Knight','C:\Games\Batman Arkham Knight'); ArchiveGamePaths=@('C:\Games\Batman Arkham Knight')
+        Bat='ArkhamKnightVR\START_INSTALLER.bat'; ReadmeDir='ArkhamKnightVR'; Mod='AKVR'
+        Author='junglejuz'; Description='Third-person VR | Steam'; Pill='OpenXR'
+        Color='#252322'; Accent='#d0bf9d'; NoVersionSeed=$true
+        InstallerMustWriteVersion=$true; NoSteamAppIdSidecar=$true; GithubRepo='junglejuz/Batman-Arkham-Knight-VR'
+        GithubReleaseAssetPatterns=@('(?i)^AKVR-ArkhamKnight(?:[-_][^/]*)?\.zip$'); GithubPrerelease=$true; ArchiveAnchor='Install-AKVR.ps1'
+        ModPageUrl='https://github.com/junglejuz/Batman-Arkham-Knight-VR'; DownloadUrl='https://github.com/junglejuz/Batman-Arkham-Knight-VR/releases'; LaunchExe='Binaries\Win64\AKVR-Launch-VR.bat'
+        PreferDedicatedLaunchExe=$true; NeverSteamLaunch=$true; LaunchRequiresVrEvidence=$true
+        ModFile='Binaries\Win64\AKVR-Launch-VR.bat'; VrInstallEvidence=@('Binaries\Win64\AKVR-Launch-VR.bat','Binaries\Win64\dinput8.dll','Binaries\Win64\akn\nvngx_dlss.dll','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='Binaries\Win64\AKVR-Launch-VR.bat'
+        UninstallLabel='Remove AKVR'; UninstallSteps=@('Close the game first. The publisher''s uninstaller removes its VR installation.'); VideoUrl='https://youtu.be/Eu1g5W9z0ps?t=27'
+        VideoLabel='Gameplay'; ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/208650/ss_90026e46a995760d53bfa2dc1612b73960c84c94.1920x1080.jpg?t=1794605442'; Notice='Start the Steam game once and exit from the main menu. Setup opens the author''s installer. Play via the AKVR launcher.'
+        Tags=@('action','open world','comic','batman','third person'); Quip='Gotham is waiting.'; QuipLast=$true
+        InfoUrl='https://discord.com/channels/747967102895390741/1556296104558071949'; DiscordInviteUrl='https://discord.gg/flat2vr'; ArchiveTargetSubfolder='Binaries\Win64'
+        ArchiveRemoveScript='Binaries\Win64\Uninstall-AKVR.ps1'
+    },
+    @{
+        Id='nfsmw-2005-nexus-vr'; Title='Need for Speed: Most Wanted (2005) VR – underskincho'; TileTitle='MW 2005 Nexus VR'
+        Quip = "Climb the Blacklist. Keep an eye on the rear-view mirror."
+        Controls='GP'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId=''; SteamFolder='Need for Speed Most Wanted'; GameExe='speed.exe'
+        BaseGameProofFiles=@('speed.exe','GLOBAL\GLOBALB.LZC'); FallbackPaths=@('C:\Games\Need for Speed Most Wanted','C:\Program Files (x86)\EA GAMES\Need for Speed Most Wanted'); Bat='NFSMW2005NexusVR\START_INSTALLER.bat'
+        ReadmeDir='NFSMW2005NexusVR'; Mod='NFSMWVR'; Author='underskincho'
+        Pill='OpenXR'; Description='2005 v1.3 | Nexus required'; Color='#202c1b'
+        Accent='#a9c573'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; DiscordInviteUrl='https://discord.gg/flat2vr'; InfoUrl='https://discord.com/channels/747967102895390741/1560302196447514735'
+        ModPageUrl='https://www.nexusmods.com/needforspeedmostwanted2005/mods/341'; DownloadUrl='https://www.nexusmods.com/needforspeedmostwanted2005/mods/341?tab=files'; ArchiveAnchor='NFSMWVRLauncher.exe'
+        LaunchExe='NFSMWVRLauncher.exe'; LaunchRequiresVrEvidence=$true; NeverSteamLaunch=$true
+        ModFile='NFSMWVRLauncher.exe'; VrInstallEvidence=@('NFSMWVRLauncher.exe','NFSMWVR.dll','openxr_loader.dll','NFSMWVRDriverMeshes.bin','.pcvrhub_nfsmw-2005-nexus-vr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallLabel='Remove NFSMWVR'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true
+        UninstallProbeFile='.pcvrhub_nfsmw-2005-nexus-vr_ownership.csv'; UninstallSteps=@('The Hub removes its installed injector, loader and mod files. Your saves and edited NFSMWVR.ini stay.'); Tags=@('racing','driving','arcade','nfs','most wanted','2005','openxr','motion controllers as gamepad')
+        PublisherManualDownload=$true; CountAsGame=$false; VideoUrl='https://youtu.be/ufn51_wl4Sc?t=14'
+        VideoLabel='VR Gameplay'; ConflictingVRFiles=@('scripts\nfsmw_vr.asi','nfsmw_vr_host.exe'); ArchivePreserve=@('NFSMWVR.ini')
+        PortraitUrl='Assets/NFSMostWanted2005_portrait.jpg'; HeaderUrl='Assets/NFSMostWanted2005_header.jpg'; ScreenshotUrl='Assets/NFSMostWanted2005_screenshot.jpg'
+        SupportUrl='https://ko-fi.com/underskincho'; SupportText='Support underskincho'; Notice='Sign into Nexus Mods for the manual ZIP. The publisher launcher requires a compatible v1.3 executable and 32-bit OpenXR.'
+    },
+    @{
+        Id='nfsmw-2012-sqofer-vr'; Title='Need for Speed: Most Wanted (2012) VR – sqofer'; TileTitle='MW 2012 First Person'
+        Quip = "Fairhaven is yours. Lose the cops first."
+        PortraitUrl='Assets/NFSMostWanted2012_portrait.jpg'
+        Controls='GP'; UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-17'
+        SteamId='1262560'; SteamFolder='Need for Speed(TM) Most Wanted'; GameExe='NFS13.exe'
+        BaseGameProofFiles=@('NFS13.exe'); FallbackPaths=@('STEAM:Need for Speed(TM) Most Wanted','STEAM:Need for Speed Most Wanted'); Bat='NFSMW2012VR\START_INSTALLER.bat'
+        ReadmeDir='NFSMW2012VR'; Mod='Most Wanted VR'; Author='sqofer'
+        Pill='OpenXR'; Description='Steam 2012 | First-person'; Color='#29191c'
+        Accent='#ed6467'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; DiscordInviteUrl='https://discord.gg/flat2vr'; InfoUrl='https://discord.com/channels/747967102895390741/1562492146345451547'
+        ModPageUrl='https://github.com/sqofer/NFS-Most-Wanted-VR'; DownloadUrl='https://github.com/sqofer/NFS-Most-Wanted-VR/releases'; ArchiveAnchor='MostWantedVR-Setup.exe'
+        LaunchExe='MostWantedVR\MostWantedVR.exe'; PreferDedicatedLaunchExe=$true; LaunchRequiresVrEvidence=$true; NeverSteamLaunch=$true
+        ModFile='MostWantedVR\MostWantedVR.exe'; VrInstallEvidence=@('MostWantedVR\MostWantedVR.exe','d3d11.dll','MostWantedVR\LauncherInput.dll','MostWantedVR\bin\openxr_loader.dll','MostWantedVR\frame-generation\XR_APILAYER_XRFrameBridge_diagnostic.dll','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallLabel='Remove Most Wanted VR'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true
+        UninstallProbeFile='MostWantedVR\MostWantedVR.exe'; UninstallSteps=@('Use the publisher setup''s Uninstall VR mod action for the same game folder.'); Tags=@('racing','open world','arcade','nfs','most wanted','2012','cockpit','first person','wheel')
+        CountAsGame=$true; GithubRepo='sqofer/NFS-Most-Wanted-VR'; GithubReleaseAssetPatterns=@('(?i)^MostWantedVR-Setup.*\.exe$')
+        GithubPrerelease=$true; VideoUrl='https://www.youtube.com/watch?v=Av9Bf14FhIk'; VideoLabel='VR Gameplay'
+        SupportUrl='https://store.steampowered.com/app/1636850/CYBRID/'; SupportText='Support sqofer'
+    },
+    @{
+        Id='nfsmw-2005-immersion-vr'; Title='Need for Speed: Most Wanted (2005) VR – Immersion Pack'; TileTitle='MW 2005 Immersion'
+        Quip = "Climb the Blacklist. Keep an eye on the rear-view mirror."
+        Controls='GP'; UntestedInstaller=$true; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId=''; SteamFolder='Need for Speed Most Wanted'; GameExe='speed.exe'
+        BaseGameProofFiles=@('speed.exe','GLOBAL\GLOBALB.LZC'); FallbackPaths=@('C:\Games\Need for Speed Most Wanted','C:\Program Files (x86)\EA GAMES\Need for Speed Most Wanted'); Bat='NFSMW2005ImmersionVR\START_INSTALLER.bat'
+        ReadmeDir='NFSMW2005ImmersionVR'; Mod='Most Wanted 2005 Immersion Pack'; Author='cook1e0'
+        Pill='OpenXR'; Description='2005 v1.3 | VR wheel support'; Color='#2a241a'
+        Accent='#c9ab60'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; DiscordInviteUrl='https://discord.gg/flat2vr'; InfoUrl='https://discord.com/channels/747967102895390741/1565788208057286808'
+        ModPageUrl='https://github.com/cook1e0/mw2005-immersion-pack'; DownloadUrl='https://github.com/cook1e0/mw2005-immersion-pack/releases'; ArchiveAnchor='scripts\nfsmw_vr.asi'
+        LaunchExe='speed.exe'; LaunchRequiresVrEvidence=$true; NeverSteamLaunch=$true
+        ModFile='scripts\nfsmw_vr.asi'; VrInstallEvidence=@('dinput8.dll','scripts\NFSMostWanted.WidescreenFix.asi','scripts\NFSMostWanted.WidescreenFix.tpk','scripts\nfsmw_vr.asi','scripts\nfsmw_ffb.asi','scripts\nfsmw_gameplay.asi','nfsmw_vr_host.exe','nfsmw_crashdump.exe','.pcvrhub_nfsmw-2005-immersion-vr_ownership.csv','.pcvrhub_version'); UninstallExe='UNINSTALL.bat'
+        UninstallLabel='Remove Most Wanted 2005 Immersion Pack'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true
+        UninstallProbeFile='.pcvrhub_nfsmw-2005-immersion-vr_ownership.csv'; UninstallSteps=@('The Hub removes its Immersion Pack files and keeps your active INI settings and saves.'); Tags=@('racing','driving','arcade','nfs','most wanted','2005','force feedback','wheel','cockpit')
+        GithubRepo='cook1e0/mw2005-immersion-pack'; GithubReleaseAssetPatterns=@('(?i)^mw2005-immersion-pack-v.*\.zip$'); GithubPrerelease=$false
+        ConflictingVRFiles=@('NFSMWVRLauncher.exe','NFSMWVR.dll'); ArchivePreserve=@('dinput8.dll'); PortraitUrl='Assets/NFSMostWanted2005_portrait.jpg'
+        HeaderUrl='Assets/NFSMostWanted2005_header.jpg'; ScreenshotUrl='Assets/NFSMostWanted2005_screenshot.jpg'; Notice='Virtual Desktop: If the normal start stays flat, use Launch a game from the Streamer tray icon and choose speed.exe. Reported by a tester.'
+    },
+    @{
+        Id='persona-5-royal-vr'; Title='Persona 5 Royal VR'; TileTitle='Persona 5 Royal'
+        PortraitUrl='Assets/Persona5RoyalVR_portrait.jpg'
+        Controls='GP'; UntestedInstaller=$false; PowerTier='BASIC'; HubAddedAt='2026-11-17'
+        SteamId='1687950'; SteamFolder='P5R'; GameExe='P5R.exe'
+        BaseGameProofFiles=@('P5R.exe','CPK\BASE.CPK'); FallbackPaths=@('STEAM:P5R'); Bat='Persona5RoyalVR\START_INSTALLER.bat'
+        ReadmeDir='Persona5RoyalVR'; Mod='Persona 5 Royal VR (auto-update)'; Author='Halcyon'
+        Pill='OpenXR'; Description='Gamepad | Stereo, head tracking'; Color='#2c1720'
+        Accent='#f4567a'; GithubRepo='jrush64/Persona5Royal-VR'; GithubPrerelease=$true
+        GithubReleaseAssetPatterns=@('(?i)^P5R[-_]VR[-_].*\.zip$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; InfoUrl='https://discord.com/channels/747967102895390741/1553834470371500242'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/jrush64/Persona5Royal-VR'; DownloadUrl='https://github.com/jrush64/Persona5Royal-VR/releases'; VideoUrl='https://www.youtube.com/watch?v=ieyWWzIDt5M'
+        VideoLabel='VR Gameplay'; ArchiveAnchor='MEVR_P5RProbe.asi'; LaunchExe='P5R.exe'
+        LaunchRequiresVrEvidence=$true; ModFile='MEVR_P5RProbe.asi'; VrInstallEvidence=@('MEVR_P5RProbe.asi','dinput8.dll','openxr_loader.dll','.pcvrhub_persona-5-royal-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_persona-5-royal-vr_ownership.csv'
+        UninstallArguments='-HubConfirmed'; UninstallLabel='Remove Persona 5 Royal VR'; UninstallSteps=@('Close the game and choose Uninstall now. This removes files installed by the Hub and restores any replaced originals.','Your saves, unrelated mods and locally edited settings are kept.')
+        Notice='Steam edition. Disable ReShade before launching. Use a gamepad or keyboard. The publisher build is unfinished and some cutscenes can show flashes or fog changes.'; Quip='Take your time. The Metaverse has depth now.'; QuipLast=$true
+        Tags=@('jrpg','rpg','turn-based','story'); SteamLaunchOnly=$true; ArchivePreserve=@('dinput8.dll','p5r_camera.ini')
+    },
+    @{
+        Id='ori-blind-forest-vr'; Title='Ori and the Blind Forest: Definitive Edition VR'; TileTitle='Ori: Blind Forest'
+        PortraitUrl='Assets/OriBlindForestVR_portrait.jpg'
+        Controls='GP'; UntestedInstaller=$false; PowerTier='LOW'; HubAddedAt='2026-11-17'
+        SteamId='387290'; SteamFolder='Ori DE'; GameExe='oriDE.exe'
+        BaseGameProofFiles=@('oriDE.exe','oriDE_Data\Managed\Assembly-CSharp.dll'); FallbackPaths=@('STEAM:Ori DE'); Bat='OriVR\START_INSTALLER.bat'
+        ReadmeDir='OriVR'; Mod='Ori and the Blind Forest: Definitive Edition VR (auto-update)'; Author='scubasteve2365'
+        Pill='OpenXR'; Description='Definitive Edition | Gamepad'; Color='#251b34'
+        Accent='#a399ff'; GithubRepo='scubasteve2365/OriVR'; GithubPrerelease=$false
+        GithubReleaseAssetPatterns=@('(?i)^OriVR[-_].*\.zip$'); NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        NoSteamAppIdSidecar=$true; InfoUrl='https://discord.com/channels/747967102895390741/1567597336912330913'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        ModPageUrl='https://github.com/scubasteve2365/OriVR'; DownloadUrl='https://github.com/scubasteve2365/OriVR/releases'; VideoUrl='https://youtu.be/C7sUbJclU1k?t=341'
+        VideoLabel='VR Gameplay'; ArchiveAnchor='BepInEx\plugins\OriVR\OriVR.dll'; LaunchExe='oriDE.exe'
+        LaunchRequiresVrEvidence=$true; ModFile='BepInEx\plugins\OriVR\OriVR.dll'; VrInstallEvidence=@('BepInEx\plugins\OriVR\OriVR.dll','BepInEx\plugins\OriVR\OriVRNative.dll','BepInEx\plugins\OriVR\openxr_loader.dll','BepInEx\core\BepInEx.dll','BepInEx\config\BepInEx.cfg','winhttp.dll','.pcvrhub_ori-blind-forest-vr_ownership.csv','.pcvrhub_version')
+        UninstallExe='UNINSTALL.bat'; UninstallRequireProbe=$true; UninstallProbeFile='.pcvrhub_ori-blind-forest-vr_ownership.csv'
+        UninstallArguments='-HubConfirmed'; UninstallLabel='Remove Ori and the Blind Forest: Definitive Edition VR'; UninstallSteps=@('Close the game and choose Uninstall now. This removes files installed by the Hub and restores any replaced originals.','Your saves, unrelated mods and locally edited settings are kept.')
+        Notice='Steam Definitive Edition only. Start SteamVR 2.17 or later, or connect to Virtual Desktop with VDXR selected. Ori uses a 32-bit OpenXR runtime.'; Quip='Nibel has a little more depth now.'; QuipLast=$true
+        Tags=@('platformer','metroidvania','fantasy'); SteamLaunchOnly=$true; ArchivePreserve=@('doorstop_config.ini')
+        SupportUrl='https://buymeacoffee.com/scubasteve2365'; SupportText='Support scubasteve2365'
+    },
 
     @{
-        Id='wreckfest-2-vr'; Controls='GP'; Title='Wreckfest 2 VR'; TileTitle='Wreckfest 2 VR'; HubAddedAt='2026-10-28'; Wip=$false; UntestedInstaller=$true
+        Id='wreckfest-2-vr'; Controls='GP'; Title='Wreckfest 2 VR'; TileTitle='Wreckfest 2 VR'; HubAddedAt='2026-10-28'; Wip=$false; UntestedInstaller=$true; PowerTier='HIGH'
         SteamId='1203190'; SteamFolder='Wreckfest 2'; GameExe='Wreckfest2.exe'; 
         FallbackPaths=@()
         Bat='Wreckfest2VR\START_INSTALLER.bat'; ReadmeDir='Wreckfest2VR'; Mod='Wreckfest 2 VR (auto-update)'; Author='MatteKarla'; Description='Offline cockpit; OpenXR'
@@ -6321,6 +7633,21 @@ $ownGamesGP = @(
 
     @{
         Id='wreckfest-vr'; Controls='GP'; Title='Wreckfest VR'; TileTitle='Wreckfest VR'; HubAddedAt='2026-10-28'; Wip=$false
+        LinuxFixes=@(
+            @{
+                Id='wreckfest-linux-steam-start'
+                Label='Start Wreckfest in VR on Linux'
+                ReportedWith='GE-Proton10-34 and WiVRn'
+                Steps=@(
+                    'Install the VR mod in the Hub.',
+                    'In Steam, add WreckfestVRLauncher.exe from your Wreckfest folder as a non-Steam game. In its Properties > Compatibility, force a recent Proton version. Start it and choose your VR settings.',
+                    'In Steam, open Wreckfest > Properties > Compatibility and force the same Proton version.',
+                    @{ Text='In Wreckfest > Properties > General, enter this under Launch Options:'; Copy='-openxr' },
+                    @{ Text='Only if you use WiVRn installed as a Flatpak, enter this line instead:'; Copy='PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 PRESSURE_VESSEL_FILESYSTEMS_RW=/var/lib/flatpak/app/io.github.wivrn.wivrn %command% -openxr' },
+                    'Start your VR runtime, then start Wreckfest from your Steam library.'
+                )
+            }
+        )
         SteamId='228380'; SteamFolder='Wreckfest'; GameExe='Wreckfest_x64.exe'; 
         FallbackPaths=@()
         Bat='WreckfestVR\START_INSTALLER.bat'; ReadmeDir='WreckfestVR'; Mod='Wreckfest VR (auto-update)'; Author='SQOFER'; Description='Steam; OpenXR cockpit'
@@ -6390,7 +7717,7 @@ $ownGamesGP = @(
     @{ Controls="GP"; Title="Alba VR"; VideoUrl="https://www.youtube.com/watch?v=24XYvVYDqC0"; SteamId="1337010"; Mod="AlbaVR v1.0.0"; SteamFolder="Alba - A Wildlife Adventure"; FallbackPaths=@('GOG:ALBA A Wildlife Adventure','GOG:Alba A Wildlife Adventure','EPIC:Alba','EPIC:Alba - A Wildlife Adventure','STEAM:Alba'); GameExe="Alba.exe"; Description="KB`&Mouse or Gamepad VR."; Author="wouterpleizier"; Bat="AlbaVR\START_INSTALLER.bat"; Color="#0a1a0a"; Accent="#5cc8e6"; InfoUrl="https://github.com/wouterpleizier/AlbaVR"; Tags=@("alba", "wildlife", "atmospheric", "exploration", "walking sim") ; ModFile="BepInEx\plugins\AlbaVR\AlbaVR.dll"; VrInstallEvidence=@("BepInEx\patchers\VRPatcher\VRPatcher.dll","BepInEx\core\BepInEx.Preloader.dll","winhttp.dll","PCVRHub Start Alba VR.bat",".pcvrhub_version"); LaunchExe="PCVRHub Start Alba VR.bat"; NeverSteamLaunch=$true },
     @{ Controls="GP"; Title="Another Crab's Treasure"; VideoUrl="https://www.youtube.com/live/KG6cs-MLR9g?t=4469"; Pill="ACT_VR"; SteamId="1887840"; Mod="AnotherCrabs v1.0"; SteamFolder="Another Crab's Treasure"; FallbackPaths=@("STEAM:Another Crabs Treasure", "STEAM:AnotherCrabsTreasure"); GameExe="AnotherCrabsTreasure.exe"; Description="Discord login, depth only"; Author="Astienth"; Bat="AnotherCrabsTreasureVR\START_INSTALLER.bat"; Color="#0a1418"; Accent="#33aacc"; InfoUrl="https://discord.com/channels/1001138422972432597/1262749418981949483/1262749418981949483"; Tags=@("another crabs treasure", "another crab's treasure", "anothercrabstreasure", "astienth", "aggro crab", "souls-like", "underwater", "indie", "action rpg", "3d platformer", "depth"); ModFile="BepInEx\plugins\UnityVR_AnotherCrabTreasure.dll"; VrInstallEvidence=@("winhttp.dll","BepInEx\core\BepInEx.Preloader.dll","BepInEx\plugins\UnityVR_AnotherCrabTreasure.dll","AnotherCrabsTreasure_Data\Plugins\x86_64\openvr_api.dll",".pcvrhub_version"); UninstallSteps=@("To play flat without removing anything, use the Flat / VR switch on this game's page in the Hub - it parks the mod's loader for you, and one click brings VR back.", "To remove it completely, delete winhttp.dll and the BepInEx folder from the folder the mod was installed into.") },
     @{ Controls="GP"; Title="Apollo Justice: Ace Attorney Trilogy VR"; VideoUrl="https://youtu.be/m31oG_CUQsc?t=2782"; VideoLabel="Watch gameplay"; Quip="Objection! The courtroom has never felt this real."; SteamId="2187220"; Mod="REF (auto-update)"; SteamFolder="Apollo Justice Ace Attorney Trilogy"; FallbackPaths=@("STEAM:ApolloJustice", "GOG:Apollo Justice Ace Attorney Trilogy"); Description="KB`&M or Gamepad VR"; Author="praydog"; GitHubNightly="praydog/REFramework-nightly"; Bat="REFrameworkVR\START_INSTALLER.bat"; GameExe="GS456.exe"; Color="#1a0a0a"; Accent="#990033"; InfoUrl="https://github.com/praydog/REFramework"; Tags=@("apollo justice", "reframework", "praydog", "narrative", "puzzle", "story"); ModFile="openxr_loader.dll" },
-    @{ Controls="GP"; Title="Art of Rally VR"; VideoUrl="https://youtu.be/-yxQp4tgNdM?t=15"; SteamId="550320"; Mod="ArtOfRally_VR v1.0.0"; SteamFolder="artofrally"; FallbackPaths=@("STEAM:Art of Rally", "STEAM:ArtOfRally", "GOG:art of rally", "EPIC:ArtOfRally"); Description="Discord login, experimental"; Author="Astienth"; Bat="ArtOfRallyVR\START_INSTALLER.bat"; Color="#180a0a"; Accent="#dd5544"; InfoUrl="https://discord.com/channels/1001138422972432597/1306503565698662462/1306503565698662462"; DownloadUrl="https://discord.com/channels/1001138422972432597/1306503565698662462/1520491407280832652"; Tags=@("art of rally", "artofrally", "astienth", "funselektor", "rally", "racing", "top down", "stylized", "indie", "arcade", "cars", "depth"); ModFile="BepInEx\plugins\ArtOfRally_VR.dll"; GameExe="artofrally.exe"; VrInstallEvidence=@("winhttp.dll","BepInEx\core\BepInEx.Preloader.dll","BepInEx\plugins\ArtOfRally_VR.dll","artofrally_Data\Plugins\x86_64\openvr_api.dll",".pcvrhub_version"); UninstallSteps=@("To play flat without removing anything, use the Flat / VR switch on this game's page in the Hub - it parks the mod's loader for you, and one click brings VR back.", "To remove it completely, delete winhttp.dll and the BepInEx folder from the folder the mod was installed into.") },
+    @{ Controls="GP"; Title="Art of Rally VR"; VideoUrl="https://youtu.be/-yxQp4tgNdM?t=15"; SteamId="550320"; Mod="ArtOfRally_VR v1.0.0"; SteamFolder="artofrally"; FallbackPaths=@("STEAM:Art of Rally", "STEAM:ArtOfRally", "GOG:art of rally", "EPIC:ArtOfRally"); Description="Discord login, experimental"; Author="Astienth"; Bat="ArtOfRallyVR\START_INSTALLER.bat"; Color="#180a0a"; Accent="#dd5544"; InfoUrl="https://discord.com/channels/1001138422972432597/1306503565698662462/1306503565698662462"; DownloadUrl="https://discord.com/channels/1001138422972432597/1306503565698662462/1571900175763509401"; Tags=@("art of rally", "artofrally", "astienth", "funselektor", "rally", "racing", "top down", "stylized", "indie", "arcade", "cars", "depth"); ModFile="BepInEx\plugins\ArtOfRally_VR.dll"; GameExe="artofrally.exe"; VrInstallEvidence=@("winhttp.dll","BepInEx\core\BepInEx.Preloader.dll","BepInEx\plugins\ArtOfRally_VR.dll","artofrally_Data\Plugins\x86_64\openvr_api.dll",".pcvrhub_version"); UninstallSteps=@("To play flat without removing anything, use the Flat / VR switch on this game's page in the Hub - it parks the mod's loader for you, and one click brings VR back.", "To remove it completely, delete winhttp.dll and the BepInEx folder from the folder the mod was installed into.") },
     @{ 
         Controls    = "GP"
         Title       = "Assassin's Creed Mirage VR"
@@ -6513,8 +7840,8 @@ $ownGamesGP = @(
         Bat         = "BanjoKazooieVR\START_INSTALLER.bat"
         Color       = "#123a6b"
         Accent      = "#f2b823"
-        InfoUrl     = "https://github.com/RaYRoD-TV/BanjoKazooie-VR"
-        ModPageUrl  = "https://github.com/RaYRoD-TV/BanjoKazooie-VR"
+        InfoUrl     = "https://github.com/RaYRoD-TV/MVRH"
+        ModPageUrl  = "https://github.com/RaYRoD-TV/MVRH"
         DownloadUrl = "https://github.com/RaYRoD-TV/MVRH/releases/latest"
         ModFile     = "Lighthouse.exe"
         LaunchExe   = "Lighthouse.exe"
@@ -6692,7 +8019,54 @@ $ownGamesGP = @(
         FallbackPaths=@("STEAM:Driftwood Demo")
         Tags=@("driftwood", "astienth", "longboard", "longboarding", "skating", "sloth", "downhill", "drifting", "sports", "indie", "cartoon", "stylized", "bhaptics")
     },
-    @{ Controls="GP"; Title="Echo Generation 2 VR"; VideoUrl="https://youtu.be/ybrAhkNBnnw?t=299"; VideoLabel="Watch gameplay"; SteamId="1115990"; PortraitUrl="Assets/EchoGeneration2VR_portrait.jpg"; HeaderUrl="Assets/EchoGeneration2VR_header.jpg"; Mod="EchoGeneration2_VR v1.0.0"; Description="Discord login, OpenXR"; Author="Astienth"; Bat="EchoGeneration2VR\START_INSTALLER.bat"; Color="#120c22"; Accent="#8a5cff"; InfoUrl="https://discord.com/channels/1001138422972432597/1521547069804908565/1521547128973955296"; ModFile="BepInEx\plugins\EchoGeneration2_VR.dll"; SteamFolder="Echo Generation 2"; GameExe="Echo Generation 2.exe"; FallbackPaths=@("STEAM:Echo Generation 2", "C:\XboxGames\Echo Generation 2\Content", "D:\XboxGames\Echo Generation 2\Content", "XBOX:Echo Generation 2"); Tags=@("echo generation 2", "echo generation", "echogeneration2", "astienth", "rpg", "deckbuilding", "deckbuilder", "card game", "turn-based", "sci-fi", "space", "adventure", "story", "indie"); VrInstallEvidence=@("BepInEx\plugins\EchoGeneration2_VR.dll","BepInEx\core\BepInEx.Preloader.Core.dll","BepInEx\core\BepInEx.Unity.IL2CPP.dll","BepInEx\plugins\OpenXR.dll","doorstop_config.ini",".pcvrhub_version"); VrInstallEvidenceRoutes=@(@{Files=@("winhttp.dll")},@{Files=@("winhttp_bak.dll")}); UninstallSteps=@("To play flat without removing anything, use the Flat / VR switch on this game's page in the Hub - it parks the mod's loader for you, and one click brings VR back.", "For complete removal, remove winhttp.dll or winhttp_bak.dll, the Hub version marker and only files installed by the VR package; keep unrelated game files, mods and settings.") },
+    @{ Controls="GP"; Title="Echo Generation 2 VR"; VideoUrl="https://youtu.be/ybrAhkNBnnw?t=299"; VideoLabel="Gameplay"; SteamId="1115990"; PortraitUrl="Assets/EchoGeneration2VR_portrait.jpg"; HeaderUrl="Assets/EchoGeneration2VR_header.jpg"; Mod="Astienth + King-EJ"; Description="OpenXR | two VR mods"; Author="Astienth / King-EJ"; Bat="EchoGeneration2VR\START_INSTALLER.bat"; ReadmeDir="EchoGeneration2VR"; Color="#120c22"; Accent="#8a5cff"; InfoUrl="https://discord.com/channels/747967102895390741/1573501681822474492"; DiscordInviteUrl="https://discord.gg/flat2vr"; ModFile="BepInEx\plugins\EchoGeneration2_VR.dll"; SteamFolder="Echo Generation 2"; GameExe="Echo Generation 2.exe"; FallbackPaths=@("STEAM:Echo Generation 2", "C:\XboxGames\Echo Generation 2\Content", "D:\XboxGames\Echo Generation 2\Content", "XBOX:Echo Generation 2"); Tags=@("echo generation 2", "echo generation", "echogeneration2", "astienth", "rpg", "deckbuilding", "deckbuilder", "card game", "turn-based", "sci-fi", "space", "adventure", "story", "indie"); VrInstallEvidence=@("BepInEx\plugins\EchoGeneration2_VR.dll","BepInEx\core\BepInEx.Preloader.Core.dll","BepInEx\core\BepInEx.Unity.IL2CPP.dll","BepInEx\plugins\OpenXR.dll","doorstop_config.ini",".pcvrhub_version"); VrInstallEvidenceRoutes=@(@{Files=@("winhttp.dll")},@{Files=@("winhttp_bak.dll")})
+        TwoMods=$true; CombinedModInstaller=$true; TwoModsIndependentRoots=$true; DisableSharedTwoModsFallback=$true
+        AlternativeTileOrder=@('ModB','ModA'); AlternativeInstallerLabel='Install / update VR mods'
+        ModAName='Astienth'; ModASub='.'; ModALaunch='Echo Generation 2.exe'; ModAInstallerChoice='astienth'; ModAInstalledPathFile='.installed_path'
+        ModAProbeFile='BepInEx/plugins/EchoGeneration2_VR.dll'
+        ModARequiredFileGroups=@('BepInEx/core/BepInEx.Preloader.Core.dll','BepInEx/core/BepInEx.Unity.IL2CPP.dll','BepInEx/plugins/OpenXR.dll','doorstop_config.ini','winhttp.dll|winhttp_bak.dll','.pcvrhub_version')
+        ModBName='King-EJ'; ModBSub='.'; ModBLaunch='Echo Generation 2.exe'; ModBInstallerChoice='kingej'; ModBInstalledPathFile='.installed_path_kingej'
+        ModBProbeFile='BepInEx/plugins/Echo2VR/Echo2VR.dll'
+        ModBRequiredFileGroups=@('BepInEx/plugins/Echo2VR/OpenXR.dll','BepInEx/plugins/Echo2VR/ViGEmClient.dll','BepInEx/core/BepInEx.Unity.IL2CPP.dll','winhttp.dll','doorstop_config.ini','dotnet/coreclr.dll','.pcvrhub_version_b')
+        GithubRepo='King-EJ/Echo-Generation-2'; GithubRepoModSlot='B'; GithubRepoPresenceFile='BepInEx/plugins/Echo2VR/Echo2VR.dll'; GithubRepoVersionFile='.pcvrhub_version_b'
+        GithubReleaseAssetPatterns=@('(?i)^EchoGeneration2VR[^/]*\.zip$')
+        WebVersionUrl='https://raw.githubusercontent.com/King-EJ/Echo-Generation-2/main/README.md'; WebVersionPattern='(?im)^# ECHO GENERATION 2 VR v(\d+(?:\.\d+)+)'
+        ModPageUrl='https://github.com/King-EJ/Echo-Generation-2'; DownloadUrl='https://github.com/King-EJ/Echo-Generation-2/releases'
+        ModButtons=@(@{Label='Astienth on Discord';Url='https://discord.com/channels/1001138422972432597/1521547069804908565/1521547128973955296'})
+        ArchiveAnchor='BepInEx/plugins/Echo2VR/Echo2VR.dll'; ArchiveDropIn=$true; ArchiveIdentity='echo-generation-2-kingej'; ArchiveReceipt='.installed_path_kingej'; ArchiveVersionSlot='Secondary'
+        ArchiveVersionFile='README_ECHO_GENERATION_2_VR.txt'; ArchiveVersionPattern='(?im)^\s*ECHO GENERATION 2 VR\s+v(\d+(?:\.\d+)+)'
+        ArchiveGamePaths=@('C:\Games\Echo Generation 2','C:\XboxGames\Echo Generation 2\Content','D:\XboxGames\Echo Generation 2\Content')
+        ConflictingVRFiles=@('BepInEx/plugins/EchoGeneration2_VR.dll'); ArchiveConflictMessage='Astienth and King-EJ use the same loader. Choose a separate copy of the game for King-EJ.'
+        InstallerMustWriteVersion=$true; NoVersionSeed=$true; SteamLaunchForSteamInstall=$true
+        UninstallExe='UNINSTALL.bat'; UninstallTargetMod='ModB'; UninstallArguments='-HubConfirmed'; UninstallLabel='Remove King-EJ VR'
+        UninstallProbeFile='.pcvrhub_echo-generation-2-kingej_ownership.csv'; UninstallRequireProbe=$true
+        UninstallSteps=@('King-EJ: use the Hub uninstall button for files it installed.','Astienth: follow the instructions on its Discord page. Use the original copy of the game for that mod.')
+        Notice='The author tested King-EJ with Virtual Desktop XR. Use separate copies when keeping both VR mods. ViGEmBus is optional; the InputSystem mode needs no virtual gamepad driver.'
+    },
+    @{
+        Id='echo-generation-vr'; Title='Echo Generation VR'; TileTitle='Echo Generation'; Controls='MC'; UntestedInstaller=$true; PowerTier='BASIC'; HubAddedAt='2026-11-21'
+        HeaderUrl='Assets/EchoGenerationVR_header.jpg'; PortraitUrl='Assets/EchoGenerationVR_portrait.jpg'
+        SteamId='1072300'; SteamFolder='Echo Generation'; GameExe='Echo Generation.exe'
+        BaseGameProofFiles=@('Echo Generation.exe','Echo Generation_Data/globalgamemanagers')
+        FallbackPaths=@('STEAM:Echo Generation','STEAM:Echo Generation Midnight Edition','C:\Games\Echo Generation')
+        ArchiveGamePaths=@('C:\Games\Echo Generation')
+        Bat='EchoGenerationVR\START_INSTALLER.bat'; ReadmeDir='EchoGenerationVR'; Mod='Echo Generation VR'; Author='King-EJ'; Description='Midnight Edition | OpenXR'
+        Color='#20273c'; Accent='#edb665'; GithubRepo='King-EJ/Echo-Generation'; GithubReleaseAssetPatterns=@('(?i)^EchoGenerationVR[^/]*\.zip$')
+        WebVersionUrl='https://raw.githubusercontent.com/King-EJ/Echo-Generation/main/README.md'; WebVersionPattern='(?im)^# ECHO GENERATION VR v(\d+(?:\.\d+)+)'
+        ModPageUrl='https://github.com/King-EJ/Echo-Generation'; DownloadUrl='https://github.com/King-EJ/Echo-Generation/releases'
+        InfoUrl='https://discord.com/channels/747967102895390741/1573501348786212954'; DiscordInviteUrl='https://discord.gg/flat2vr'
+        VideoUrl='https://youtu.be/BfeAHnISzHE?t=69'; VideoLabel='Gameplay'
+        ArchiveDropIn=$true; ArchiveAnchor='BepInEx/plugins/EchoVR/EchoVR.dll'
+        ArchiveVersionFile='README_ECHO_GENERATION_VR.txt'; ArchiveVersionPattern='(?im)^\s*ECHO GENERATION VR\s+v(\d+(?:\.\d+)+)'
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true; SteamLaunchForSteamInstall=$true; LaunchRequiresVrEvidence=$true; LaunchExe='Echo Generation.exe'
+        ModFile='BepInEx/plugins/EchoVR/EchoVR.dll'
+        VrInstallEvidence=@('BepInEx/plugins/EchoVR/EchoVR.dll','BepInEx/plugins/EchoVR/OpenXR.dll','BepInEx/plugins/EchoVR/ViGEmClient.dll','BepInEx/core/BepInEx.Unity.IL2CPP.dll','winhttp.dll','doorstop_config.ini','dotnet/coreclr.dll','.pcvrhub_echo-generation-vr_ownership.csv','.pcvrhub_version')
+        GithubRepoVersionFile='.pcvrhub_version'; UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallLabel='Remove Echo Generation VR'
+        UninstallProbeFile='.pcvrhub_echo-generation-vr_ownership.csv'; UninstallRequireProbe=$true
+        UninstallSteps=@('Close the game. Use the Hub uninstall button to remove the installed VR files while retaining your game saves.')
+        Notice='Use the Steam Midnight Edition. The author tested with Virtual Desktop XR. ViGEmBus is optional.'
+        Tags=@('rpg','adventure','voxel','turn-based'); Quip='Back to Maple Town.'
+    },
     @{ 
         Controls    = "GP"
         # The control symbol and section communicate Gamepad. Keep the compact
@@ -6781,7 +8155,7 @@ $ownGamesGP = @(
     @{ Controls="GP"; Title="FF VII Rebirth VR"; VideoUrl="https://youtu.be/WwJYlCZmQM0?t=23"; VideoLabel="Watch gameplay"; Quip="The planet calls again. Cloud's journey, now around you."; SteamId="2909400";               Mod="R.E.A.L."; SteamFolder="FINAL FANTASY VII REBIRTH"; Description="KB&M or Gamepad VR"; Author="Luke Ross"; Bat="LukeRossVR\LukeRossVR-core.ps1"; Color="#1a1700"; Accent="#33aa99"; InfoUrl="https://www.patreon.com/realvr"; Tags=@("luke ross, final fantasy, ff7", "fantasy", "mmo", "rpg") ; ModFile="End\Binaries\Win64\RealRepo\RealVR64.dll"; ModFileAlt="End\Binaries\Win64\RealRepo_\RealVR64.dll" },
     @{ Controls="GP"; Title="FF VII Remake VR"; VideoUrl="https://www.youtube.com/watch?v=fEGt4aB-YMM"; Quip="Mako reactors, a buster sword, and all of Midgar."; SteamId="1462040";                Mod="R.E.A.L."; SteamFolder="FINAL FANTASY VII REMAKE INTERGRADE"; FallbackPaths=@("STEAM:FINAL FANTASY VII REMAKE"); Description="KB&M or Gamepad VR"; Author="Luke Ross"; Bat="LukeRossVR\LukeRossVR-core.ps1"; Color="#1a1700"; Accent="#1f7a88"; InfoUrl="https://www.patreon.com/realvr"; Tags=@("luke ross, final fantasy, ff7", "fantasy", "mmo", "rpg") ; ModFile="End\Binaries\Win64\RealRepo\RealVR64.dll"; ModFileAlt="End\Binaries\Win64\RealRepo_\RealVR64.dll" },
     @{
-        Controls='GP'; Title='GRID (2019) VR'; Id='grid-2019-vr'; HubAddedAt='2026-10-25'; UntestedInstaller=$true
+        Controls='GP'; Title='GRID (2019) VR'; Id='grid-2019-vr'; HubAddedAt='2026-10-25'; UntestedInstaller=$true; PowerTier='STRONG'
         Pill='CODIESVR'; Mod='CodiesVR (auto-update)'; Author='drowhunter'; Description='Steam DX12; cockpit VR'
         Quip='Your nemesis has requested a less personal racing line.'; QuipLast=$true
         SteamId='703860'; SteamFolder='GRID (2019)'; GameExe='Grid_dx12.exe'; FallbackPaths=@('STEAM:GRID (2019)')
@@ -6799,7 +8173,7 @@ $ownGamesGP = @(
         Tags=@('racing','sports','simulation','driving','cockpit','gamepad','wheel','openxr','codiesvr','drowhunter','untested')
     },
     @{
-        Controls='GP'; Title='GRID Legends VR'; Id='grid-legends-vr'; HubAddedAt='2026-10-25'; UntestedInstaller=$true
+        Controls='GP'; Title='GRID Legends VR'; Id='grid-legends-vr'; HubAddedAt='2026-10-25'; UntestedInstaller=$true; PowerTier='STRONG'
         Pill='CODIESVR'; Mod='CodiesVR (auto-update)'; Author='drowhunter'; Description='Steam / EA; cockpit VR'
         Quip='Seneca hired a driver. The barriers got a demolition crew.'; QuipLast=$true
         SteamId='1307710'; SteamFolder='GRID Legends'; GameExe='GridLegends.exe'; FallbackPaths=@('STEAM:GRID Legends','C:\Program Files\EA Games\GRID Legends','C:\Program Files (x86)\Origin Games\GRID Legends')
@@ -6817,7 +8191,7 @@ $ownGamesGP = @(
         Tags=@('racing','sports','simulation','driving','cockpit','gamepad','wheel','openxr','codiesvr','drowhunter','untested')
     },
     @{
-        Controls='GP'; Title='DiRT 4 VR'; Wip=$false; Id='dirt-4-vr'; HubAddedAt='2026-10-25'; UntestedInstaller=$true
+        Controls='GP'; Title='DiRT 4 VR'; Wip=$false; Id='dirt-4-vr'; HubAddedAt='2026-10-25'; UntestedInstaller=$true; PowerTier='SOLID'
         Pill='CODIESVR'; Mod='CodiesVR (auto-update)'; Author='drowhunter'; Description='Steam; rally cockpit VR'
         Quip='Your co-driver said cut. The tree disagreed.'; QuipLast=$true
         SteamId='421020'; SteamFolder='DiRT 4'; GameExe='dirt4.exe'; FallbackPaths=@('STEAM:DiRT 4')
@@ -7098,62 +8472,106 @@ $ownGamesGP = @(
         Tags=@("mario kart 64", "mario kart", "mk64", "spaghettikart", "spaghetti kart", "mario", "nintendo", "rayrod", "racing", "action", "retro", "kart racer", "arcade", "motion controls")
     },
     @{ 
-        Controls    = "GP"
+        Id          = "mass-effect-2-le-vr"
+        Controls    = "BOTH"
+        Wip=$true; UntestedInstaller=$true; PowerTier='STRONG'; InstallerStepsSource='Modules/MEVRInstaller.ps1'
         Title       = "Mass Effect 2 LE VR"
         VideoUrl    = "https://www.youtube.com/watch?v=U3i4GtCuPKE&t=228"
         SteamId     = "1328670"
         Quip        = "Assemble the team. The Omega-4 relay is a one-way trip."
-        Mod         = "MELE2-VR"
+        VideoLabel  = "VR Gameplay"
+        Mod         = "MEVR (WIP) / Gamepad"
         # ME2 had NO update signal at all - the Hub could never report a
         # new build there. Timestamp as with ME1, read from the modder's
         # zip (dxgi.dll 849,408 B, 2026-08-01 20:29). Anyone with an
         # older file on disk gets the update badge.
         ModBuildStamp = "2026-08-01 20:29"
-        Description = "Legendary Edition required"
-        Author      = "dhalcyon"
+        Description = "MEVR alpha / MELE-VR gamepad"
+        Author      = "dnehring / dhalcyon"
         Bat         = "MassEffect2VR\START_INSTALLER.bat"
+        ReadmeDir   = "MassEffect2VR"
         Color       = "#0a0e1a"
         Accent      = "#e0862a"
-        InfoUrl     = "https://www.patreon.com/dhalcyon/posts/suicide-mission-165506412"
-        ModPageUrl  = "https://www.patreon.com/dhalcyon/posts/suicide-mission-165506412"
-        DownloadUrl = "https://www.patreon.com/dhalcyon/posts/mass-effect-vr-167394663"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1568594747591884841"
+        DiscordInviteUrl = "https://discord.gg/flat2vr"
+        ModPageUrl  = "https://github.com/dnehring/MEVR"
+        DownloadUrl = "https://github.com/dnehring/MEVR/releases"
+        ModButtons=@(@{Label='Gamepad mod on Patreon';Url='https://www.patreon.com/dhalcyon/posts/mass-effect-vr-167394663'})
         SteamFolder = "Mass Effect Legendary Edition"
         FallbackPaths=@("C:\Program Files\EA Games\Mass Effect Legendary Edition", "C:\Program Files (x86)\Origin Games\Mass Effect Legendary Edition", "C:\Program Files\Epic Games\Mass Effect Legendary Edition", "EPIC:Mass Effect Legendary Edition", "XBOX:Mass Effect Legendary Edition")
         ModFile     = "Game\ME2\Binaries\Win64\dxgi.dll"
-        UninstallSteps = @(
-            "Re-run MELE2-VR.bat in ...\Game\ME2\Binaries\Win64 and follow its uninstall option - or simply delete 'dxgi.dll' and 'openxr_loader.dll' from that folder.",
-            "The base game (Legendary Edition) is left untouched."
-        )
-        Tags=@("mass effect", "mass effect 2", "mele2", "legendary edition", "shepard", "normandy", "omega", "collectors", "suicide mission", "bioware", "dhalcyon", "rpg", "action", "sci-fi", "story", "space", "shooter")
+        TwoMods=$true; CombinedModInstaller=$true; DisableSharedTwoModsFallback=$true
+        GithubRepoB='dnehring/MEVR'; GithubRepoBModSlot='A'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^MEVR-[0-9]+(?:\.[0-9]+){2,3}\.zip$')
+        GithubRepoBPresenceFile='Game\ME2\Binaries\Win64\ASI\LE2MEVR.asi'
+        GithubRepoBVersionFile='Game\ME2\Binaries\Win64\ASI\MEVR-install.json'
+        GithubRepoBVersionRegex='"modVersion"\s*:\s*"v?([0-9]+(?:\.[0-9]+)+)"'
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        ModAName='MEVR (motion controls, WIP)'; ModAButtonLabel='MEVR'; ModAInstallerChoice='motion'
+        ModASub='Game\ME2\Binaries\Win64\ASI'; ModALaunch='MEVR-Setup.exe'
+        ModAProbeFile='Game\ME2\Binaries\Win64\ASI\LE2MEVR.asi'; ModAInstalledVersionSlot='B'
+        ModARequiredFileGroups=@('Game\ME2\Binaries\Win64\ASI\MEVR-install.json','Game\ME2\Binaries\Win64\ASI\MEVR-Setup.exe','Game\ME2\Binaries\Win64\ASI\menu\main.rml')
+        ModBName='MELE-VR (gamepad)'; ModBButtonLabel='Gamepad'; ModBInstallerChoice='gamepad'
+        ModBSub='Game\Launcher'; ModBLaunch='MassEffectLauncher.exe'; ModBRouteLauncherOptional=$true
+        ModBProbeFile='Game\ME2\Binaries\Win64\dxgi.dll'; ModBInstalledVersionSlot='A'
+        ModBRequiredFileGroups=@('Game\ME2\Binaries\Win64\openxr_loader.dll','Game\ME2\Binaries\Win64\MELE2VR.ini')
+        UninstallExe='Game\ME2\Binaries\Win64\ASI\MEVR-Setup.exe'; UninstallLabel='Remove MEVR'
+        UninstallTargetMod='ModA'; UninstallProbeFile='Game\ME2\Binaries\Win64\ASI\MEVR-install.json'
+        UninstallRequireProbe=$true
+        UninstallArguments='--uninstall --keep-settings --for LE2 --game "..\..\..\..\.."'
+        UninstallSteps=@('Use Remove MEVR for the motion-control mod. The publisher setup retains your settings and restores any Gamepad mod it parked.','For the separate Gamepad mod, use the uninstall option in MELE2-VR.bat in this game''s Win64 directory.')
+        Tags=@("mevr", "motion controls", "gamepad", "wip", "dnehring", "mass effect", "mass effect 2", "mele2", "legendary edition", "shepard", "normandy", "omega", "collectors", "suicide mission", "bioware", "dhalcyon", "rpg", "action", "sci-fi", "story", "space", "shooter")
     },
     @{ 
-        Controls    = "GP"
+        Id          = "mass-effect-3-le-vr"
+        Controls    = "BOTH"
+        Wip=$true; UntestedInstaller=$true; PowerTier='STRONG'; InstallerStepsSource='Modules/MEVRInstaller.ps1'
         Title       = "Mass Effect 3 LE VR"
         VideoUrl    = "https://youtu.be/rdnmQ6vfBTk?t=690"
         SteamId     = "1328670"
         Quip        = "Assemble the team. The Omega-4 relay is a one-way trip."
-        Mod         = "MELE3-VR"
+        VideoLabel  = "VR Gameplay"
+        Mod         = "MEVR (WIP) / Gamepad"
         # ME2 had NO update signal at all - the Hub could never report a
         # new build there. Timestamp as with ME1, read from the modder's
         # zip (dxgi.dll 849,408 B, 2026-08-01 20:29). Anyone with an
         # older file on disk gets the update badge.
         ModBuildStamp = "2026-08-01 20:29"
-        Description = "Legendary Edition required"
-        Author      = "dhalcyon"
+        Description = "MEVR alpha / MELE-VR gamepad"
+        Author      = "dnehring / dhalcyon"
         Bat         = "MassEffect3VR\START_INSTALLER.bat"
+        ReadmeDir   = "MassEffect3VR"
         Color       = "#0a0e1a"
         Accent      = "#55a5d8"
-        InfoUrl     = "https://www.patreon.com/dhalcyon/posts/mass-effect-vr-167394663"
-        ModPageUrl  = "https://www.patreon.com/dhalcyon/posts/mass-effect-vr-167394663"
-        DownloadUrl = "https://www.patreon.com/dhalcyon/posts/mass-effect-vr-167394663"
+        InfoUrl     = "https://discord.com/channels/747967102895390741/1568594747591884841"
+        DiscordInviteUrl = "https://discord.gg/flat2vr"
+        ModPageUrl  = "https://github.com/dnehring/MEVR"
+        DownloadUrl = "https://github.com/dnehring/MEVR/releases"
+        ModButtons=@(@{Label='Gamepad mod on Patreon';Url='https://www.patreon.com/dhalcyon/posts/mass-effect-vr-167394663'})
         SteamFolder = "Mass Effect Legendary Edition"
         FallbackPaths=@("C:\Program Files\EA Games\Mass Effect Legendary Edition", "C:\Program Files (x86)\Origin Games\Mass Effect Legendary Edition", "C:\Program Files\Epic Games\Mass Effect Legendary Edition", "EPIC:Mass Effect Legendary Edition", "XBOX:Mass Effect Legendary Edition")
         ModFile     = "Game\ME3\Binaries\Win64\dxgi.dll"
-        UninstallSteps = @(
-            "Re-run MELE3-VR.bat in ...\Game\ME3\Binaries\Win64 and follow its uninstall option - or simply delete 'dxgi.dll' and 'openxr_loader.dll' from that folder.",
-            "The base game (Legendary Edition) is left untouched."
-        )
-        Tags=@("mass effect", "mass effect 2", "mele2", "legendary edition", "shepard", "normandy", "omega", "collectors", "suicide mission", "bioware", "dhalcyon", "rpg", "action", "sci-fi", "story", "space", "shooter")
+        TwoMods=$true; CombinedModInstaller=$true; DisableSharedTwoModsFallback=$true
+        GithubRepoB='dnehring/MEVR'; GithubRepoBModSlot='A'
+        GithubRepoBReleaseAssetPatterns=@('(?i)^MEVR-[0-9]+(?:\.[0-9]+){2,3}\.zip$')
+        GithubRepoBPresenceFile='Game\ME3\Binaries\Win64\ASI\LE3MEVR.asi'
+        GithubRepoBVersionFile='Game\ME3\Binaries\Win64\ASI\MEVR-install.json'
+        GithubRepoBVersionRegex='"modVersion"\s*:\s*"v?([0-9]+(?:\.[0-9]+)+)"'
+        NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        ModAName='MEVR (motion controls, WIP)'; ModAButtonLabel='MEVR'; ModAInstallerChoice='motion'
+        ModASub='Game\ME3\Binaries\Win64\ASI'; ModALaunch='MEVR-Setup.exe'
+        ModAProbeFile='Game\ME3\Binaries\Win64\ASI\LE3MEVR.asi'; ModAInstalledVersionSlot='B'
+        ModARequiredFileGroups=@('Game\ME3\Binaries\Win64\ASI\MEVR-install.json','Game\ME3\Binaries\Win64\ASI\MEVR-Setup.exe','Game\ME3\Binaries\Win64\ASI\menu\main.rml')
+        ModBName='MELE-VR (gamepad)'; ModBButtonLabel='Gamepad'; ModBInstallerChoice='gamepad'
+        ModBSub='Game\Launcher'; ModBLaunch='MassEffectLauncher.exe'; ModBRouteLauncherOptional=$true
+        ModBProbeFile='Game\ME3\Binaries\Win64\dxgi.dll'; ModBInstalledVersionSlot='A'
+        ModBRequiredFileGroups=@('Game\ME3\Binaries\Win64\openxr_loader.dll','Game\ME3\Binaries\Win64\MELE3VR.ini')
+        UninstallExe='Game\ME3\Binaries\Win64\ASI\MEVR-Setup.exe'; UninstallLabel='Remove MEVR'
+        UninstallTargetMod='ModA'; UninstallProbeFile='Game\ME3\Binaries\Win64\ASI\MEVR-install.json'
+        UninstallRequireProbe=$true
+        UninstallArguments='--uninstall --keep-settings --for LE3 --game "..\..\..\..\.."'
+        UninstallSteps=@('Use Remove MEVR for the motion-control mod. The publisher setup retains your settings and restores any Gamepad mod it parked.','For the separate Gamepad mod, use the uninstall option in MELE3-VR.bat in this game''s Win64 directory.')
+        Tags=@("mevr", "motion controls", "gamepad", "wip", "dnehring", "mass effect", "mass effect 3", "mele3", "legendary edition", "shepard", "normandy", "omega", "collectors", "suicide mission", "bioware", "dhalcyon", "rpg", "action", "sci-fi", "story", "space", "shooter")
     },
     @{ Controls="GP"; Title="Mega Man Star Force Legacy VR"; VideoUrl="https://youtu.be/oIjb5ArHI_M?t=33"; VideoLabel="Watch gameplay"; Quip="Transer online. EM Wave Change, Geo - ride on!"; SteamId="3500390"; PortraitUrl="Assets/MegaManStarForce_portrait.jpg"; HeaderUrl="Assets/MegaManStarForce_header.jpg"; Mod="REF (auto-update)"; SteamFolder="Mega Man Star Force Legacy Collection"; FallbackPaths=@('STEAM:MMSFLEGACYCOLLECTION','STEAM:MegaManStarForceLegacyCollection','STEAM:MegaMan StarForce LegacyCollection'); Description="KB`&M or Gamepad VR"; Author="praydog"; GitHubNightly="praydog/REFramework-nightly"; Bat="REFrameworkVR\START_INSTALLER.bat"; GameExe='MEGAMAN_STARFORCE_Legacy_Collection.exe'; Color="#001a1a"; Accent="#00cccc"; InfoUrl="https://github.com/praydog/REFramework"; Tags=@("mega man star force", "reframework", "praydog", "action", "rpg", "jrpg"); ModFile="openxr_loader.dll" },
     @{ Controls="GP"; Title="Mirage Feathers VR"; VideoUrl="https://www.youtube.com/watch?v=SSebsIfxrVk"; VideoLabel="Watch gameplay"; SteamId="2719060"; Mod="MirageFeathers_VR v1.0.0"; SteamFolder="Mirage Feathers"; FallbackPaths=@("STEAM:MirageFeathers", "STEAM:Mirage Feathers Demo", "STEAM:MirageFeathersDemo"); Description="Discord login, Demo or Full"; Author="Astienth"; Bat="MirageFeathersVR\START_INSTALLER.bat"; Color="#180814"; Accent="#88ccdd"; InfoUrl="https://discord.com/channels/1001138422972432597/1325853693530079232/1325853693530079232"; Tags=@("mirage feathers", "miragefeathers", "astienth", "rail shooter", "shooter", "shmup", "after burner", "space harrier", "hang on", "super scaler", "anime", "arcade", "indie"); ModFile="BepInEx\plugins\MirageFeathers_VR.dll"; UninstallSteps=@("To play flat without removing anything, use the Flat / VR switch on this game's page in the Hub - it parks the mod's loader for you, and one click brings VR back.", "To remove it completely, delete winhttp.dll and the BepInEx folder from the folder the mod was installed into.") },
@@ -7409,8 +8827,8 @@ $ownGamesGP = @(
         GithubRepo='praydog/REFramework-nightly'; GithubPrerelease=$false; GithubReleaseAssetPatterns=@('(?i)^REFramework\.zip$'); GithubRepoModSlot='B'; GithubRepoPresenceFile='_vrmods\pragmata\legacy\dinput8.dll'; GithubRepoVersionFile='_vrmods\pragmata\legacy\.pcvrhub_version'
         GithubRepoB='scubasteve2365/Pragmata-VR'; GithubRepoBPrerelease=$true; GithubRepoBReleaseAssetPatterns=@('(?i)^PragmataVR_.*\.zip$'); GithubRepoBModSlot='A'; GithubRepoBPresenceFile='_vrmods\pragmata\modern\PDAFWPlugin.dll'; GithubRepoBVersionFile='_vrmods\pragmata\modern\.pcvrhub_version'
         TwoMods=$true; CombinedModInstaller=$true; DisableSharedTwoModsFallback=$true; AlternativeInstallerLabel='Install / manage VR mods'; NoVersionSeed=$true; InstallerMustWriteVersion=$true
-        ModAName='Pragmata VR (scubasteve)'; ModAButtonLabel='Pragmata VR'; ModAInstallerChoice='modern'; ModASub='_vrmods\pragmata\launch'; ModALaunch='modern.vbs'; ModAProbeFile='_vrmods\pragmata\modern\PragmataVR_README.txt'; ModARequiredFileGroups=@('_vrmods\pragmata\modern\dinput8.dll','_vrmods\pragmata\modern\openxr_loader.dll','_vrmods\pragmata\modern\PDAFWPlugin.dll')
-        ModBName='Legacy REFramework'; ModBButtonLabel='Legacy REF'; ModBInstallerChoice='legacy'; ModBSub='_vrmods\pragmata\launch'; ModBLaunch='legacy.vbs'; ModBProbeFile='_vrmods\pragmata\legacy\dinput8.dll'; ModBRequiredFileGroups=@('_vrmods\pragmata\legacy\openxr_loader.dll')
+        ModAName='Pragmata VR (scubasteve)'; ModAButtonLabel='Pragmata VR'; ModAInstallerChoice='modern'; ModASub='_vrmods\pragmata\launch'; ModALaunch='modern.ps1'; ModAProbeFile='_vrmods\pragmata\modern\PragmataVR_README.txt'; ModARequiredFileGroups=@('_vrmods\pragmata\modern\dinput8.dll','_vrmods\pragmata\modern\openxr_loader.dll','_vrmods\pragmata\modern\PDAFWPlugin.dll')
+        ModBName='Legacy REFramework'; ModBButtonLabel='Legacy REF'; ModBInstallerChoice='legacy'; ModBSub='_vrmods\pragmata\launch'; ModBLaunch='legacy.ps1'; ModBProbeFile='_vrmods\pragmata\legacy\dinput8.dll'; ModBRequiredFileGroups=@('_vrmods\pragmata\legacy\openxr_loader.dll')
         ModFile='openxr_loader.dll'; VrInstallEvidence=@(); NeverSteamLaunch=$true
         VrInstallEvidenceRoutes=@(
             @{Files=@('_vrmods\pragmata\modern\dinput8.dll','_vrmods\pragmata\modern\openxr_loader.dll','_vrmods\pragmata\modern\PDAFWPlugin.dll','_vrmods\pragmata\modern\PragmataVR_README.txt')},
@@ -7654,8 +9072,8 @@ $ownGamesGP = @(
         Bat         = "SonicRoboBlast2VR\START_INSTALLER.bat"
         Color       = "#0c1540"
         Accent      = "#f0b420"
-        InfoUrl     = "https://github.com/RaYRoD-TV/SRB2-VR"
-        ModPageUrl  = "https://github.com/RaYRoD-TV/SRB2-VR"
+        InfoUrl     = "https://rayrodtv.com/"
+        ModPageUrl  = "https://rayrodtv.com/"
         DownloadUrl = "https://github.com/RaYRoD-TV/MVRH/releases/latest"
         # Background update check: the Hub compares the GitHub latest
         # tag against .installed_version (written verbatim by the
@@ -7732,7 +9150,7 @@ $ownGamesGP = @(
     @{ Controls="GP"; Title="Spiderman Miles Morales VR"; VideoUrl="https://www.youtube.com/watch?v=gD-j2ydkENQ"; Quip="Take the leap, Miles. Harlem's skyline is yours."; SteamId="1817190";      Mod="R.E.A.L."; SteamFolder="Marvel's Spider-Man Miles Morales"; Description="KB`&M or Gamepad VR"; Author="Luke Ross"; Bat="LukeRossVR\LukeRossVR-core.ps1"; Color="#1a1700"; Accent="#aa2266"; InfoUrl="https://www.patreon.com/realvr"; Tags=@("luke ross, spider-man, miles morales, marvel", "action", "open world", "story") ; ModFile="RealRepo\RealVR64.dll"; ModFileAlt="RealRepo_\RealVR64.dll" },
     @{ Controls="GP"; Title="Spiderman Remastered"; VideoUrl="https://youtu.be/1iIaCNRqJLs?t=395"; Quip="With great power... swing across New York yourself."; SteamId="1817070";         Mod="R.E.A.L."; SteamFolder="Marvel's Spider-Man Remastered"; Description="KB`&M or Gamepad VR"; Author="Luke Ross"; Bat="LukeRossVR\LukeRossVR-core.ps1"; Color="#1a1700"; Accent="#cc2233"; InfoUrl="https://www.patreon.com/realvr"; Tags=@("luke ross, spider-man, spiderman, marvel", "action", "open world", "story") ; ModFile="RealRepo\RealVR64.dll"; ModFileAlt="RealRepo_\RealVR64.dll" },
     @{
-        Id="star-fox-enhanced-vr"; Controls="GP"; Title="Star Fox Enhanced PCVR"; TileTitle="Star Fox Enhanced"; Wip=$true; HubAddedAt="2026-10-03"; VideoUrl="https://www.youtube.com/watch?v=ckykK-I3kC0"; VideoLabel="Watch gameplay (not VR)"
+        Id="star-fox-enhanced-vr"; Controls="GP"; Title="Star Fox Enhanced PCVR"; TileTitle="Star Fox Enhanced"; Wip=$true; HubAddedAt="2026-10-03"; VideoUrl="https://www.youtube.com/watch?v=ckykK-I3kC0"; VideoLabel="Gameplay"
         Quip="Good luck, Fox. Slippy promised to stay out of the way this time."; QuipLast=$true
         Mod="Star Fox Enhanced (auto-update)"; Author="KandoWontU"; Description="Own SNES ROM; alpha"
         Bat="StarFoxEnhancedVR\START_INSTALLER.bat"; ReadmeDir="StarFoxEnhancedVR"; Color="#101b36"; Accent="#e4ad36"
@@ -7740,6 +9158,7 @@ $ownGamesGP = @(
         InfoUrl="https://github.com/kandowontu2/starfox-enhanced"; ModPageUrl="https://github.com/kandowontu2/starfox-enhanced"; DownloadUrl="https://github.com/kandowontu2/starfox-enhanced/releases"
         GithubRepo="kandowontu2/starfox-enhanced"; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^StarFoxEnhanced-[0-9].*-windows-pcvr\.zip$'); NoVersionSeed=$true
         SteamFolder="Star Fox Enhanced PCVR"; VrInstallRoot="C:\Games\Star Fox Enhanced PCVR"; DurableInstallRoots=@("C:\Games\Star Fox Enhanced PCVR","D:\Games\Star Fox Enhanced PCVR","E:\Games\Star Fox Enhanced PCVR")
+        FallbackPaths=@('C:\Games\Star Fox Enhanced PCVR')
         ModFile="LAUNCH-PCVR.bat"; LaunchExe="LAUNCH-PCVR.bat"; NeverSteamLaunch=$true; StandaloneVR=$true
         VrInstallEvidence=@("LAUNCH-PCVR.bat","starfox_pcvr.exe","starfox_asset_builder.exe","Starfox-Assets.BIN",".pcvrhub_starfoxenhanced_ownership.csv",".pcvrhub_version")
         UninstallExe="UNINSTALL.bat"; UninstallLabel="Remove Star Fox Enhanced"; UninstallProbeFile=".pcvrhub_starfoxenhanced_ownership.csv"; UninstallArguments="-HubConfirmed"; UninstallRequireProbe=$true
@@ -8064,27 +9483,6 @@ $ownGamesGP = @(
 # External installers - alphabetical (HL episodes under Half-Life)
 # -------------------------------------------------------
 $externalGames = @(
-    @{
-        Id='dead-space-2008-vr'; Title='Dead Space (2008) VR'; TileTitle='Dead Space (2008)'; Controls='MC'; Roomscale=$true
-        Type='external'; SteamId='17470'; SteamFolder='Dead Space'; GameExe='Dead Space.exe'; LaunchExe='Dead Space.exe'
-        SteamLaunchForSteamInstall=$true; LaunchRequiresVrEvidence=$true
-        FallbackPaths=@('STEAM:Dead Space','GOG:Dead Space','GOG:Dead Space (2008)')
-        Mod='DSVR (auto-update)'; Author='Talemann'; Description='Steam / GOG original; OpenXR'; ReadmeDir='DeadSpace2008VR'
-        Color='#152327'; Accent='#60b8c7'; VideoUrl='https://www.youtube.com/watch?v=3ba0O3faXs0'; VideoLabel='Watch VR gameplay'
-        PortraitUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/17470/library_600x900.jpg'
-        HeaderUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/17470/header.jpg'
-        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/17470/0000006481.1920x1080.jpg'
-        InfoUrl='https://dspacevr.com/info.html'; Url='https://dspacevr.com/'
-        DownloadUrl='https://dspacevr.com/index.html#dl'
-        ModButtons=@(@{Label='Get Installer'; Url='https://dspacevr.com/index.html#dl'},@{Label='Mod Page'; Url='https://dspacevr.com/info.html'})
-        WebVersionUrl='https://dspacevr.com/download.js'
-        WebVersionPattern='(?m)^\s*var\s+DOWNLOAD_URL\s*=\s*"https://(?:www\.)?biohazardvr\.com/downloads/click\.php\?id=DSVR_([0-9]+(?:\.[0-9]+){1,3})_Setup\.exe"\s*;'
-        PublisherInnoAppId='{C4BFC59C-31CF-476B-B8DD-D200AFFD8686}'
-        ModFile='dsvr_core.dll'; VrInstallEvidence=@('dinput8.dll','openxr_loader.dll','d3d9_dxvk.dll|d3d9_dgvoodoo.dll','dsvr\dsvr_settings.ini')
-        UninstallSteps=@('Close the game. Use the DSVR entry in Windows Installed apps to run the publisher uninstaller.','The setup can patch the original executable. If the game needs repair after removing DSVR, verify the original game files through Steam or GOG.')
-        Quip='Somebody has to fix the Ishimura.'
-        Tags=@('dead space','dead space 2008','isaac clarke','ishimura','talemann','survival horror','sci-fi','action','motion controls','roomscale','openxr','steam','gog')
-    },
     @{ 
         Controls    = "MC"
         Title       = "Crysis VR"; Roomscale=$true; Gem=$true
@@ -8357,6 +9755,7 @@ $externalGames = @(
     @{
         Controls    = "MC"
         Title       = "Halo CE VR"; Gem=$true
+        FallbackPaths = @('%ProgramFiles(x86)%\Microsoft Games\Halo','%ProgramFiles%\Microsoft Games\Halo','C:\Games\Halo','C:\HaloVRMod\Halo')
         VideoUrl    = "https://youtu.be/KV-SMBYu7IY?t=126"
         Quip        = "Reclaimer, the ring is yours to walk. Finish the fight in VR."
         # Targets the original 2003 retail PC Halo: Combat Evolved only -
@@ -9022,7 +10421,7 @@ $reviewedNexusUpdates = @{
 $runtimeAssetSelectors = @{
     'GameOrDie007/RazeXR-PCVR' = @('(?i)^RazeXR-PCVR-[0-9].*-PCVR\.zip$')
     'jplakon/CallOfDuty4_VR' = @('(?i)^KisakCOD-VR-.*\.zip$','(?i)^KisakCOD-VR-.*-Setup\.exe$')
-    'DR-89/fear-vr' = @('(?i)^fearvr-.*-overlay\.zip$','(?i)^FearVR-Setup-.*\.exe$')
+    'DR-89/fear-vr' = @('(?i)^fearvr-.*-overlay\.zip$')
     'Alex-LeTux/perfect_dark_VR' = @('(?i)^Perfect_Dark_PCVR_NTSC_.*\.zip$')
     'GameOrDie007/Quake-PCVR' = @('(?i)^Quake-PCVR-[0-9].*\.zip$')
     'GameOrDie007/Quake-II-PCVR' = @('(?i)^Quake-II-PCVR-[0-9].*\.zip$')
@@ -9076,16 +10475,16 @@ foreach($game in $ownGames){
         'BigManLucaVR/BO1VR'='Beta1.2'
         'Aeka0/Overlord'='v0.7.0-beta'
         'rubocopter/call_of_juarez_vr'='v0.1.0-prealpha.7'
-        'ArcadaLabs-Jason/EternalVR'='v0.1.94'
+        'ArcadaLabs-Jason/EternalVR'='v0.1.102'
         'THEwill2002/Fallout3VR'='v0.1.0-alpha.6-rc.25'
         'no6969el/GEVR'='vr457'
         'Icedomega13/HouseOfTheDead2VROG'='v0.3.0-alpha.28'
         'Kvasir94/Killing-Floor-2-VR'='v0.3.0-alpha.20261106'
         'letsgosportsteam/mirrors-edge-vr-mod'='v0.2.2-alpha'
-        'NotLooky/BannerlordVR'='v0.3.1.1'
+        'NotLooky/BannerlordVR'='v0.3.5'
         'onetin84/Wet-Reality-XR-PWS1'='v1.36.0-beta'
         'onetin84/Wet-Reality-XR-PWS2'='v1.123.2-beta'
-        'Destroyjevski/SuperMario3DWorld-VR'='alpha-1.6b'
+        'Svveepa/SuperMario3DWorld-VR'='alpha-1.6b'
         'VinceCrusty/TurokVR'='0.94.0-beta'
         'atrblizzard/vtmb-vr'='v0.5-preview'
         'StrikeZoneVR-hub/OutlastVR'='v1.1-beta'
@@ -9102,6 +10501,19 @@ foreach($game in $ownGames){
 # Compact tile-only captions. Full Mod/Author remain the identity and detail text.
 & {
     $tileModCaptions=@{
+        'doom-vr'='Game Or Die / GZDoomVR'
+        'doom-2-vr'='Game Or Die / GZDoomVR'
+        'heretic-vr'='Game Or Die / GZDoomVR'
+        'hexen-vr'='Game Or Die / GZDoomVR'
+        'strife-vr'='Game Or Die / GZDoomVR'
+        'dying-light-vr'='Dying Light (auto-update)'
+        'max-payne-1-vr'='Max Payne (auto-update)'
+        'metro-exodus-vr'='Metro (auto-update)'
+        'moon-sweepers-vr'='Moon Sweep (auto-update)'
+        'x-wing-alliance-vr'='OpenXWA (auto-update)'
+        'nfsmw-2005-immersion-vr'='MW 2005 Immersion Pack'
+        'ori-blind-forest-vr'='OriVR (auto-update)'
+        'persona-5-royal-vr'='P5R VR (auto-update)'
         'among-the-sleep-vr'='Among Sleep (auto-update)'
         'arx-fatalis-vr'='ArxLib (auto-update)'
         'balatro-vr'='Balatro (auto-update)'
@@ -9189,7 +10601,7 @@ foreach($game in $ownGames){
 & {
     $summaryCaptions=@{
         'aliens-versus-predator-2-vr'='Free; SteamVR; hands'
-        'beyond-two-souls-vr'='Steam tested; others TBD'
+        'beyond-two-souls-vr'='Steam / Epic per author'
         'kerbal-space-program'='CKAN; native VR'
         'gothic-3-vr'='Motion combat · VR copy'
         'life-is-strange-bts'='Original + Remaster'
@@ -9296,17 +10708,6 @@ foreach($game in $ownGames){
     )
     $reFrameworkGames = @('resident-evil-2r-vr','resident-evil-3r-vr','resident-evil-7-vr')
     $reFrameworkGuide = 'https://cursey.github.io/reframework-book/troubleshooting/VR-Troubleshooting.html#common-fixes'
-    $ttwvrControls = 'https://discord.com/channels/1570233209462194208/1570243281382670581/1570269424752136334'
-    $ttwvrHeight = @{
-        Id = 'ttwvr-height'
-        Label = 'TTWVR: wrong height or accidental sneaking'
-        Guess = 'TTWVR calibrates standing height when the headset connects, then adjusts to your playing position in-game.'
-        Steps = @(
-            'Stand upright while connecting the headset to Virtual Desktop or SteamVR, then launch from the mod manager.'
-            'In-game, sit or stand as you plan to play. Hold both arms straight forward and squeeze both triggers until the controllers vibrate.'
-        )
-        Url = $ttwvrControls
-    }
     $hl2Issues = @(
         @{
             Id = 'hl2vr-openvr'
@@ -9382,7 +10783,510 @@ foreach($game in $ownGames){
         )
         Url = 'https://github.com/GrayHorizon-mod/Forza-Horizon-VR#quick-start'
     }
+    $grayHorizonThreadedFps = @{
+        Id = 'grayhorizon-threaded-fps'
+        Label = 'Frame rate drops sharply after updating GrayHorizon'
+        Guess = 'The GrayHorizon 1.5.0 notes identify multi-threaded frame handling as a setting to try when a setup becomes unusually slow.'
+        Steps = @(
+            'In GrayHorizon Settings > Options, turn off Multi-threaded frame handling.'
+            'Retry the same scene with your other settings unchanged and compare the result.'
+        )
+        Url = 'https://github.com/GrayHorizon-mod/Forza-Horizon-VR/releases/tag/v1.5.0'
+    }
+    $mevrEntitlementIssue = @{
+        Id = 'mevr-ea-entitlement'
+        Label = 'EA app stays on Preparing Game or validating entitlements'
+        Guess = 'MEVR documents that a plain Steam launch can stall before its launcher takes over.'
+        Steps = @(
+            'Check Game/Launcher/Logs/MEVRLoader.log. A line saying the launcher was started without -game indicates that the MEVR loader forwarded the normal launch.'
+            'Try signing out of the EA app and back in or using its App Recovery tool, then retry the normal Steam launch.'
+        )
+        Url = 'https://discord.com/channels/747967102895390741/1568594747591884841/1573755460148797502'
+        Mode = 'ModA'
+    }
     $launchIssues = @{
+        'time-crisis-vr' = @(
+            @{
+                Id = 'tc1-openxr'
+                Label = 'Game opens on the monitor or cannot start VR'
+                Guess = 'Time Crisis needs an active PCVR headset session and OpenXR with OpenGL 4.3 support.'
+                Steps = @(
+                    'Connect the headset and select your active OpenXR runtime before starting the game''s VR launcher.'
+                    'If the selected runtime lacks OpenGL support, try Play SteamVR.cmd in the installed game folder. A USB/ADB connection alone is not a PCVR session.'
+                )
+                Url = 'https://github.com/DR-89/time-crisis-vr/blob/v0.9.5/docs/PCVR.md'
+            }
+            @{
+                Id = 'tc1-stage2'
+                Label = 'Game closes near the Stage 2 chandelier or stairs'
+                Guess = 'The publisher is collecting reports for the Stage 2 crash.'
+                Steps = @(
+                    'Record the mod version, headset, active OpenXR runtime and exactly when the crash occurred.'
+                    'Follow the publisher''s Stage 2 report instructions to collect the requested diagnostics.'
+                )
+                Url = 'https://github.com/DR-89/time-crisis-vr/blob/v0.8.4/docs/STAGE2-REPORTS.md'
+            }
+        )
+        'time-crisis-2-vr' = @(
+            @{
+                Id = 'tc2-headset'
+                Label = 'XR_ERROR_FORM_FACTOR_UNAVAILABLE when starting'
+                Guess = 'OpenXR cannot find an available headset on the selected runtime.'
+                Steps = @(
+                    'Wake and connect the headset. Verify that it is visible in the active OpenXR runtime.'
+                    'Use an OpenXR runtime with OpenGL support, restart the VR launcher and check tc2.log if the error returns.'
+                )
+                Url = 'https://github.com/DR-89/time-crisis-2-vr/blob/v0.4.1/docs/PCVR.md'
+            }
+        )
+        'mgs4-pcvr' = @(
+            @{
+                Id = 'mgs4-dx11'
+                Label = 'Game launches flat or closes before VR'
+                Guess = 'The mod targets the DirectX 11 launch mode of the Steam Master Collection edition.'
+                Steps = @(
+                    'Disconnect other graphics injectors for this game during diagnosis, then select DirectX 11 in the game''s launcher.'
+                    'If the problem continues, attach this session''s mgs4vr_<module>_<process id>.txt status files and mgs4vr.ini to the author''s issue report.'
+                )
+                Url = 'https://github.com/Shiffo0/MGS4-PCVR'
+            }
+            @{
+                Id = 'mgs4-menu'
+                Label = 'Laser pointer does not work in the title menu'
+                Guess = 'The author lists this as a known limitation, including after Exit to title.'
+                Steps = @(
+                    'Use the stick to navigate the title and main menus.'
+                )
+                Url = 'https://github.com/Shiffo0/MGS4-PCVR#known-issues'
+            }
+            @{
+                Id = 'mgs4-cqc'
+                Label = 'Movement changes after a CQC action or locker'
+                Guess = 'The author describes the left stick retaining third-person movement after these actions.'
+                Steps = @(
+                    'Press A twice to exit and re-enter first person.'
+                )
+                Url = 'https://github.com/Shiffo0/MGS4-PCVR#known-issues'
+            }
+        )
+        'wobbly-life-vr' = @(
+            @{
+                Id = 'wobbly-flat'
+                Label = 'Steam opens the wrong launch mode or VR stays black'
+                Guess = 'The mod uses the Steam Workshop launch option and runs in single player.'
+                Steps = @(
+                    'In Steam, select Steam Workshop to start Wobbly Life.exe. Enter a single-player game.'
+                    'If the headset stays black, add -force-d3d11 to Steam Launch Options and restart with your VR runtime connected.'
+                )
+                Url = 'https://github.com/King-EJ/Wobbly-Life-VR'
+            }
+        )
+        'flatout-2-vr' = @(
+            @{
+                Id = 'flatout-steam-awards'
+                Label = 'Game closes with PropertyDb: GameFlow.Awards not found'
+                Guess = 'A Steam game update broke startup with FlatOut 2 VR 1.6.13 and older. The author fixed it in 1.6.14.'
+                Steps = @('Update FlatOut 2 VR in the Hub to 1.6.14 or newer, then try Play FlatOut 2 again.')
+                Url = 'https://discord.com/channels/747967102895390741/1562906079975710860/1570561130265317459'
+            }
+            @{
+                Id = 'flatout-runtime'
+                Label = 'Waiting for SteamVR or VR did not start'
+                Guess = 'FlatOut 2 needs a 32-bit OpenXR runtime.'
+                Steps = @(
+                    'Start SteamVR before launch and use Runtime=steamvr in scripts/FO2VR.ini. In the Steam launch dialog choose Play FlatOut 2.'
+                    'For Virtual Desktop connect first and set Runtime to virtualdesktop-openxr-32.json using its full path. Check scripts/FO2VR.log if VR still fails.'
+                )
+                Url = 'https://github.com/Saikava/flatout2-vr#troubleshooting'
+            }
+            @{
+                Id = 'flatout-stuck-loading'
+                Label = 'Race freezes at the loading screen'
+                Guess = 'The author documents a 32-bit memory limit when FlatOut2_d3d9.log reports Memory allocation failed.'
+                Steps = @(
+                    'Check FlatOut2_d3d9.log for that message. If present, check that LargeAddressAware=1 is enabled in scripts/FO2VR.ini and the game folder is writable.'
+                    'If the error continues, share scripts/FO2VR.log and the affected track with the author.'
+                )
+                Url = 'https://github.com/Saikava/flatout2-vr#troubleshooting'
+            }
+            @{
+                Id = 'flatout-no-window'
+                Label = 'Steam shows the game running but no window opens'
+                Guess = 'An older mod install can leave its DXVK d3d9.dll in the game root. Current releases use scripts/dxvk_d3d9.dll.'
+                Steps = @(
+                    'Close the running game. If you recognize the old root d3d9.dll as DXVK from this mod, move it out of the game folder and start the game again.'
+                )
+                Url = 'https://github.com/Saikava/flatout2-vr#troubleshooting'
+            }
+            @{
+                Id = 'flatout-stunt-menu-controls'
+                Label = 'VR controls stop responding in stunt results or race menus'
+                Guess = 'The mod author fixed the stunt results controls and race pause handling in FlatOut 2 VR 1.6.2.'
+                Steps = @(
+                    'Update the VR mod through the Hub if you are on an earlier version.'
+                    'If the issue persists, send scripts/FO2VR.log and say which menu failed.'
+                )
+                Url = 'https://github.com/Saikava/flatout2-vr/issues/2#issuecomment-6394611768'
+            }
+        )
+        'gran-turismo-2-pcvr-092' = @(
+            @{
+                Id = 'gt2-disc'
+                Label = 'Game cannot recognise the Gran Turismo 2 disc'
+                Guess = 'The port reads raw PlayStation disc sectors. A 2048-byte ISO omits the data the port needs.'
+                Steps = @(
+                    'Select the matching CUE and BIN from your own Arcade or Simulation disc dump. Keep the files referenced by the CUE next to it.'
+                    'Use Start in VR with the headset connected after the disc is registered.'
+                )
+                Url = 'https://github.com/dubrovskiy-yevhen-stakelogic/gt-2-pc/blob/main/docs/PCVR.md'
+            }
+        )
+        'metro-exodus-vr' = @(
+            @{
+                Id = 'metro-edition'
+                Label = 'Launcher cannot find the supported game or closes at startup'
+                Guess = 'The publisher currently lists the Standard Steam edition as supported. Enhanced Edition and the Epic/GOG builds have different compatibility.'
+                Steps = @(
+                    'Check that you selected the Standard Edition. Open Steam and your active VR runtime, then run MetroExodusVR.exe.'
+                    'Keep the game window focused while it starts.'
+                )
+                Url = 'https://github.com/RippeR37/MetroExodusVR#requirements-and-compatibility'
+            }
+            @{
+                Id = 'metro-upscaler-startup'
+                Label = 'VR upscaler appears to reset after restarting'
+                Guess = 'The developer explains that the first TAA line in the log is expected even when the game later switches to DLSS.'
+                Steps = @('After the game loads, check Options > VR > Graphics for the active upscaler.', 'If it still shows TAA, reselect the upscaler and attach the hook log from the affected mod version when reporting it.')
+                Url = 'https://github.com/RippeR37/MetroExodusVR/issues/36#issuecomment-7065632519'
+            }
+            @{
+                Id = 'metro-steam-frame-bumpers'
+                Label = 'Steam Frame bumpers jump or crouch instead of firing'
+                Guess = 'The default game binds LB and RB to jump and crouch. SteamVR and the game apply separate bindings.'
+                Steps = @('On 0.9.3 or newer, first try the mod''s Steam Frame defaults. If you prefer the bumpers as triggers, change those bindings in SteamVR.')
+                Url = 'https://github.com/RippeR37/MetroExodusVR/issues/34#issuecomment-7065764116'
+            }
+            @{
+                Id = 'metro-vdxr-startup-crash'
+                Label = 'Metro Exodus VR crashes during startup with VDXR'
+                Guess = 'The mod author fixed a Virtual Desktop OpenXR startup crash in 0.9.1. A crash on a later version needs its own hook log.'
+                Steps = @(
+                    'If you are on a version older than 0.9.1, update Metro Exodus VR through the Hub.'
+                    'If it still crashes, try SteamVR as the OpenXR runtime for comparison. In the mod''s beta-bug-reports channel, attach the failed run''s <date>-<time>-hook-<number>.log from versions/<mod version>/logs and name the runtime.'
+                )
+                Url = 'https://discord.com/channels/747967102895390741/1555645599767068672/1573837814603448562'
+            }
+        )
+        'dying-light-vr' = @(
+            @{
+                Id = 'dying-light-proton-starts-flat'
+                Label = 'Dying Light starts on the monitor only under Proton'
+                Guess = 'A community test on Steam and Proton found that the Wine built-in XInput library could load before the game-folder mod proxy.'
+                Steps = @(
+                    'Confirm the official launcher shows VR mode and that SteamVR is ready as the active OpenXR runtime.'
+                    'If it still starts flat, see the linked community report for a per-game xinput1_3 override scoped to DyingLightGame.exe. The reported setup used native Steam and GE-Proton10-34.'
+                )
+                Url = 'https://github.com/bymodify-ux/Dying-Light-VR/issues/9'
+            }
+            @{
+                Id = 'dying-light-render-artifacts'
+                Label = 'Dying Light VR has a brief smeared eye or grainy image when turning'
+                Guess = 'Version 1.065 contains AFW and DLSS/DLAA changes for these reported symptoms.'
+                Steps = @(
+                    'Check that the VR port is at least 1.065 and reproduce the same scene.'
+                    'If the picture remains smeared or grainy, include the mod log, selected upscaler and AFW setting in the report.'
+                )
+                Url = 'https://github.com/bymodify-ux/Dying-Light-VR/releases/tag/v1.065'
+            }
+            @{
+                Id = 'dying-light-steam-frame-binding'
+                Label = 'Steam Frame buttons trigger the wrong action'
+                Guess = 'A community report found that the recommended Steam Frame mapping corrected the controls on one setup.'
+                Steps = @(
+                    'Try the recommended controller mapping for this game in SteamVR and retest the buttons.'
+                    'If the buttons are still wrong, report your store edition, installed VR mod version and selected mapping.'
+                )
+                Url = 'https://github.com/bymodify-ux/Dying-Light-VR/issues/5'
+            }
+        )
+        'moon-sweepers-vr' = @(
+            @{
+                Id = 'moon-flat'
+                Label = 'Moon Sweepers starts on the monitor only'
+                Guess = 'The author lists SteamVR startup order and an unloaded BepInEx patcher among the checks.'
+                Steps = @(
+                    'Exit the game and start SteamVR before relaunching it.'
+                    'Check BepInEx/LogOutput.log for Chainloader startup complete and the patcher folder BepInEx/patchers/MoonSweepers.ModEngine.'
+                )
+                Url = 'https://github.com/VEEERRR77/Moon-Sweepers-VR#troubleshooting'
+            }
+            @{
+                Id = 'moon-buttons'
+                Label = 'Tracked motion controller buttons do nothing'
+                Guess = 'SteamVR may have selected a different controller binding.'
+                Steps = @(
+                    'Open SteamVR Settings, go to Controllers and Manage Controller Bindings, then select Moon Sweepers and use the default binding.'
+                )
+                Url = 'https://github.com/VEEERRR77/Moon-Sweepers-VR#troubleshooting'
+            }
+        )
+        'x-wing-alliance-vr' = @(
+            @{
+                Id = 'xwa-base-files'
+                Label = 'OpenXWA cannot start a campaign'
+                Guess = 'The PCVR release uses data from an existing X-Wing Alliance installation.'
+                Steps = @(
+                    'Use Locate Game to select the original X-Wing Alliance folder that contains XWINGALLIANCE.EXE.'
+                    'Use the Hub''s PCVR launch action with your active OpenXR runtime connected. Check the PCVR package''s release notes for the matching launch instructions.'
+                )
+                Url = 'https://github.com/neitey/OpenXWA-Quest/releases'
+            }
+        )
+        'wind-waker-hd-vr' = @(
+            @{
+                Id = 'wwhd-files'
+                Label = 'Launcher reports cannot load game/code/cking.rpx'
+                Guess = 'The launcher was pointed at the wrong level of the Wii U game dump.'
+                Steps = @(
+                    'Set Game files (--game) to the dump folder containing code, content and meta.'
+                    'Check Game program in the launcher if the correct dump still does not start.'
+                )
+                Url = 'https://github.com/VR-WakerHD/VR-WakerHD#troubleshooting'
+            }
+            @{
+                Id = 'wwhd-euro-fortress'
+                Label = 'European build crashes on arrival at the fortress in Linux VR'
+                Guess = 'The publisher traced this crash to VR gamepad input on the European Linux build and confirmed the fix in 0.6.0.'
+                Steps = @('Update Wind Waker HD VR to 0.6.0 or later.', 'On an affected older build, pass the scene in flat mode with a gamepad, then return to VR.')
+                Url = 'https://github.com/VR-WakerHD/VR-WakerHD/issues/2'
+            }
+            @{
+                Id = 'wwhd-headset'
+                Label = 'Game appears flat or the launcher detects no active runtime'
+                Guess = 'The recompilation uses a Vulkan-capable OpenXR runtime.'
+                Steps = @(
+                    'Connect the headset and set an OpenXR runtime that supports Vulkan. Check that openxr_loader.dll sits beside wwhd.exe.'
+                    'Use F1, Graphics, Write a log file. Check the [vr] lines in captures/wwhd.log beside the game program.'
+                )
+                Url = 'https://github.com/VR-WakerHD/VR-WakerHD#troubleshooting'
+            }
+        )
+        'twisted-tower-vr' = @(
+            @{
+                Id = 'tt-renderer'
+                Label = 'Game runs flat with DirectX 12 or Vulkan'
+                Guess = 'The author documents a DirectX 11 launch option when VR fails under the other renderers.'
+                Steps = @(
+                    'Close the game, add -force-d3d11 to its Steam Launch Options and start it again with OpenXR connected.'
+                )
+                Url = 'https://github.com/King-EJ/Twisted-Tower-VR-Mod'
+            }
+        )
+        'bloodrush-pcvr' = @(
+            @{
+                Id = 'bloodrush-dump'
+                Label = 'The PC VR launcher cannot find Rush of Blood'
+                Guess = 'BloodRush requires the user''s extracted PS4 title data. The download supplies the launcher and emulator.'
+                Steps = @(
+                    'Choose PC VR and point it at your own extracted CUSA02350 game folder. Check that eboot.bin and sce_sys/param.sfo are present.'
+                    'Keep the extracted game available when moving the launcher or updating its settings.'
+                )
+                Url = 'https://github.com/maranone/BloodRush/releases'
+            }
+        )
+        'batman-arkham-knight-vr' = @(
+            @{
+                Id = 'bman-flat'
+                Label = 'Batman runs on the monitor but the headset stays empty'
+                Guess = 'The author requires the VR shortcut and an active OpenXR runtime.'
+                Steps = @(
+                    'Run the original game to the main menu once to initialise its settings. Exit, connect the headset and select the active OpenXR runtime.'
+                    'Start through the Batman Arkham Knight (VR) shortcut or the Hub''s VR launch action.'
+                )
+                Url = 'https://github.com/junglejuz/Batman-Arkham-Knight-VR#if-something-is-wrong'
+            }
+            @{
+                Id = 'bman-performance'
+                Label = 'Low frame rate or DLSS unavailable'
+                Guess = 'DLSS needs an NVIDIA RTX GPU. The mod exposes a separate picture-size setting.'
+                Steps = @(
+                    'Lower picture size in the VR menu. On RTX try a faster DLSS preset. On other GPUs set DLSS Off.'
+                    'The author also lists AFW as a performance option.'
+                )
+                Url = 'https://github.com/junglejuz/Batman-Arkham-Knight-VR#if-something-is-wrong'
+            }
+            @{
+                Id = 'bman-quest-link-runtime'
+                Label = 'Quest Link works with SteamVR but native OpenXR stays flat'
+                Guess = 'A Quest 3 Link user reported that the supplied SteamVR launcher worked when the native Meta OpenXR route failed.'
+                Steps = @('Start SteamVR and try the Batman Arkham Knight (VR, SteamVR) shortcut or AKVR-Launch-VR-SteamVR.bat in the game folder.')
+                Url = 'https://github.com/junglejuz/Batman-Arkham-Knight-VR/issues/2'
+            }
+        )
+        'echo-generation-vr' = @(
+            @{
+                Id = 'echo-vr-gamepad'
+                Label = 'Head tracking works but the VR controllers do not move the character'
+                Guess = 'Echo Generation VR translates tracked input to game input. The author documents Auto, ViGEm and InputSystem modes.'
+                Steps = @('In the mod settings, check Controls > InputMethod. Try Auto or InputSystem if the system has no ViGEmBus driver, then reconnect the controllers.')
+                Url = 'https://github.com/King-EJ/Echo-Generation#install'
+            }
+        )
+        'nfsmw-2005-immersion-vr' = @(
+            @{
+                Id = 'mw05-immersion-intro'
+                Label = 'Most Wanted crashes during the intro'
+                Guess = 'The author reports an intro-video crash with some configurations of speed.exe v1.3.'
+                Steps = @(
+                    'Verify that you use the 2005 game with speed.exe v1.3.'
+                    'Set SkipIntro = 0 in the supplied Widescreen Fix INI if your setup crashes during the boot screens.'
+                )
+                Url = 'https://github.com/cook1e0/mw2005-immersion-pack'
+            }
+            @{
+                Id = 'mw05-immersion-vd'
+                Label = 'Virtual Desktop shows no VR image'
+                Guess = 'The author tested VDXR for the Immersion Pack. Multiple VR mods targeting the same game folder can share loader filenames.'
+                Steps = @(
+                    'Connect Virtual Desktop and select VDXR before starting the Immersion Pack.'
+                    'If you are testing another Most Wanted VR mod, give each route a separate game folder or remove the other mod through its own uninstall instructions first.'
+                )
+                Url = 'https://github.com/cook1e0/mw2005-immersion-pack'
+            }
+        )
+        'nfsmw-2005-nexus-vr' = @(
+            @{
+                Id = 'mw05-nexus-flat'
+                Label = 'The original game opens but the Nexus VR mod does not load'
+                Guess = 'This route uses the underskincho injector and a separate OpenXR launch path.'
+                Steps = @(
+                    'Check that this folder contains the 2005 game and that NFSMWVRLauncher.exe is next to speed.exe.'
+                    'Start a runtime with 32-bit OpenXR support, then use Start in VR for the Nexus entry. Refer to the selected Nexus file''s version notes if injection still fails.'
+                )
+                Url = 'https://www.nexusmods.com/needforspeedmostwanted2005/mods/341?tab=files'
+            }
+        )
+        'nfs-hot-pursuit-remastered-vr' = @(
+            @{
+                Id = 'hpr-seat'
+                Label = 'The VR camera is not in the driver''s seat'
+                Guess = 'The author calibrates the seated view against the game''s hood camera.'
+                Steps = @(
+                    'In the VR launcher select OPEN MOD, then Save and launch. Once in a race, switch to the hood camera.'
+                    'Use the seating adjustments from the author''s guide to line up the view.'
+                )
+                Url = 'https://github.com/sqofer/NFS-Hot-Pursuit-Remastered-VR#install-and-play'
+            }
+            @{
+                Id = 'hpr-stereo-track'
+                Label = 'Both eyes show the same view on Mystic Lake Road'
+                Guess = 'A report for v2.8 describes this on Mystic Lake Road with native stereo.'
+                Steps = @(
+                    'Try another track to check whether the problem is isolated to Mystic Lake Road. Note your version, camera and graphics mode in the linked issue if it still happens.'
+                )
+                Url = 'https://github.com/sqofer/NFS-Hot-Pursuit-Remastered-VR/issues/2'
+            }
+            @{
+                Id = 'hpr-fullscreen-crash'
+                Label = 'Steam game crashes immediately on startup'
+                Guess = 'A Steam player reported that Windows fullscreen optimizations caused a startup crash on their PC.'
+                Steps = @('Open the game executable properties. In Compatibility, try Disable fullscreen optimizations, then test the VR launcher again.')
+                Url = 'https://discord.com/channels/747967102895390741/1558558533023174727/1573189955960836168'
+            }
+            @{
+                Id = 'hpr-wet-reflections'
+                Label = 'Big Timber Forest renders incorrectly with maximum reflections'
+                Guess = 'A player isolated a rendering issue on Big Timber Forest to the highest reflection setting.'
+                Steps = @('Lower Reflections by one step in the game graphics settings and retry the same event.')
+                Url = 'https://discord.com/channels/747967102895390741/1558558533023174727/1573458075266842795'
+            }
+        )
+        'nfsmw-2012-sqofer-vr' = @(
+            @{
+                Id = 'mw12-flat'
+                Label = 'Most Wanted launches flat or uses a different executable'
+                Guess = 'The author tests the 32-bit Steam executable NFS13.exe version 1.5.0.0. Stereo can also be toggled in-game.'
+                Steps = @(
+                    'Check your game version, connect the active OpenXR runtime and use Save and launch from the Most Wanted VR launcher.'
+                    'In a race, press F6 to check the stereo setting. Press F10 to recenter if stereo is active but the seat is offset.'
+                )
+                Url = 'https://github.com/sqofer/NFS-Most-Wanted-VR#install-and-use'
+            }
+        )
+        'ori-blind-forest-vr' = @(
+            @{
+                Id = 'ori-runtime'
+                Label = 'Ori starts without a headset image'
+                Guess = 'OriVR needs OpenXR support for a 32-bit game.'
+                Steps = @(
+                    'Use SteamVR 2.17 or newer or a compatible VDXR installation. Connect the headset, then launch through the Hub''s OriVR action.'
+                    'If it still runs flat, check BepInEx/LogOutput.log and attach the log to a publisher issue.'
+                )
+                Url = 'https://github.com/scubasteve2365/OriVR'
+            }
+            @{
+                Id = 'ori-publisher-missing-drive'
+                Label = 'The standalone OriVR setup stops with Cannot find drive'
+                Guess = 'The publisher issue identifies an offline drive still listed in Steam libraryfolders.vdf.'
+                Steps = @('Reconnect the drive if it contains Ori. Otherwise use Locate Game to select the Ori DE Steam folder and install from the Hub.')
+                Url = 'https://github.com/scubasteve2365/OriVR/issues/6'
+            }
+        )
+        'persona-5-royal-vr' = @(
+            @{
+                Id = 'p5r-reshade'
+                Label = 'Persona starts without VR or graphics injection fails'
+                Guess = 'The mod author identifies ReShade''s dxgi.dll as incompatible.'
+                Steps = @(
+                    'Close the game. If dxgi.dll belongs to ReShade, disable ReShade for this game, then retry with the headset connected.'
+                    'Use a gamepad or keyboard. This version does not implement motion-controller input.'
+                )
+                Url = 'https://github.com/jrush64/Persona5Royal-VR'
+            }
+            @{
+                Id = 'p5r-flash'
+                Label = 'Image flashes during conversations or fog changes between shots'
+                Guess = 'The author lists both as known graphics issues.'
+                Steps = @(
+                    'Record the room, scene and mod version and check whether it occurs consistently before reporting it to the author.'
+                )
+                Url = 'https://github.com/jrush64/Persona5Royal-VR#what-doesnt-work-yet'
+            }
+            @{
+                Id = 'p5r-full-fov-resolution'
+                Label = 'Low resolution in the full VR view'
+                Guess = 'One player reported that image clarity improved in the small-FOV view.'
+                Steps = @('Try the smaller FOV mode and compare the same scene.')
+                Url = 'https://discord.com/channels/747967102895390741/1553834470371500242/1569732394875879529'
+            }
+        )
+        'bf2142-vr' = @(
+            @{
+                Id = 'bf2142-data'
+                Label = 'Battlefield 2142 will not open or the base install is missing'
+                Guess = 'BF2142VR requires the original game files updated to Battlefield 2142 v1.51.'
+                Steps = @(
+                    'Choose the existing Battlefield 2142 game folder in Locate Game. Follow the mod author''s troubleshooting guide for the game update and VR launch checks.'
+                )
+                Url = 'https://github.com/justiceofrip/BF2142VR/blob/main/scripts/bf2142/package/TROUBLESHOOTING.txt'
+            }
+            @{
+                Id = 'bf2142-login'
+                Label = 'Multiplayer cannot log in or locate servers'
+                Guess = 'Current community multiplayer uses the Reclamation/OpenSpy setup for Battlefield 2142.'
+                Steps = @(
+                    'Check the Reclamation preparation instructions, including the game patch and login configuration. Then retest the multiplayer profile.'
+                )
+                Url = 'https://docs.getbf2142.net/getting-started/before-proceeding/'
+            }
+            @{
+                Id = 'bf2142-incomplete-publisher-install'
+                Label = 'Publisher setup says the previous installation is not complete'
+                Guess = 'The Battlefield 2142 VR installer reports an unfinished previous publisher install with this message.'
+                Steps = @('Use the previous publisher package''s Uninstall.cmd to restore its install, as directed by the setup log. Keep any files it needs for restoration.', 'Retry the current setup after the publisher uninstall completes.')
+                Url = 'https://github.com/justiceofrip/BF2142VR/issues/1'
+            }
+        )
         'dark-souls-ii-motion-vr' = @(
             @{
                 Id = 'ds2vr-steamvr-binding'
@@ -9421,8 +11325,14 @@ foreach($game in $ownGames){
                 Url = 'https://www.patreon.com/realvr/posts/how-to-setup-r-e-152405468'
             }
         )
-        'forza-horizon-5-grayhorizon-vr' = @($grayHorizonCockpit)
-        'forza-horizon-6-grayhorizon-vr' = @($grayHorizonCockpit)
+        'forza-horizon-5-grayhorizon-vr' = @(
+            $grayHorizonCockpit
+            $grayHorizonThreadedFps
+        )
+        'forza-horizon-6-grayhorizon-vr' = @(
+            $grayHorizonCockpit
+            $grayHorizonThreadedFps
+        )
         'portal-2-community-edition-vr' = @(
             @{
                 Id = 'p2ce-vr-launch-option'
@@ -9518,7 +11428,7 @@ foreach($game in $ownGames){
                     'Close GAMMA and Mod Organizer.'
                     'Use Start in VR in the Hub to run GAMMA VR.bat once. Start the game from the profile it opens.'
                 )
-                Url = 'https://discord.com/channels/1495664880311734313/1511657141990199356/1552472577023156304'
+                Url = 'https://discord.com/channels/1495664880311734313/1511657141990199356/1556268979981389877'
             }
         )
         'anomaly-vr' = @(
@@ -9678,6 +11588,7 @@ foreach($game in $ownGames){
                 Mode = 'ModA'
             }
             ($grayHorizonCockpit + @{ Mode = 'linked:Default' })
+            ($grayHorizonThreadedFps + @{ Mode = 'linked:Default' })
         )
         'forza-horizon-6-vr' = @(
             @{
@@ -9692,6 +11603,7 @@ foreach($game in $ownGames){
                 Mode = 'ModB'
             }
             ($grayHorizonCockpit + @{ Mode = 'linked:Default' })
+            ($grayHorizonThreadedFps + @{ Mode = 'linked:Default' })
         )
         'freespace-2-vr' = @(
             @{
@@ -10380,8 +12292,20 @@ foreach($game in $ownGames){
                 )
                 Url = 'https://www.nexusmods.com/lunacid/mods/23'
             }
+            @{
+                Id = 'lunacid-randomizer-character'
+                Label = 'Lunacid''s Randomizer character creation fails in VR'
+                Guess = 'The mod author documents an incompatibility with the Randomizer''s altered character creation screen.'
+                Steps = @(
+                    'Create the character once with VR disabled.'
+                    'Return to the VR mod with the new character.'
+                )
+                Url = 'https://www.nexusmods.com/lunacid/mods/23'
+            }
         )
         'mass-effect-2-le-vr' = @(
+            $mevrEntitlementIssue
+            @{ Id='mevr-openxr-le2'; Label='MEVR opens flat'; Guess='OpenXR may be inactive, or game repair may have restored the original loader.'; Steps=@('Start your headset runtime and set it as the active OpenXR runtime.','Run the MEVR installer again to restore its loader, then use MEVR on this game page.'); Url='https://github.com/dnehring/MEVR/releases/tag/v0.4.0' }
             @{
                 Id = 'mele2-hdr'
                 Label = 'Mass Effect 2 VR shows a blue or doubled headset image'
@@ -10394,6 +12318,8 @@ foreach($game in $ownGames){
             }
         )
         'mass-effect-3-le-vr' = @(
+            $mevrEntitlementIssue
+            @{ Id='mevr-openxr-le3'; Label='MEVR opens flat'; Guess='OpenXR may be inactive, or game repair may have restored the original loader.'; Steps=@('Start your headset runtime and set it as the active OpenXR runtime.','Run the MEVR installer again to restore its loader, then use MEVR on this game page.'); Url='https://github.com/dnehring/MEVR/releases/tag/v0.4.0' }
             @{
                 Id = 'mele3-hdr'
                 Label = 'Mass Effect 3 VR shows a blue or doubled headset image'
@@ -10672,6 +12598,16 @@ foreach($game in $ownGames){
                 )
                 Url = 'https://github.com/natpoh/diablo2-vr-port/blob/main/SETTINGS.md'
             }
+            @{
+                Id = 'd2r-d2rmm-sky'
+                Label = 'D2R VR has a blank sky after deploying mods with D2RMM'
+                Guess = 'D2RMM can remove generated VR scene assets. D2R VR 0.221.0 regenerates its removed sky and scene files at startup.'
+                Steps = @(
+                    'Update D2R VR through the Hub if the installed version is older than 0.221.0.'
+                    'After deploying with D2RMM, restart the offline game through the D2RLoader route.'
+                )
+                Url = 'https://github.com/natpoh/diablo2-vr-port/releases/tag/v0.221.0'
+            }
         )
         'doom-eternal-vr' = $realVrConfigIssues
         'far-cry-4-vr' = $realVrConfigIssues
@@ -10706,6 +12642,15 @@ foreach($game in $ownGames){
                     'Retry the same door, lever or button using the legacy interaction.'
                 )
                 Url = 'https://store.steampowered.com/app/1908720/HalfLife_VR_Mod/'
+            }
+            @{
+                Id = 'hl-vr-nihilanth'
+                Label = 'Half-Life VR crashes near Nihilanth'
+                Guess = 'The Steam mod''s 0.7.7-beta changelog documents a fix for a crash in this section.'
+                Steps = @(
+                    'Check your installed Half-Life: VR Mod version in Steam and compare it with the publisher''s 0.7.7-beta notes.'
+                )
+                Url = 'https://steamcommunity.com/app/1908720/allnews/'
             }
         )
         'high-on-life-vr' = $realVrConfigIssues
@@ -10752,6 +12697,16 @@ foreach($game in $ownGames){
             }
         )
         'project-zomboid-vr' = @(
+            @{
+                Id = 'pzvr-workshop-game-build'
+                Label = 'The Workshop updated PZVR and the Hub no longer shows VR Ready'
+                Guess = 'Steam can update PZVR and Viewpoint independently of the game. A Workshop update can require a newer Project Zomboid build.'
+                Steps = @(
+                    'Check the game build on the main menu and the required build on the PZVR Workshop page. Choose the supported branch in Steam Properties > Betas.'
+                    'After Steam updates the game and all required Workshop items, start Project Zomboid and approve the new Java mods in ZombieBuddy. Then run Scan installed games again.'
+                )
+                Url = 'https://steamcommunity.com/sharedfiles/filedetails/?id=3816830877'
+            }
             @{
                 Id = 'pzvr-button-missing'
                 Label = 'Project Zomboid has no Start VR button'
@@ -10965,24 +12920,6 @@ foreach($game in $ownGames){
                 Url = 'https://github.com/Eusth/VookaRaylee'
             }
         )
-        'a-tale-of-two-realities-vr' = @(
-            @{
-                Id = 'ttwvr-no-vr'
-                Label = 'Fallout opens without TTWVR'
-                Guess = 'The MO2 profile supplies the mod files when it starts the game.'
-                Steps = @('Open the Mod Organizer 2 instance used during setup. Check that Tale of Two Wastelands and TTWVR are both enabled in the prepared profile.', 'Close Mod Organizer 2, then use Start in VR on the A Tale of Two Realities detail page. This opens the patched game through that profile.')
-                Url = 'https://discord.com/channels/1570233209462194208/1570243276932653086/1570262926944763945'
-            }
-            @{
-                Id = 'ttwvr-pre-menu-crash'
-                Label = 'Crashes before the main menu'
-                Guess = 'A launch test with only TTWVR disabled can show whether the underlying TTW profile starts.'
-                Steps = @('Temporarily uncheck TTWVR in the same MO2 profile and test reaching the main menu. Close the game without saving, then re-enable TTWVR.', 'If TTW still crashes, check xNVSE and the 4GB or Epic Games patcher for your game copy in the TTW FAQ.')
-                Url = 'https://thebestoftimes.moddinglinked.com/faq.html#:~:text=The%20game%20crashes%20or%20nothing%20happens%20when%20starting%20it'
-            }
-            $ttwvrHeight
-        )
-        'fallout-new-vegas-vr' = @($ttwvrHeight + @{ Mode = 'ModB' })
         'gothic-3-vr' = @(
             @{
                 Id = 'gothic3vr-monitor'
@@ -10998,23 +12935,55 @@ foreach($game in $ownGames){
                 Steps = @('In the launcher, open Headset setup → Start headset setup → Test controls.', 'Use Remap controls to assign a button that the test detects. You can also open Main menu from the VR radial.')
                 Url = 'https://github.com/PeCOS2k5/Gothic3VR-Releases#troubleshooting'
             }
+            @{
+                Id = 'gothic3vr-runtime-reconnect'
+                Label = 'Gothic 3 VR loses the headset after a runtime interruption'
+                Guess = 'Gothic 3 VR 1.0.7 can reconnect after certain recoverable OpenXR session or graphics device resets.'
+                Steps = @(
+                    'Check for a current publisher version and reconnect the headset to your selected runtime.'
+                    'If VR does not recover, open Camera & controls > Check installation in the VR launcher and report the result to the publisher.'
+                )
+                Url = 'https://github.com/PeCOS2k5/Gothic3VR-Releases/releases/tag/v1.0.7'
+            }
         )
         'cyberpunk-2077' = @(
             @{
                 Id = 'cpvr-proxy-conflict'
                 Label = 'Current 2.5: VR stops after switching mods'
-                Guess = 'An active R.E.A.L. VR DXGI proxy can conflict with CP_VRPort''s RED4ext hook.'
+                Guess = 'An active R.E.A.L. VR DXGI proxy can conflict with CP_VRPort''s graphics hooks.'
                 Steps = @('If you previously installed R.E.A.L. VR, disable it using its own removal instructions.', 'Confirm its DXGI proxy is no longer active in bin\x64, then launch CP_VRPort again.')
-                Url = 'https://github.com/dariulone/cyberpunk-vr-port#installation-drop-in'
+                Url = 'https://github.com/dariulone/cyberpunk-vr-port#installation'
                 Mode = 'Current'
             }
             @{
                 Id = 'cpvr-trackers'
                 Label = 'Current 2.5: Vive trackers missing in calibration'
                 Guess = 'The mod needs a runtime that exposes Vive tracker roles to OpenXR.'
-                Steps = @('Use SteamVR as the OpenXR runtime for Vive trackers. In Manage Vive Trackers, assign Waist, Left Foot and Right Foot.', 'Enable xr_vive_trackers=1 in vrport.ini before launching. Load a save, then start full-body calibration from the VR settings.')
+                Steps = @('Use SteamVR as the OpenXR runtime for Vive trackers. In Manage Vive Trackers, assign Waist, Left Foot and Right Foot.', 'Enable xr_vive_trackers=1 in cyberpunkvrport/config/vrport.ini for 0.2.5.5 before launching; older ports keep their own configuration location. Load a save, then start full-body calibration from the VR settings.')
                 Url = 'https://github.com/dariulone/cyberpunk-vr-port/blob/main/src/Fbt/Game/README.md#setup'
                 Mode = 'Current'
+            }
+            @{
+                Id = 'cpvr-redscript-compile'
+                Label = 'Current 2.5 reports a REDscript compilation error'
+                Guess = 'A script error can prevent multiple mods from loading. Older port files or another mod may own the failed script; the new self-contained port does not require RED4ext.'
+                Mode = 'Current'
+                Steps = @(
+                    'Open the REDscript log under r6/logs and record the first compiler error, listed file and game/VR-port versions.'
+                    'Check the publisher''s compatibility notes for the mod that owns the reported file, then retry with its current compatible version.'
+                )
+                Url = 'https://github.com/dariulone/cyberpunk-vr-port#readme'
+            }
+            @{
+                Id = 'cpvr-hud-flicker'
+                Label = 'Older Current port: HUD flickers without frame generation'
+                Guess = 'CP_VRPort 0.2.45 fixes a HUD issue when frame generation is off on non-SteamVR runtimes.'
+                Mode = 'Current'
+                Steps = @(
+                    'Check the exact installed port version and the current publisher release notes; 0.2.5.5 uses a rewritten engine and a different numbering scheme.'
+                    'Retry with the same OpenXR runtime and frame generation setting.'
+                )
+                Url = 'https://github.com/dariulone/cyberpunk-vr-port/releases/tag/0.2.45'
             }
         )
         'left-4-dead-2-vr' = @(
@@ -11036,17 +13005,27 @@ foreach($game in $ownGames){
         'portal-2-vr' = @(
             @{
                 Id = 'portal2vr-flat'
-                Label = 'The game runs without VR'
+                Label = 'Legacy Roomscale runs without VR'
                 Guess = 'The mod may not pick up SteamVR if the game starts first or opens in Steam theater.'
                 Steps = @('Exit Portal 2, connect the headset, and start SteamVR.', 'Turn off SteamVR theater for Portal 2, then launch it again.')
-                Url = 'https://github.com/Spencer0187/portal2vr-roomscale#troubleshooting'
+                Url = 'https://github.com/Gistix/portal2vr#troubleshooting'
             }
             @{
                 Id = 'portal2vr-no-audio'
-                Label = 'No sound in Portal 2 VR'
-                Guess = 'The mod''s troubleshooting guide recommends rebuilding the game''s sound cache.'
+                Label = 'Legacy Roomscale has no sound'
+                Guess = 'Existing Roomscale installations can rebuild their game sound cache.'
                 Steps = @('Close Portal 2 and open its portal2_dlc3 folder.', 'Run the existing UpdateSoundCache.cmd there, then start Portal 2 again.')
-                Url = 'https://github.com/Spencer0187/portal2vr-roomscale#troubleshooting'
+                Url = 'https://github.com/Gistix/portal2vr#troubleshooting'
+            }
+            @{
+                Id = 'portal2-enriched-black-or-launcher'
+                Label = 'Enriched: only portals are visible or Play in VR does nothing'
+                Guess = 'The Enriched author fixed two separate problems in 1.1.2: a headset mask hiding the world and launcher actions failing on German Windows.'
+                Steps = @(
+                    'Check the version displayed by the Enriched launcher.'
+                    'Update Enriched from its publisher page and retry using Play in VR. If the black view persists, attach bin/portal2vr.log.'
+                )
+                Url = 'https://github.com/oxenar7/portal2-vr-enriched/releases/tag/v1.1.2'
             }
         )
         'subnautica-vr' = @(
@@ -11234,6 +13213,16 @@ foreach($game in $ownGames){
             }
         )
         'firewatch-vr' = @(
+            @{
+                Id = 'two-forks-loader-moved'
+                Label = 'Firewatch is installed but Two Forks VR is missing'
+                Guess = 'A mod manager can point Doorstop at BepInEx in a separate folder. If that folder moved or was deleted, Firewatch cannot load the VR mod.'
+                Steps = @(
+                    'Reinstall Two Forks VR for this Firewatch folder using the publisher guide or Rai Manager.'
+                    'Keep the folder containing the installed mod and its loader in place, then run Scan installed games again.'
+                )
+                Url = 'https://raicuparta.itch.io/two-forks-vr'
+            }
             @{
                 Id = 'two-forks-no-motion'
                 Label = 'Two Forks VR does not respond to a standard gamepad'
@@ -11440,15 +13429,38 @@ foreach($game in $ownGames){
                 Url = 'https://github.com/STRParagor/painkiller-overdose-vr'
             }
         )
+        'max-payne-1-vr' = @(
+            @{
+                Id = 'mp1vr-index'
+                Label = 'Valve Index A buttons or stick clicks do not respond'
+                Guess = 'Max Payne VR 1.0.0 ships a publisher fix for those Index inputs.'
+                Steps = @(
+                    'Close Max Payne and exit SteamVR.'
+                    'In the extracted publisher package, run Fix Index Controls.cmd once. Restore Index Controls.cmd reverses the change.'
+                )
+                Url = 'https://github.com/evilSheep/max-payne-1-vr/releases/tag/v1.0.0'
+            }
+            @{
+                Id = 'mp1vr-after-steam-repair'
+                Label = 'Max Payne starts flat after Steam verifies the game'
+                Guess = 'Steam''s verification can restore game files that the VR setup patched.'
+                Steps = @(
+                    'Run the Hub''s Max Payne 1 VR installer again, then start SteamVR and launch the game.'
+                    'If VR still does not start, attach maxpaynevr.log from the game folder to a report.'
+                )
+                Url = 'https://github.com/evilSheep/max-payne-1-vr/releases/tag/v1.0.0'
+            }
+        )
         'peak-vr' = @(
             @{
                 Id = 'peakvr-climbing'
                 Label = 'Grabbing the rock does not make you climb in PEAK VR'
-                Guess = 'PeakVR tracks your head and hands, while climbing still uses the base game''s mechanic.'
+                Guess = 'Andrey04o''s PeakVR added physical climbing in 2.0.0. Older PeakVR and the separate Astien route use their own controls.'
                 Steps = @(
-                    'Use the normal climb action rather than trying hand-over-hand climbing.'
+                    'Check which PeakVR option and version you started. For the current Andrey04o route, follow the first-launch setup and use the hand-over-hand controls.'
+                    'On the older pinned routes, use the climb action documented for that route.'
                 )
-                Url = 'https://thunderstore.io/c/peak/p/Andrey04o/PeakVR/'
+                Url = 'https://github.com/Andrey04o/PeakVR/releases/tag/v2.0.0'
             }
         )
         'perfect-dark-vr' = @(
@@ -11478,12 +13490,13 @@ foreach($game in $ownGames){
             @{
                 Id = 'repoxr-update-compat'
                 Label = 'RepoXR Current stops loading after a R.E.P.O. update'
-                Guess = 'The mod checks game compatibility at startup. The publisher lists the versions it has verified.'
+                Guess = 'RepoXR 1.2.3 is listed for R.E.P.O. 0.4.4. The author tracks unfinished 0.5.0 support separately. A loader or dependency update does not add that missing game support.'
                 Steps = @(
                     'Compare the installed game and RepoXR versions with the publisher''s table.'
-                    'Use the Hub to update RepoXR if a compatible release is available. A newer game version can still pass the mod''s own startup check.'
+                    'Check the author''s 0.5.0 support issue. Do not treat the checksum-skip launch option as proof that the new game build is supported.'
+                    'The separate RepoXR 1.1.2 Depot uses the older matching 0.3.x game, independent of Current.'
                 )
-                Url = 'https://thunderstore.io/c/repo/p/DaXcess/RepoXR/'
+                Url = 'https://github.com/DaXcess/RepoXR/issues/49'
                 Mode = 'Current'
             }
         )
@@ -11653,10 +13666,21 @@ foreach($game in $ownGames){
                     'Open the game''s Help Options.'
                     'Select Intelligent ToolTips and All Text. Set the help level to Medium Help or higher.'
                 )
-                Url = 'https://github.com/BW1-VR/BW1-VR'
+                Url = 'https://github.com/BW-VR/BW1-VR'
             }
         )
         'call-of-duty-world-at-war-vr' = @(
+            @{
+                Id = 'waw-flat'
+                Label = 'Campaign opens flat or the launcher cannot find World at War'
+                Guess = 'World War VR runs from a separate launcher folder and points to the actual World at War installation.'
+                Steps = @(
+                    'Check that the game folder has CoDWaW.exe. Start your OpenXR runtime and connect both controllers.'
+                    'Choose Main Menu for Campaign or Zombies in the World War VR launcher, choose Performance and keep Launch in VR enabled.'
+                )
+                Url = 'https://github.com/jplakon/WorldWarVR#quick-start'
+            }
+
             @{
                 Id = 'waw-quest2-steam-link'
                 Label = 'World War VR does not work through Steam Link on Quest 2'
@@ -11773,6 +13797,7 @@ foreach($game in $ownGames){
                 )
                 Url = 'https://github.com/GrayHorizon-mod/Forza-Horizon-VR#reporting-a-problem'
             }
+            $grayHorizonThreadedFps
         )
         'gloomhaven-vr' = @(
             @{
@@ -11998,7 +14023,7 @@ foreach($game in $ownGames){
                     'Open Cemu''s input settings and set emulated controller 1 to Wii U GamePad.'
                     'The mod uses its own OpenXR bindings for tracked controllers. If you use a physical gamepad, confirm that it is mapped in Cemu before retrying.'
                 )
-                Url = 'https://github.com/Destroyjevski/SuperMario3DWorld-VR'
+                Url = 'https://github.com/Svveepa/SuperMario3DWorld-VR'
             }
         )
         'thehunter-call-of-the-wild-vr' = @(
@@ -12228,6 +14253,18 @@ foreach($game in $ownGames){
         )
         'call-of-duty-4-vr' = @(
             @{
+                Id = 'cod4-quest-link-startup-crash'
+                Label = 'Early crash with Meta Quest Link'
+                Outcomes = @('crashedEarly')
+                Runtimes = @('Oculus','Meta')
+                Guess = 'The author documents startup crashes in the 32-bit Meta OpenXR runtime on some systems. An early crash by itself cannot confirm that this is the cause.'
+                Steps = @(
+                    'If you already use Virtual Desktop, try its VDXR runtime. The author documents a game-only VDXR override if you want to keep your current system setting.'
+                    'Close the game and launch it again through Start in VR. If it still crashes, check the fresh main/console.log before retrying.'
+                )
+                Url = 'https://github.com/jplakon/CallOfDuty4_VR/blob/main/INSTALL.md#meta-quest-link-crashes-during-openxr-startup'
+            }
+            @{
                 Id = 'cod4-death-from-above'
                 Label = 'Death From Above blocks campaign progress'
                 Guess = 'The mod''s campaign testing excludes this mission.'
@@ -12318,7 +14355,7 @@ foreach($game in $ownGames){
                 Guess = 'This standalone Fallout 3 VR mod targets the Steam 1.7.0.4 executable.'
                 Steps = @(
                     'Check the installed Fallout 3 edition and verify that the ordinary game starts first.'
-                    'Use the supported Steam build. This advice is for standalone Fallout 3 VR, not the Tale of Two Realities route.'
+                    'Use the Steam build supported by this Fallout 3 VR mod.'
                 )
                 Url = 'https://github.com/THEwill2002/Fallout3VR'
             }
@@ -12356,7 +14393,18 @@ foreach($game in $ownGames){
                     'If it reports a mismatch, follow the publisher''s matching GTA V Legacy and ScriptHookV instructions for the installed GTAVR version.'
                 )
                 Url = 'https://github.com/DeployAbi/GTAVR'
+                Mode = 'ModB'
+            }
+            @{
+                Id = 'gtavxr-suite-relaunch'
+                Label = 'GTAVXR Suite says Access is denied after GTA closes'
+                Guess = 'GTAVXR 1.0.5 fixed a relaunch error where Windows still listed a GTA process that had exited.'
                 Mode = 'ModA'
+                Steps = @(
+                    'Close GTA V and check the GTAVXR Suite version.'
+                    'Update the Suite to 1.0.5 or newer. If the error persists when GTA has closed, attach the latest Suite session log.'
+                )
+                Url = 'https://github.com/LVL-VR/GTAVXR/releases/tag/v1.0.5'
             }
         )
         'gta-iv-vr' = @(
@@ -12604,6 +14652,16 @@ foreach($game in $ownGames){
                     'Reset or update missing defaults for that layout, then retry Main Grip + B.'
                 )
                 Url = 'https://github.com/emawind84/SelacoVR'
+            }
+            @{
+                Id = 'selaco-steam-community-binding'
+                Label = 'Steam community controller layout is missing in Selaco VR'
+                Guess = 'Selaco VR runs as a standalone port. Launching it directly does not load a Steam controller profile.'
+                Steps = @(
+                    'To use a Steam controller profile, add the separate Selaco VR executable as a non-Steam game and launch that shortcut through Steam.'
+                    'If controls are incomplete, switch the layout in the game and then reset that layout or update missing defaults.'
+                )
+                Url = 'https://github.com/emawind84/SelacoVR/issues/2#issuecomment-2234471684'
             }
         )
         'shadow-warrior-vr' = @(
@@ -13019,20 +15077,32 @@ foreach($game in $ownGames){
         'far-cry-2-vr' = @(
             @{
                 Id = 'fc2-dx10'
-                Label = 'Monitor only: Far Cry 2 is using DirectX 9'
+                Label = 'Check DirectX 10 when the game stays on the monitor'
+                Outcomes = @('runsFlat')
                 Guess = 'FarCry2VR hooks the DirectX 10 renderer.'
-                Steps = @('Set the game''s renderer to DirectX 10 in its video options, then restart through the VR launcher.')
-                Url = 'https://github.com/Braxusx/FarCry2VR'
+                Steps = @('Check the renderer in the game''s video options. Set it to DirectX 10 if needed, then restart through the VR launcher.',
+                    'If there is no renderer option, the author shows how to check Platform="d3d10a" in GamerProfile.xml.')
+                Url = 'https://github.com/Braxusx/FarCry2VR#set-far-cry-2-to-directx-10-required'
             }
             @{
                 Id = 'fc2-xr32'
                 Label = 'Headset dark and fc2vr.log shows error -51'
+                Outcomes = @('crashedEarly','runsFlat','vrNotStarted')
+                LogContains = 'xrCreateInstance failed: -51'
                 Guess = 'Far Cry 2 is 32-bit. A runtime with only a 64-bit OpenXR provider cannot start its VR session.'
                 Steps = @(
                     'In the launcher''s Overview, check the VR runtime section for 32-bit support.'
                     'Select a compatible installed provider such as VDXR or a SteamVR version with 32-bit OpenXR support, then reconnect and retry.'
                 )
-                Url = 'https://github.com/Braxusx/FarCry2VR'
+                Url = 'https://github.com/Braxusx/FarCry2VR#no-picture-in-the-headset-check-the-openxr-runtime-pimax-and-others'
+            }
+            @{
+                Id = 'fc2-launcher-play'
+                Label = 'Far Cry 2 does not open from the launcher'
+                Outcomes = @('noProcess')
+                Guess = 'Start in VR opens the publisher launcher. The game starts after you choose Play there.'
+                Steps = @('In the VR launcher, select Play. If the launcher says FarCry2VR.exe is missing, use its Reinstall/Repair action and try Play again.')
+                Url = 'https://github.com/Braxusx/FarCry2VR#install'
             }
         )
         'gears-of-war-e-day-vr' = @(
@@ -13181,6 +15251,7 @@ foreach($game in $ownGames){
             }
         )
         'mass-effect-1-le-vr' = @(
+            $mevrEntitlementIssue
             @{
                 Id = 'mevr-after-repair'
                 Label = 'MEVR: game opens flat after a game update or repair'
@@ -13344,7 +15415,7 @@ foreach($game in $ownGames){
                     'Read vr_report.txt beside SWEP1RCR.EXE to confirm the reported error.'
                     'Use SteamVR with 32-bit OpenXR support, or Virtual Desktop with VDXR on supported headsets, then relaunch.'
                 )
-                Url = 'https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PCVR#troubleshooting'
+                Url = 'https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PC#troubleshooting'
             }
         )
         'techtonica-vr' = @(
@@ -13432,6 +15503,15 @@ foreach($game in $ownGames){
         if ($game.Id -eq 'outward-de-vr') {
             $game.ModLog = 'Outward_Defed\BepInEx\LogOutput.log'
         }
+        if ($game.Id -eq 'cyberpunk-2077') {
+            $game.CurrentModLog = 'cyberpunkvrport\log\cyberpunkvrport.log'
+            $game.CurrentModLogLoadedContains = @('OpenXRManager: Session created successfully.')
+            $game.CurrentModLogErrorContains = @('OpenXRManager: Failed to create XrInstance (res=', 'OpenXRManager: Failed to create XrSession (res=')
+        }
+        if ($game.Id -eq 'risk-of-rain-2') {
+            $game.ModLogLoadedContains = @('InitVR: OpenXR display running=True,')
+            $game.ModLogErrorContains = @('Failed to initialize OpenXR Loader. Is the VR headset ready?')
+        }
         if ($game.Id -in $reFrameworkGames) {
             $game.ModLog = 're2_framework_log.txt'
             $game.LaunchIssues = @(
@@ -13458,6 +15538,33 @@ foreach($game in $ownGames){
                 '%DOCUMENTS%\My Games\Outlast2\OLGame\Config\OLGame.ini',
                 '%DOCUMENTS%\My Games\Outlast2\OLGame\Config\OLEngine.ini'
             )
+        }
+    }
+}
+
+& {
+    foreach($game in @($ownGames)+@($ownGamesGP)) {
+        if($game.Id -eq 'max-payne-2-vr') {
+            $game.LaunchIssues=@($game.LaunchIssues)+@(@{Id='mp2-menu-hotfix';Label='evilSheep: black menus after changing VR resolution';Mode='ModA';Guess='The publisher added a menu hotfix to release 1.0.3 without changing its tag.';Steps=@('Close Max Payne 2 and run the Hub evilSheep update/repair. It obtains the complete package plus the same-release menu hotfix.','If the issue remains, attach maxpayne2vr.log and describe the render-resolution change.');Url='https://github.com/evilSheep/max-payne-2-vr/releases/tag/v1.0.3'})
+        }
+        if($game.Id -eq 'spec-ops-the-line-vr') {
+            $game.LaunchIssues=@($game.LaunchIssues)+@(@{Id='spec-ops-current-stutter';Label='Intermittent jitter or plane-hostage firing problem';Guess='Reports remain after 0.10.5; the publisher has not posted a confirmed general fix.';Steps=@('Check the installed version and compare the same checkpoint. Version 0.10.5 provides its own window resolution; older packages require the documented launch options.','Run collect_logs.bat and send its ZIP with the checkpoint and runtime. A recent Proton fix was simulated on Windows, not verified in a Linux headset.');Url='https://discord.com/channels/747967102895390741/1560952647517732976'})
+        }
+    }
+}
+
+# Frozen Steam game builds are never updated in place. These are display labels;
+# route IDs, game/mod versions, download URLs and update comparisons stay exact.
+& {
+    foreach($game in @($ownGames)+@($ownGamesGP)+@($externalGames)) {
+        if(([string]$game.SteamId) -notmatch '^[0-9]+$') { continue }
+        if($game.DualMode -and ($game.DepotPath -or $game.DepotLaunchExe -or $game.DepotInstalledPathFile)) {
+            $label=if($game.DepotButtonLabel){[string]$game.DepotButtonLabel}else{'Depot'}
+            if($label -notlike '*(never update)*'){$game.DepotButtonLabel=$label+' (never update)'}
+        }
+        if($game.LegacyDepotLaunchExe -or $game.LegacyDepotInstalledPathFile) {
+            $label=if($game.LegacyDepotButtonLabel){[string]$game.LegacyDepotButtonLabel}else{'Legacy depot'}
+            if($label -notlike '*(never update)*'){$game.LegacyDepotButtonLabel=$label+' (never update)'}
         }
     }
 }

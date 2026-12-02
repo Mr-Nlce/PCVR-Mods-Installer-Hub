@@ -5,9 +5,21 @@ function global:Get-UntestedFeedbackReports {
     param($Game)
     if (-not $Game -or -not $Game.Id) { return @() }
     try {
-        $folder = Get-PCVRTestReportFolder -NoCreate
-        if (-not [IO.Directory]::Exists($folder)) { return @() }
-        foreach ($file in @(Get-ChildItem -LiteralPath $folder -Filter '*-test-result*.txt' -File | Sort-Object LastWriteTimeUtc -Descending)) {
+        $folders = @(
+            try { Get-PCVRTestReportFolder -NoCreate } catch {}
+            if ($env:PCVR_HUB_TEST_MODE -eq '1') {
+                if ($env:PCVR_HUB_TEST_LOCALAPPDATA) { Join-Path $env:PCVR_HUB_TEST_LOCALAPPDATA 'Logs\Untested' }
+            } else {
+                if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\Logs\Untested' }
+                Join-Path ([IO.Path]::GetTempPath()) 'PCVR Mods Installer Hub\Logs\Untested'
+            }
+        )
+        $files = foreach ($folder in ($folders | Select-Object -Unique)) {
+            if ([IO.Directory]::Exists($folder)) {
+                Get-ChildItem -LiteralPath $folder -Filter '*-test-result*.txt' -File -ErrorAction SilentlyContinue
+            }
+        }
+        foreach ($file in @($files | Sort-Object LastWriteTimeUtc -Descending)) {
             $reader = $null
             try {
                 $reader = [IO.StreamReader]::new($file.FullName, [Text.Encoding]::UTF8, $true)
@@ -44,8 +56,8 @@ function global:Invoke-UntestedFeedback {
     try { Open-UntestedFeedbackTarget -Target (Get-UntestedFeedbackUrl $Game) }
     catch { $failures += 'The GitHub form could not be opened: '+$_.Exception.Message }
     try {
-        $folder = Get-PCVRTestReportFolder
         $report = @(Get-UntestedFeedbackReports $Game) | Select-Object -First 1
+        if (-not $report) { $folder = Get-PCVRTestReportFolder }
         $arguments = if ($report) { '/select,"'+$report.Path+'"' } else { '"'+$folder+'"' }
         Open-UntestedFeedbackTarget -Target 'explorer.exe' -Arguments $arguments
     } catch { $failures += 'The report folder could not be opened: '+$_.Exception.Message }
@@ -63,7 +75,7 @@ function global:New-UntestedFeedbackButton {
     $button.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#8cddb0')
     $button.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#4b7960')
     $button.Cursor = [Windows.Input.Cursors]::Hand
-    $button.ToolTip = 'Open the GitHub form and Core\Logs\Untested. Drag the matching TXT into Installer log. Review it before sharing; nothing is uploaded automatically.'
+    $button.ToolTip = 'Open the GitHub form and select your test report. Attach the TXT in Installer log. Review it before sharing; nothing is uploaded automatically.'
     $button.Resources['feedbackGame'] = $Game
     $button.Add_Click({ Invoke-UntestedFeedback -Game $this.Resources['feedbackGame'] })
     return $button

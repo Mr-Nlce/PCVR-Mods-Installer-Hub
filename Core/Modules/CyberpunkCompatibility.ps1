@@ -36,16 +36,26 @@ function Get-CyberpunkBinaryVersion([string]$Path){
     return ''
 }
 
+function Assert-CyberpunkPayloadKeepsGameFiles([string]$SourceRoot){
+    foreach($relative in @('bin\x64\Cyberpunk2077.exe','archive\pc\content\basegame_1_engine.archive','r6\cache\final.redscripts')){
+        if(Test-Path -LiteralPath (Join-OwnedRelativePath $SourceRoot $relative)){
+            throw "The package includes a base-game file: $relative. Use the VR mod or framework archive."
+        }
+    }
+}
+
 function Get-CyberpunkFixedComponentState {
     param([string]$GameRoot,[hashtable]$Component)
     $marker=Join-OwnedRelativePath $GameRoot $Component.Marker
     if(-not(Test-Path -LiteralPath $marker -PathType Leaf)){return 'missing'}
     $version=Get-CyberpunkBinaryVersion $marker
     $moving=($Component.GameVersion -eq '2.5')
-    $minimum=if($Component.MinimumVersion){$Component.MinimumVersion}else{$Component.Version}
-    if($version -and ((-not $moving -and $version -ne $Component.Version) -or ($moving -and [version]$version -lt [version]$minimum))){return ('version '+$version+'; requires '+$minimum)}
+    $required=$Component.Version
+    if($moving -and $Component.MinimumVersion -and [version]$Component.MinimumVersion -gt [version]$required){$required=$Component.MinimumVersion}
+    if($version -and ((-not $moving -and $version -ne $required) -or ($moving -and [version]$version -lt [version]$required))){return ('version '+$version+'; requires '+$required)}
     foreach($relative in $Component.RequiredFiles){
-        if(-not(Test-Path -LiteralPath (Join-OwnedRelativePath $GameRoot $relative) -PathType Leaf)){return ('missing '+$relative)}
+        $file=[IO.FileInfo]::new((Join-OwnedRelativePath $GameRoot $relative))
+        if(-not $file.Exists -or $file.Length -eq 0){return ('missing or empty '+$relative)}
     }
     # Versionless redscript and secondary scripts need a local install proof.
     # These hashes describe installed ownership; they never gate a download.
@@ -55,7 +65,8 @@ function Get-CyberpunkFixedComponentState {
     try{
         $saved=Get-Content -LiteralPath $receipt -Raw -ErrorAction Stop|ConvertFrom-Json
         if($saved.GameVersion -ne $Component.GameVersion){return 'different compatibility profile'}
-        if((-not $moving -and $saved.Version -ne $Component.Version) -or ($moving -and [version]$saved.Version -lt [version]$minimum)){return 'different compatibility profile'}
+        if((-not $moving -and $saved.Version -ne $required) -or ($moving -and [version]$saved.Version -lt [version]$required)){return 'different compatibility profile'}
+        if($version -and [version]$version -ne [version]$saved.Version){return 'runtime version differs from its receipt'}
         $rows=@(Import-Csv -LiteralPath $manifest -ErrorAction Stop)
         if(-not($rows|Where-Object {$_.RelativePath -eq $Component.Marker})){return 'runtime proof missing'}
         foreach($row in $rows){
@@ -80,7 +91,8 @@ function Install-CyberpunkFixedPayload {
         else{throw ($Component.Name+' '+$version+' does not match the required '+$Component.Version+' runtime for game '+$Component.GameVersion+'. Use the linked release; Retry remains available.')}
     }
     foreach($relative in $Component.RequiredFiles){
-        if(-not(Test-Path -LiteralPath (Join-OwnedRelativePath $SourceRoot $relative) -PathType Leaf)){throw ($Component.Name+' package is missing required runtime file '+$relative+'. No game files were changed.')}
+        $file=[IO.FileInfo]::new((Join-OwnedRelativePath $SourceRoot $relative))
+        if(-not $file.Exists -or $file.Length -eq 0){throw ($Component.Name+' package has a missing or empty required runtime file '+$relative+'. No game files were changed.')}
     }
     $source=[IO.Path]::GetFullPath($SourceRoot).TrimEnd('\')
     $files=@(Get-ChildItem -LiteralPath $source -File -Recurse -ErrorAction Stop)
@@ -137,16 +149,15 @@ function Get-CyberpunkFixedRuntimeProblems([string]$GameRoot){
 
 function Save-CyberpunkCompatibilityReceipt([string]$GameRoot){
     $problems=@(Get-CyberpunkFixedRuntimeProblems $GameRoot)
-    if($problems.Count){throw 'The fixed Cyberpunk 2.31 frameworks are incomplete. Repair them before marking installation complete.'}
+    if($problems.Count){throw ('Missing or unverified Cyberpunk runtime files: '+($problems -join ', '))}
     $profile=Get-CyberpunkRouteProfile
     $record=@{Profile=$profile.Id;GameVersion=$profile.GameVersion;VRModVersion=$profile.ModVersion;Dependencies=@($profile.Components|ForEach-Object {@{Name=$_.Name;Version=$_.Version}})}
+    if($profile.SelfContained){$record.SelfContained=$true}
+    if($profile.PortLoader){$record.PortLoader=[string]$profile.PortLoader}
+    if($profile.PortRuntimeFiles){$record.PortRuntimeFiles=@($profile.PortRuntimeFiles)}
     if($profile.InputLoader){
         if((Get-CyberpunkFixedComponentState -GameRoot $GameRoot -Component $profile.InputLoader) -ne 'compatible'){throw 'Input Loader needs repair before this route can be marked complete.'}
         $record.InputLoader=@{Version=$profile.InputLoader.Version;Manifest=('.pcvrhub_'+$profile.InputLoader.Identity+'_ownership.csv');RequiredFiles=$profile.InputLoader.RequiredFiles}
-    }
-    if($profile.GameVersion -eq '2.5' -and $profile.ModSettings -and (Test-Path -LiteralPath (Join-OwnedRelativePath $GameRoot $profile.ModSettings.Marker) -PathType Leaf)){
-        if((Get-CyberpunkFixedComponentState -GameRoot $GameRoot -Component $profile.ModSettings) -ne 'compatible'){throw 'Mod Settings needs its game-2.5 update before marking this route complete.'}
-        $record.ModSettings=@{Version=$profile.ModSettings.Version;Manifest=('.pcvrhub_'+$profile.ModSettings.Identity+'_ownership.csv');RequiredFiles=$profile.ModSettings.RequiredFiles}
     }
     $profileFile=if($profile.GameVersion -eq '2.5'){'.pcvrhub_cyberpunk_25_profile.json'}else{'.pcvrhub_cyberpunk_231_profile.json'}
     $path=Join-Path $GameRoot $profileFile

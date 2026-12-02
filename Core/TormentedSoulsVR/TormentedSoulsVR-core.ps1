@@ -154,6 +154,7 @@ Write-Host ""
 Write-Host " Looking for Steam installation..." -ForegroundColor White
 
 $steamInstallPath = $null
+if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT)) { $steamInstallPath = $env:PCVR_STEAM_ROOT } # Linux Hub only
 foreach ($reg in @(
  "HKLM:\SOFTWARE\WOW6432Node\Valve\Steam",
  "HKLM:\SOFTWARE\Valve\Steam",
@@ -230,29 +231,22 @@ if (Test-LiteralPathSafe -Path $targetPath -PathType Container) {
  Write-Info "Merging the pinned build; saves, BepInEx configs/plugins and other additional files are preserved."
 }
 
+while ($true) {
 try {
  $null = Merge-DirectoryTreeVerified -Source $depotPath -Destination $targetPath -RemoveSource -Label "Tormented Souls depot build"
  Write-OK "Game installed at: $targetPath"
+ break
 } catch {
  Write-Fail "Merge failed: $_"
  Write-Info "The game files are still at: $depotPath"
  $__fb = Invoke-InstallerFallback -Action "merge depot files into the install folder" `
  -Instructions "Copy the contents of '$depotPath' into '$targetPath' without deleting additional destination files. Confirm '$targetPath' has enough free disk space (~6 GB). Then choose Retry." `
- -SkipMessage "Skipped - game files are still in the temp folder; you must move them before launching." `
  -DestFolder "$targetPath" `
- -AllowSkip $true
- -Instructions "Read the messages above for what failed. Try to address it manually then choose Retry, or Skip to continue without it." `
- -SkipMessage "Skipped - some functionality may not work." `
- -AllowSkip $true
+ -AllowSkip $false
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Re-check is not possible here without knowing local state.
- # If the user fixed the issue, the next pass through the
- # installer will succeed. Exit cleanly so they can re-run.
- Pause-User "Please re-run the installer once the issue is resolved. Press Enter to exit..."
- exit 1
- }
- # User chose Skip - continue at own risk
+ if ([string]$__fb -ne "retry") { throw 'The Tormented Souls depot copy was not completed.' }
+ # Retry the actual merge with the same proven source and destination.
+}
 }
 
 # Clean up empty app_<id> folder
@@ -276,59 +270,28 @@ New-Item -ItemType Directory -Path $tempDir | Out-Null
 $zipFile = Join-Path $tempDir "TormentedSoulsVR.zip"
 $extractDir = Join-Path $tempDir "extract"
 
-Write-Host " Downloading $MOD_NAME from GitHub..." -ForegroundColor White
-try {
- Invoke-PCVRWebRequest -Uri $MOD_URL -OutFile $zipFile -UseBasicParsing -ErrorAction Stop
- Write-OK "Mod downloaded."
-} catch {
- Write-Fail "Mod download failed: $_"
- Write-Host ""
- Write-Host " Please download the mod manually from:" -ForegroundColor Yellow
- Write-Host " $GITHUB_URL/releases" -ForegroundColor Yellow
- Write-Host " Then extract the contents of the wrapper folder into:" -ForegroundColor Yellow
- Write-Host " $gamePath" -ForegroundColor Yellow
- $__fb = Invoke-InstallerFallback -Action "install folder creation" `
- -Instructions "Manually create '$tempDir' (right-click in Explorer -> New folder), or close all programs locking that path. Make sure you have write permission. Then choose Retry." `
- -SkipMessage "Skipped - no install folder; the rest of this installer will fail." `
- -AllowSkip $false
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Retry folder create
- try {
- if (-not (Test-Path $gameDir)) {
- New-Item -ItemType Directory -Path $gameDir -Force -ErrorAction Stop | Out-Null
- }
- Write-OK "Folder ready: $gameDir"
- } catch {
- Pause-User "Still cannot create folder. Choose a different path then re-run. Press Enter to exit..."
- exit 1
- }
- }
- # User chose Skip - continue at own risk
-}
+$download = Invoke-SafeDownload -Urls @($MOD_URL) -Destination $zipFile -Label $MOD_NAME `
+    -ManualUrl "$GITHUB_URL/releases/tag/v1.0.0" -AllowSkip $false -FunctionalPayloadOnly -DisableGitHubAssetReresolution `
+    -Instructions 'Download the TormentedSoulsVR ZIP from the official release page, then drag the ZIP here. If you have already placed it in the displayed download folder, choose Retry.'
+if (-not $download) { throw 'The Tormented Souls VR archive is not available. No mod files were copied.' }
 
 Write-Host " Extracting mod files to temp..." -NoNewline -ForegroundColor White
+while ($true) {
 try {
- Expand-Archive -Path $zipFile -DestinationPath $extractDir -Force -ErrorAction Stop
+ Expand-Archive -LiteralPath $zipFile -DestinationPath $extractDir -Force -ErrorAction Stop
  Write-Host " OK" -ForegroundColor Green
+ break
 } catch {
  Write-Host " FAILED" -ForegroundColor Red
  Write-Fail "Extraction failed: $_"
  $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$zipFile' with 7-Zip or Windows Explorer, and extract its contents into '$extractDir'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
+ -Instructions "Close programs using '$extractDir' and check its write permissions, or replace '$zipFile' with the official TormentedSoulsVR ZIP. Retry repeats extraction in this window." `
  -SourceFolder (Split-Path "$zipFile" -Parent) `
  -DestFolder "$extractDir" `
- -AllowSkip $true
+ -AllowSkip $false
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+ if ([string]$__fb -ne "retry") { throw 'The Tormented Souls VR archive was not extracted.' }
  }
- # User chose Skip - continue at own risk
 }
 
 # The mod zip contains a wrapper folder 'TormentedSoulsVR-1.0.0/'
@@ -355,28 +318,23 @@ if (-not (Test-Path -LiteralPath (Join-Path $sourceRoot $requiredModRelative) -P
 }
 
 Write-Host " Copying mod files into game root..." -NoNewline -ForegroundColor White
+while ($true) {
 try {
  $null = Merge-DirectoryTreeVerified -Source $sourceRoot -Destination $gamePath -Label "Tormented Souls VR mod files" `
     -KeepExistingRelativePaths @("BepInEx\config")
  Write-Host " OK" -ForegroundColor Green
  Write-OK "Mod installed to: $gamePath"
+ break
 } catch {
  Write-Host " FAILED" -ForegroundColor Red
  Write-Fail "Copy failed: $_"
  $__fb = Invoke-InstallerFallback -Action "file copy into game folder" `
- -Instructions "Manually copy the extracted mod files into '$gamePath'. Watch for UAC permission prompts. Then choose Skip below to continue with downstream installer steps." `
- -SkipMessage "Skipped - mod files were NOT copied; install is incomplete." `
+ -Instructions "Close programs using '$gamePath' and check its write permissions. Retry copies the extracted Tormented Souls VR files again and preserves BepInEx configuration." `
  -DestFolder "$gamePath" `
- -AllowSkip $true
+ -AllowSkip $false
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Re-check is not possible here without knowing local state.
- # If the user fixed the issue, the next pass through the
- # installer will succeed. Exit cleanly so they can re-run.
- Pause-User "Please re-run the installer once the issue is resolved. Press Enter to exit..."
- exit 1
+ if ([string]$__fb -ne "retry") { throw 'The Tormented Souls VR files were not copied.' }
  }
- # User chose Skip - continue at own risk
 }
 
 $bepinexPath = Join-Path $gamePath "BepInEx"

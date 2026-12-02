@@ -123,7 +123,20 @@ function global:Remove-PCVRInstallerTempSession {
         throw 'Refusing to remove a folder outside the owned installer temp session.'
     }
     if (Test-Path -LiteralPath $full -PathType Container) {
-        Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop
+        try {
+            Remove-Item -LiteralPath $full -Recurse -Force -ErrorAction Stop
+        } catch {
+            # Windows PowerShell can report a nested path longer than MAX_PATH
+            # as missing. Retry the already verified session with Win32's
+            # extended path syntax instead of turning cleanup into a failure.
+            if ([IO.Path]::DirectorySeparatorChar -ne '\' -or
+                ($_.Exception -isnot [IO.DirectoryNotFoundException] -and
+                 $_.Exception -isnot [IO.PathTooLongException])) { throw }
+            $extended = if ($full.StartsWith('\\?\')) { $full }
+                        elseif ($full.StartsWith('\\')) { '\\?\UNC\' + $full.Substring(2) }
+                        else { '\\?\' + $full }
+            if ([IO.Directory]::Exists($extended)) { [IO.Directory]::Delete($extended,$true) }
+        }
     }
     if (Test-Path -LiteralPath $parent -PathType Container -ErrorAction SilentlyContinue) {
         $remaining = @(Get-ChildItem -LiteralPath $parent -Force -ErrorAction Stop)

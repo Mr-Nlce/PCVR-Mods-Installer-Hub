@@ -1,5 +1,7 @@
 # Sayonara Wild Hearts VR
 
+## About the Game
+
 A dreamy, music-driven arcade game by Simogo about riding motorcycles, skateboarding, dance battling, shooting lasers, wielding swords, and breaking hearts at 200 mph - now with stereoscopic VR depth and bHaptics vest support. The pop-album video game in VR.
 
 **Mod**: SayonaraWildHearts_VRMod_bHaptics v1.0.0 - by Astienth, distributed by Astienth via Discord  
@@ -7,7 +9,7 @@ A dreamy, music-driven arcade game by Simogo about riding motorcycles, skateboar
 
 ## About this mod
 
-A community VR mod by Astienth, distributed via the FarmerTrueVR Discord server. **Discord login is required** to access the download. Ships with OpenVR by default; OpenXR is supported via a config edit.
+A community VR mod by Astienth, distributed via the FarmerTrueVR Discord server. **Discord login is required** to access the download. Requires SteamVR/OpenVR. The author confirmed that OpenXR does not work with this build.
 
 This is a **depth-only mod** - it adds stereoscopic 3D and bHaptics vest support, but no motion controls. Controls remain gamepad or keyboard. There is no ViGEmBus dependency.
 
@@ -48,9 +50,12 @@ Game controls are unchanged from the flat-screen version.
 
 ### Recentering the view
 
-- Hold gamepad [[Start]] for a few seconds
-- Or press [[Esc]] on keyboard
-- Or use SteamVR's own recenter function
+| Button | Action |
+|---|---|
+| [[Start]] held for a few seconds | Recenter the view with a gamepad |
+| [[Esc]] | Recenter the view with a keyboard |
+
+SteamVR's recenter function is another option.
 
 ### Seating
 
@@ -60,15 +65,9 @@ A seated experience is recommended.
 
 **Vest only** is supported. Launch the bHaptics Player and connect the vest before launching the game. The mod connects to the vest automatically.
 
-## Switch to OpenXR (default is OpenVR)
+## Runtime requirement
 
-In `BepInEx\config\UnityVR_Bepinex.cfg`, change:
-
-```
-vrApi = OpenXR
-```
-
-(Default is `OpenVR`. Both runtimes are supported.)
+Use **SteamVR/OpenVR**, including when streaming to a Quest headset. Changing `vrApi` to OpenXR does not add support: the author tested it and confirmed the limitation on 15 October 2025. See the [publisher support thread](https://discord.com/channels/1001138422972432597/1253317358735327354).
 
 ## Discord
 

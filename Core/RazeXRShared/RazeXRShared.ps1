@@ -9,6 +9,10 @@ $script:RazeFallbackTag = 'v1.1'
 $script:RazeFallbackUrl = 'https://github.com/GameOrDie007/RazeXR-PCVR/releases/download/v1.1/RazeXR-PCVR-1.1.zip'
 $script:RazeDefaultRoot = 'C:\Games\RazeXR PCVR'
 $script:RazeCoreRoot = Split-Path -Parent $script:RazeSharedRoot
+$script:RazeEngineFiles = @(
+    'raze.exe','raze.pk3','openxr_loader.dll','openal32.dll','libsndfile-1.dll',
+    'zmusiclite.dll','setup.ps1','build-vrweapons.ps1','assets\vrweapons_models.pk3'
+)
 if (-not (Get-Command Install-OwnedModPayload -ErrorAction SilentlyContinue)) {
     . (Join-Path $script:RazeCoreRoot 'Modules\OwnedModFiles.ps1')
 }
@@ -33,7 +37,7 @@ function Get-RazeGameDefinition([string]$Family) {
             Quip='Come get some, now with both hands in virtual reality.'
             SteamAppIds=@('434050','225140'); SteamFolders=@('Duke Nukem 3D Twentieth Anniversary World Tour','Duke Nukem 3D')
             GogNames=@('Duke Nukem 3D'); ExtraRoots=@('C:\ZOOM PLATFORM\Gearbox Software\Duke Nukem 3D - Atomic Edition')
-            DataFolders=@('duke'); Markers=@('games\duke\DUKE3D.GRP')
+            DataFolders=@('duke'); Markers=@('games\duke\DUKE3D.GRP'); OriginalMarkers=@('DUKE3D.GRP')
             LauncherInclude='(?i)^Duke Nukem 3D.* VR\.bat$'
             LauncherExclude='(?i)(Duke it out|Caribbean|Nuclear Winter|Duke!ZONE|Penthouse)'
         }
@@ -42,7 +46,7 @@ function Get-RazeGameDefinition([string]$Family) {
             IconFile='Blood_VR.ico'
             Quip='Caleb is back, and the cult has nowhere left to hide.'
             SteamAppIds=@('299030'); SteamFolders=@('One Unit Whole Blood'); GogNames=@('One Unit Whole Blood'); ExtraRoots=@()
-            DataFolders=@('blood'); Markers=@('games\blood\BLOOD.RFF')
+            DataFolders=@('blood'); Markers=@('games\blood\BLOOD.RFF'); OriginalMarkers=@('BLOOD.RFF')
             LauncherInclude='(?i)^BLOOD.* VR\.bat$'; LauncherExclude='(?i)Cryptic Passage'
         }
         shadowwarrior = @{
@@ -51,7 +55,7 @@ function Get-RazeGameDefinition([string]$Family) {
             Quip='Lo Wang brings the sword, you bring the hands.'
             SteamAppIds=@('225160','238070'); SteamFolders=@('Shadow Warrior Classic','Shadow Warrior Original')
             GogNames=@('Shadow Warrior Classic Redux','Shadow Warrior Classic Complete'); ExtraRoots=@()
-            DataFolders=@('shadowwarrior'); Markers=@('games\shadowwarrior\SW.GRP')
+            DataFolders=@('shadowwarrior'); Markers=@('games\shadowwarrior\SW.GRP'); OriginalMarkers=@('SW.GRP')
             LauncherInclude='(?i)^Shadow Warrior.* VR\.bat$'; LauncherExclude='(?i)(Wanton Destruction|Twin Dragon)'
         }
         redneck = @{
@@ -60,7 +64,9 @@ function Get-RazeGameDefinition([string]$Family) {
             Quip='The back roads just became a full-scale virtual reality firefight.'
             SteamAppIds=@('565550','580940'); SteamFolders=@('Redneck Rampage','Redneck Rampage Rides Again')
             GogNames=@('Redneck Rampage Collection'); ExtraRoots=@()
-            DataFolders=@('rampage','ridesagain'); Markers=@('games\rampage\REDNECK.GRP','games\ridesagain\REDNECK.GRP')
+            DataFolders=@('rampage','ridesagain')
+            Markers=@('games\rampage\REDNECK.GRP','games\ridesagain\REDNECK.GRP','games\ridesagain\RIDES.GRP','games\ridesagain\RIDESAGAIN.GRP')
+            OriginalMarkers=@('REDNECK.GRP','RIDES.GRP','RIDESAGAIN.GRP')
             LauncherInclude='(?i)^Redneck Rampage.* VR\.bat$'; LauncherExclude='(?i)Route 66'
         }
         nam = @{
@@ -68,7 +74,7 @@ function Get-RazeGameDefinition([string]$Family) {
             IconFile='NAM_VR.ico'
             Quip='The Build engine heads into the jungle with tracked weapons.'
             SteamAppIds=@('329650'); SteamFolders=@('Nam','NAM'); GogNames=@('NAM'); ExtraRoots=@()
-            DataFolders=@('nam'); Markers=@('games\nam\NAM.GRP')
+            DataFolders=@('nam'); Markers=@('games\nam\NAM.GRP'); OriginalMarkers=@('NAM.GRP')
             LauncherInclude='(?i)^(NAM|NAPALM).* VR\.bat$'; LauncherExclude='a^'
         }
         ww2gi = @{
@@ -76,7 +82,7 @@ function Get-RazeGameDefinition([string]$Family) {
             IconFile='WW2GI_VR.ico'
             Quip='The Build engine storms the front with tracked weapons.'
             SteamAppIds=@('376750'); SteamFolders=@('World War II GI'); GogNames=@('World War II GI'); ExtraRoots=@()
-            DataFolders=@('ww2gi'); Markers=@('games\ww2gi\WW2GI.GRP')
+            DataFolders=@('ww2gi'); Markers=@('games\ww2gi\WW2GI.GRP'); OriginalMarkers=@('WW2GI.GRP')
             LauncherInclude='(?i)^WWII GI.* VR\.bat$'; LauncherExclude='(?i)Platoon Leader'
         }
         exhumed = @{
@@ -85,7 +91,7 @@ function Get-RazeGameDefinition([string]$Family) {
             Quip='Ancient ruins and alien gods rise around you in true stereo.'
             SteamAppIds=@('1260020'); SteamFolders=@('PowerslaveCE','PowerSlave DOS Classic Edition')
             GogNames=@('Powerslave'); ExtraRoots=@()
-            DataFolders=@('exhumed'); Markers=@('games\exhumed\STUFF.DAT')
+            DataFolders=@('exhumed'); Markers=@('games\exhumed\STUFF.DAT'); OriginalMarkers=@('STUFF.DAT')
             LauncherInclude='(?i)^(PowerSlave|Exhumed).* VR\.bat$'; LauncherExclude='a^'
         }
     }
@@ -105,15 +111,12 @@ function New-RazeInstallerContract([string]$Family) {
     $definition = Get-RazeGameDefinition $Family
     return New-PCVRInstallerContract -Id ([string]$definition.HubId) -GameName ([string]$definition.Display) `
         -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $script:RazeReleasesUrl `
-        -RequiredInstalledFileGroups @(
-            'raze.exe',
-            'openxr_loader.dll',
-            'assets\vrweapons_models.pk3',
+        -RequiredInstalledFileGroups ($script:RazeEngineFiles + @(
             'assets\vrweapons.pk3',
             (@($definition.Markers) -join '|'),
             ('PCVRHub Launchers\' + $definition.Family + '.bat'),
             '.pcvrhub_razexrengine_ownership.csv'
-        )
+        ))
 }
 
 function Test-RazeGameData([string]$InstallRoot,$Definition) {
@@ -143,17 +146,34 @@ function Read-RazeInstallScope($Definition,[scriptblock]$ReadChoice) {
     throw 'No valid installation scope was selected after 10 attempts.'
 }
 
+function Find-RazeOriginalDataFolder([string]$Root,$Definition) {
+    if (-not $Root -or -not (Test-Path -LiteralPath $Root -PathType Container -ErrorAction SilentlyContinue)) { return }
+    foreach ($marker in $Definition.OriginalMarkers) {
+        $file = Get-Item -LiteralPath (Join-Path $Root $marker) -ErrorAction SilentlyContinue
+        if ($file -is [IO.FileInfo] -and $file.Length -gt 0 -and ($Definition.Family -ne 'exhumed' -or $file.Length -ge 20000000)) {
+            return $file.DirectoryName
+        }
+    }
+    foreach ($marker in $Definition.OriginalMarkers) {
+        # Search only the located game folder, with the publisher's search depth.
+        $file = Get-ChildItem -LiteralPath $Root -File -Filter $marker -Recurse -Depth 4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Length -gt 0 -and ($Definition.Family -ne 'exhumed' -or $_.Length -ge 20000000) } |
+            Select-Object -First 1
+        if ($file) { return $file.DirectoryName }
+    }
+}
+
 function Get-RazeOwnedGameRoot($Definition,[string]$InstallRoot='') {
-    $located = Get-HubLocatedGameFolder -GameId ([string]$Definition.HubId)
-    if ($located) { return $located }
+    $located = Get-HubLocatedGameFolder -GameId ([string]$Definition.HubId) -StateNames @('user_located')
+    if (Find-RazeOriginalDataFolder -Root $located -Definition $Definition) { return $located }
     foreach ($appId in @($Definition.SteamAppIds)) {
         $found = Find-SteamGameFolder -AppId ([string]$appId) `
             -SteamFolderNames @($Definition.SteamFolders) -GogNames @($Definition.GogNames) `
-            -HubGameId ([string]$Definition.HubId)
-        if ($found) { return $found }
+            -HubGameId ([string]$Definition.HubId) -SkipRemembered
+        if (Find-RazeOriginalDataFolder -Root $found -Definition $Definition) { return $found }
     }
     foreach ($candidate in @($Definition.ExtraRoots)) {
-        if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Container)) { return $candidate }
+        if (Find-RazeOriginalDataFolder -Root $candidate -Definition $Definition) { return $candidate }
     }
     if ($InstallRoot -and (Test-RazeGameData -InstallRoot $InstallRoot -Definition $Definition)) { return $InstallRoot }
     return $null
@@ -165,8 +185,8 @@ function Read-RazeOwnedGameRoot($Definition) {
     Write-Host '  recursively and copies only compatible original game data.' -ForegroundColor White
     for ($attempt=1; $attempt -le 10; $attempt++) {
         $candidate = ('' + (Read-Host '  Game folder')).Trim().Trim('"').Trim("'")
-        if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Container)) { return $candidate }
-        Write-RazeWarn 'That folder does not exist. Paste the full game folder path.'
+        if ($folder = Find-RazeOriginalDataFolder -Root $candidate -Definition $Definition) { return $folder }
+        Write-RazeWarn ("No {0} data found there ({1}). Paste the game folder again." -f $Definition.Display, ($Definition.OriginalMarkers -join ' / '))
     }
     throw 'No existing game folder was supplied after 10 attempts.'
 }
@@ -304,6 +324,23 @@ function Install-RazeEnginePayload([string]$PayloadRoot,[string]$InstallRoot) {
         -Identity 'razexrengine' -SkipRelativePaths @('raze_portable.ini') -AdoptIdenticalExisting
 }
 
+function Test-RazeCurrentEngine([string]$InstallRoot,[string]$Tag) {
+    if (-not $Tag -or -not (Test-IsTrackableInstalledVersion -Version $Tag)) { return $false }
+    $receipt = Join-Path $InstallRoot '.pcvrhub_version'
+    $installed = ('' + (Get-Content -LiteralPath $receipt -TotalCount 1 -ErrorAction SilentlyContinue)).Trim()
+    if ($installed -ne $Tag) { return $false }
+    $publisherReceipt = Join-Path $InstallRoot 'version.txt'
+    if (Test-Path -LiteralPath $publisherReceipt -PathType Leaf) {
+        $publisher = ('' + (Get-Content -LiteralPath $publisherReceipt -TotalCount 1 -ErrorAction SilentlyContinue)).Trim()
+        if ($publisher -ne ('RazeXR PCVR ' + $Tag.TrimStart('v','V'))) { return $false }
+    }
+    foreach ($file in ($script:RazeEngineFiles + '.pcvrhub_razexrengine_ownership.csv')) {
+        $item = Get-Item -LiteralPath (Join-Path $InstallRoot $file) -ErrorAction SilentlyContinue
+        if ($item -isnot [IO.FileInfo] -or $item.Length -eq 0) { return $false }
+    }
+    return $true
+}
+
 function Save-RazeEngineSnapshot([string]$InstallRoot,[string]$SnapshotRoot,[string]$PayloadRoot='') {
     [void][IO.Directory]::CreateDirectory($SnapshotRoot)
     $manifest = Join-Path $InstallRoot '.pcvrhub_razexrengine_ownership.csv'
@@ -312,6 +349,7 @@ function Save-RazeEngineSnapshot([string]$InstallRoot,[string]$SnapshotRoot,[str
     # Player configuration is deliberately not engine-owned, but a brand-new
     # default is still part of this transaction and must disappear on rollback.
     [void]$relativePaths.Add('raze_portable.ini')
+    [void]$relativePaths.Add('version.txt')
     # setup.ps1 generates this pack from assets\vrweapons_models.pk3. It is not
     # present in the downloaded payload, so include it explicitly in the
     # transaction snapshot: a failed update restores an older generated pack,
@@ -381,13 +419,37 @@ function Restore-RazeEngineSnapshot([string]$InstallRoot,$Snapshot) {
 function Invoke-RazeAuthorSetup([string]$InstallRoot,[string]$ExtraRoot='',[switch]$ExclusiveRoot) {
     $setup = Join-Path $InstallRoot 'setup.ps1'
     if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'The official setup.ps1 is missing after extraction.' }
-    $runSetup = $setup
+    if ($ExclusiveRoot -and (-not $ExtraRoot -or -not (Test-Path -LiteralPath $ExtraRoot -PathType Container))) {
+        throw 'Selected-only setup requires an existing owned-game folder.'
+    }
+    $tokens = $null
+    $parseErrors = $null
+    $scriptAst = [System.Management.Automation.Language.Parser]::ParseFile($setup,[ref]$tokens,[ref]$parseErrors)
+    if ($parseErrors.Count -gt 0) { throw "The official RazeXR setup could not be read: $($parseErrors[0].Message)" }
+    $parameters = @($scriptAst.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
+    $modern = $parameters -contains 'GamePath' -and $parameters -contains 'Dropped'
     $temporarySetup = $null
     try {
-        if ($ExclusiveRoot) {
-            if (-not $ExtraRoot -or -not (Test-Path -LiteralPath $ExtraRoot -PathType Container)) {
-                throw 'Selected-only setup requires an existing owned-game folder.'
+        $runSetup = $setup
+        $setupArguments = @()
+        if ($modern) {
+            foreach ($name in @('Quiet','NoShortcuts','NoSteam')) {
+                if ($parameters -contains $name) { $setupArguments += "-$name" }
             }
+            if ($ExtraRoot -and ([IO.Path]::GetFullPath($ExtraRoot).TrimEnd('\','/') -eq [IO.Path]::GetFullPath($InstallRoot).TrimEnd('\','/'))) {
+                # A game already imported into this engine needs no source scan.
+                $ExtraRoot = ''
+            }
+            if ($ExclusiveRoot -and $parameters -notcontains 'NoSearch') {
+                $gamePath = if ($ExtraRoot) { "$InstallRoot;$ExtraRoot" } else { $InstallRoot }
+                $setupArguments += @('-GamePath',$gamePath)
+            } else {
+                # Separate arguments also work when a path contains a semicolon.
+                if ($ExclusiveRoot) { $setupArguments += '-NoSearch' }
+                if ($ExtraRoot) { $setupArguments += @('-Root',$ExtraRoot) }
+                $setupArguments += $InstallRoot
+            }
+        } elseif ($ExclusiveRoot) {
             $text = [IO.File]::ReadAllText($setup)
             $anchorPattern = '(?m)^if \(\$Root\) \{ AddRoot \$Root \}\s*$'
             $matches = [regex]::Matches($text,$anchorPattern)
@@ -400,16 +462,22 @@ function Invoke-RazeAuthorSetup([string]$InstallRoot,[string]$ExtraRoot='',[swit
             [IO.File]::WriteAllText($temporarySetup,$patched,(New-Object Text.UTF8Encoding $false))
             $runSetup = $temporarySetup
         }
-        $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$runSetup)
-        if ($ExtraRoot) { $arguments += @('-Root',$ExtraRoot) }
+        if (-not $modern -and $ExtraRoot) { $setupArguments += @('-Root',$ExtraRoot) }
+        $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$runSetup) + $setupArguments
         # Consume the technical child-process report without forwarding it to
         # either the host or this function's success pipeline.  Forwarding it
         # floods the user-facing installer; leaving it on the pipeline delays
         # formatting until after the final Enter-to-close prompt.
-        $authorOutput = @(& powershell.exe @arguments 2>&1 | ForEach-Object { [string]$_ })
-        $authorExitCode = $LASTEXITCODE
+        $report = & {
+            $ErrorActionPreference = 'Continue'
+            $PSNativeCommandUseErrorActionPreference = $false
+            $global:LASTEXITCODE = $null
+            $output = @(& powershell.exe @arguments 2>&1 | ForEach-Object { [string]$_ })
+            [pscustomobject]@{ ExitCode=$global:LASTEXITCODE; Output=$output }
+        }
+        $authorExitCode = $report.ExitCode
         if ($authorExitCode -ne 0) {
-            $diagnostic = @($authorOutput | Select-Object -Last 12) -join [Environment]::NewLine
+            $diagnostic = @($report.Output | Select-Object -Last 12) -join [Environment]::NewLine
             if ($diagnostic) { throw "The official RazeXR setup returned exit code $authorExitCode.`n$diagnostic" }
             throw "The official RazeXR setup returned exit code $authorExitCode."
         }
@@ -475,38 +543,43 @@ function Install-RazeXRGame([string]$Family) {
         $installRoot = Get-RazeInstallRoot
         Write-RazeOK "Install folder: $installRoot"
 
-        Write-RazeStep 2 5 'Getting the current stable GitHub release'
+        Write-RazeStep 2 5 'Checking the current stable GitHub release'
         $release = Resolve-GitHubReleaseAsset -Repo $script:RazeRepo `
             -AssetPatterns @('(?i)^RazeXR-PCVR(?:[-_.]v?[0-9][0-9A-Za-z._-]*)?\.zip$') `
             -FallbackUrl $script:RazeFallbackUrl -FallbackTag $script:RazeFallbackTag -FallbackAssetName 'RazeXR-PCVR-1.1.zip'
         Write-RazeInfo "Stable release: $($release.Tag)"
-        $work = Join-Path ([IO.Path]::GetTempPath()) ('pcvr_razexr_' + [Guid]::NewGuid().ToString('N'))
-        [void][IO.Directory]::CreateDirectory($work)
-        $archive = Join-Path $work 'RazeXR-PCVR.zip'
-        $downloaded = Invoke-SafeDownload -Urls @([string]$release.Url) -Destination $archive `
-            -Label "RazeXR PCVR $($release.Tag)" -ManualUrl ([string]$release.PageUrl) -AllowSkip $false
-        if (-not ($downloaded -eq $true -or [string]$downloaded -in @('retry','manual'))) { throw 'The RazeXR release was not downloaded.' }
+        if (Test-RazeCurrentEngine -InstallRoot $installRoot -Tag ([string]$release.Tag)) {
+            Write-RazeStep 3 5 'Reusing the shared VR engine'
+            Write-RazeOK "RazeXR $($release.Tag) is already installed. Skipping the engine download."
+        } else {
+            $work = Join-Path ([IO.Path]::GetTempPath()) ('pcvr_razexr_' + [Guid]::NewGuid().ToString('N'))
+            [void][IO.Directory]::CreateDirectory($work)
+            $archive = Join-Path $work 'RazeXR-PCVR.zip'
+            Write-RazeStep 3 5 'Downloading and installing the shared VR engine'
+            $downloaded = Invoke-SafeDownload -Urls @([string]$release.Url) -Destination $archive `
+                -Label "RazeXR PCVR $($release.Tag)" -ManualUrl ([string]$release.PageUrl) -AllowSkip $false
+            if (-not ($downloaded -eq $true -or [string]$downloaded -in @('retry','manual'))) { throw 'The RazeXR release was not downloaded.' }
 
-        Write-RazeStep 3 5 'Installing or updating the shared VR engine'
-        $extract = Join-Path $work 'release'
-        $expanded = Expand-ArchiveOrFallback -ArchivePath $archive -DestinationFolder $extract -Label 'RazeXR PCVR release' -AllowSkip $false
-        if ([string]$expanded -notin @('ok','manual','retry')) { throw 'The RazeXR archive could not be extracted.' }
-        $razeExe = Get-ChildItem -LiteralPath $extract -File -Filter 'raze.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $razeExe) { throw 'The downloaded ZIP contains no RazeXR executable, so nothing was installed.' }
-        $payload = $razeExe.DirectoryName
-        foreach ($required in @('raze.exe','openxr_loader.dll','openal32.dll','setup.ps1','assets\vrweapons_models.pk3')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $payload $required) -PathType Leaf)) {
-                throw "The current release is missing a functional RazeXR file: $required"
+            $extract = Join-Path $work 'release'
+            $expanded = Expand-ArchiveOrFallback -ArchivePath $archive -DestinationFolder $extract -Label 'RazeXR PCVR release' -AllowSkip $false
+            if ([string]$expanded -notin @('ok','manual','retry')) { throw 'The RazeXR archive could not be extracted.' }
+            $razeExe = Get-ChildItem -LiteralPath $extract -File -Filter 'raze.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $razeExe) { throw 'The downloaded ZIP contains no RazeXR executable, so nothing was installed.' }
+            $payload = $razeExe.DirectoryName
+            foreach ($required in $script:RazeEngineFiles) {
+                if (-not (Test-Path -LiteralPath (Join-Path $payload $required) -PathType Leaf)) {
+                    throw "The current release is missing a functional RazeXR file: $required"
+                }
             }
+            $engineSnapshot = Save-RazeEngineSnapshot -InstallRoot $installRoot -SnapshotRoot (Join-Path $work 'engine-rollback') -PayloadRoot $payload
+            $engineChanged = $true
+            [void](Install-RazeEnginePayload -PayloadRoot $payload -InstallRoot $installRoot)
+            $watch = $script:RazeEngineFiles | ForEach-Object { Join-Path $installRoot $_ }
+            if (-not (Confirm-PlacedFilesSurvive -Paths $watch -GameDir $installRoot -ArchivePath $archive)) {
+                throw 'One or more RazeXR files did not survive the antivirus recovery check.'
+            }
+            Write-RazeOK 'Shared RazeXR engine and voxel hand weapons are present.'
         }
-        $engineSnapshot = Save-RazeEngineSnapshot -InstallRoot $installRoot -SnapshotRoot (Join-Path $work 'engine-rollback') -PayloadRoot $payload
-        $engineChanged = $true
-        [void](Install-RazeEnginePayload -PayloadRoot $payload -InstallRoot $installRoot)
-        $watch = @('raze.exe','openxr_loader.dll','openal32.dll','assets\vrweapons_models.pk3') | ForEach-Object { Join-Path $installRoot $_ }
-        if (-not (Confirm-PlacedFilesSurvive -Paths $watch -GameDir $installRoot -ArchivePath $archive)) {
-            throw 'One or more RazeXR files did not survive the antivirus recovery check.'
-        }
-        Write-RazeOK 'Shared RazeXR engine and voxel hand weapons are present.'
 
         Write-RazeStep 4 5 'Finding owned game data and writing launchers'
         Write-Host '  This step can take a few minutes.' -ForegroundColor Yellow

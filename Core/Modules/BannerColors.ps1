@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # BannerColors.ps1
 # ------------------------------------------------------------
 # Curated per-game banner colour. Each colour was picked from the
@@ -14,6 +14,24 @@
 
 # Auto-generated banner color map (curated from header images). Key: steam:<id> or name:<HeaderBase>
 $global:BannerColorMap = @{
+    'name:MetroidPrime2VR' = '#91b8bd'  # Echoes: silver-teal left edge of the official header
+    'name:TransformersWFCVR' = '#48425e'
+    'name:FearVR' = '#8b7770'
+    'steam:2131640' = '#81978e'
+    'name:MWRVR' = '#717a68'
+    'name:DarkwatchDarkerVR' = '#647fa6'
+    'name:BloodDragonVR' = '#7c48b9'
+    'name:Borderlands3TrilexVR' = '#a88242'
+    'name:ThiefGoldVR' = '#6b5030'
+    'name:Thief2DarkProjectVR' = '#665634'
+    'name:TheEvilWithin2VR' = '#aaaaa8'
+    'name:LibertyCityVR' = '#b18567'
+
+    'name:TimeCrisisVR' = '#244a80'
+    'name:TimeCrisis2VR' = '#294f9e'
+    'steam:2492670' = '#4d5453'
+    'steam:1211020' = '#75acbe'
+    'steam:1328660' = '#415977'
     'steam:50130' = '#b98460'
     'steam:67370' = '#c569ad'
     'steam:1286680' = '#a485ee'
@@ -86,7 +104,7 @@ $global:BannerColorMap = @{
     "Breath of the Wild VR" = "#7bb86a"  # Breath of the Wild VR - from its tile accent
     "steam:2732960" = "#c8a03c"  # C&C Generals: Zero Hour - from its tile accent
     "steam:7940" = "#6fbf3a"  # Call of Duty 4 VR - from its tile accent
-    "steam:10090" = "#b8892f"  # Call of Duty: World at War VR - from its tile accent
+    'steam:10090' = '#7189ad'  # snow and blue shadows
     "steam:3932890" = "#c2a25e"  # Escape from Tarkov VR - from its tile accent
     "Hytale VR" = "#3fb0f0"  # Hytale VR - from its tile accent
     "I Can Gun VR" = "#3a7fd6"  # I Can Gun VR - from its tile accent
@@ -217,6 +235,7 @@ $global:BannerColorMap = @{
     "steam:1562430" = "#835e40"  # Dredge VR
     "steam:2223700" = "#3991fc"  # Driftwood VR
     "steam:519860" = "#b51903"  # Dusk HD (DLC) VR
+    "steam:1072300" = "#20273c"  # Echo Generation VR
     "steam:1115990" = "#1e1636"  # Echo Generation 2 VR
     "steam:1245620" = "#c9a227"  # Elden Ring VR
     "name:SPTVR" = "#373a3d"  # Escape from Tarkov VR
@@ -440,4 +459,19 @@ $global:BannerColorMap = @{
     "name:TombRaiderLegendVR" = "#73a69b"  # reviewed publisher/Steam art
     "name:FF7RemakeVR" = "#61bdba"  # reviewed publisher/Steam art
     "steam:42700" = "#a7af99"  # Black Ops monochrome olive cover
+    'name:BF2142VR' = '#4c889b'  # industrial blue on the left
+    'steam:239140' = '#88816b'  # muted stone behind the figure
+    'steam:2990' = '#b67b40'  # orange wreck on the left
+    'steam:12140' = '#787881'  # monochrome brickwork
+    'steam:412020' = '#78818b'  # cold steel and snow
+    'steam:5335510' = '#52648e'  # navy lunar sky
+    'steam:361670' = '#87634f'  # warm hull and title
+    'name:WindWakerHDVR' = '#ae9b66'  # parchment beside the logo
+    'steam:1575990' = '#60695e'  # green-gray machinery
+    'name:BloodRushVR' = '#277784'  # blue-green lighting on the figure
+    'steam:208650' = '#938674'  # sepia debris
+    'name:NFSMostWanted2005' = '#7e7c54'  # sepia street and olive sky
+    'steam:1262560' = '#a15d58'  # red city silhouette
+    'steam:387290' = '#985583'  # violet forest against the sunset
+    'steam:1687950' = '#ad3547'  # red framing on the left
 }

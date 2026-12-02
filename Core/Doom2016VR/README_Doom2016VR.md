@@ -4,14 +4,16 @@ KHARVOX is a total VR conversion for DOOM (2016) with true stereoscopic renderin
 
 ## About the Game
 
-Fight through the UAC facility on Mars and descend into Hell in id Software's fast 2016 reboot. KHARVOX v1.4.0 supports legally acquired Steam and GOG copies with the Vulkan game executable `DOOMx64vk.exe`.
+Fight through the UAC facility on Mars and descend into Hell in id Software's fast 2016 reboot. Current KHARVOX v1.5.0 supports legally acquired Steam and GOG copies with the Vulkan game executable `DOOMx64vk.exe`.
+
+Version 1.5.0 includes the publisher's RTX 50-series fix. The Hub resolves the current stable release; its older v1.4.0 direct-download fallback does not include that fix. [Current release](https://github.com/CactusVRStudios/KHARVOX/releases/tag/v1.5.0)
 
 ## Before installation
 
 - Install DOOM (2016), start it normally at least once and accept its license before the first VR launch. Otherwise loading a save can sometimes appear stuck.
 - Close DOOM before running the installer.
 - The Hub installs KHARVOX into a separate `DOOM 2016 VR` folder. Do not move its individual files into the game folder.
-- Unsigned VR executables can trigger antivirus warnings. The installer checks the required files and offers its standard recovery path if protection software quarantines one.
+- The installer checks required files and offers its standard recovery path if they are missing. Include the log when reporting a placement problem; a missing file alone does not identify its cause.
 
 ## Starting VR
 

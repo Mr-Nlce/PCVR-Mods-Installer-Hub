@@ -7,8 +7,8 @@ Isaac Clarke boards the USG Ishimura to investigate a distress signal. Talemann'
 ## Install and start
 
 - Use the original **Dead Space (2008)** from **Steam or GOG**. The EA App edition and the remake are unsupported.
-- Close the game. **Get Installer** or **Update** opens Talemann's download button for the current Windows setup. The Hub checks the publisher's version automatically. The setup patches the game executable for access to 4 GB of memory and offers an optional HD texture download.
-- Run the publisher setup and verify the destination is the original game folder. Select **VR Mod only** or **VR Mod + HD Texture Pack** and follow the setup prompts.
+- Close the game. **Install** or **Update** downloads the current official setup through the Hub. It reads the publisher download index and checks numbered setup links from higher versions down, skipping missing future files. The setup patches the game executable for access to 4 GB of memory and offers an optional HD texture download.
+- After the Hub downloads the setup, press Enter to open it and verify the destination is the original game folder. Select **VR Mod only** or **VR Mod + HD Texture Pack** and follow the setup prompts.
 - Start your OpenXR runtime and connect the headset, then use **Start in VR**. If the mod needs support, collect `dsvr.log` from the game folder just after the problem occurs.
 
 ## Controls
@@ -43,4 +43,4 @@ Touch your wrist watch to toggle the inventory, tap holograms to interact, and s
 
 ## Removing the mod
 
-Close the game and run the **DSVR** uninstaller from Windows Installed apps. If the original game needs repair after removal, verify its game files through Steam or GOG.
+Close the game and use **Uninstall now** in the Hub, or run the **DSVR** uninstaller from Windows Installed apps. If the original game needs repair after removal, verify its game files through Steam or GOG.

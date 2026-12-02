@@ -120,6 +120,7 @@ function Pause-User { param($text = "Press Enter to continue...", $Color = "Yell
 # (the folder holding ReadyOrNot.exe) or $null.
 function Find-SteamRon {
     $steam = $null
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT)) { $steam = $env:PCVR_STEAM_ROOT } # Linux Hub only
     foreach ($reg in @("HKLM:\SOFTWARE\WOW6432Node\Valve\Steam","HKLM:\SOFTWARE\Valve\Steam","HKCU:\SOFTWARE\Valve\Steam")) {
         try { $p = (Get-ItemProperty -Path $reg -ErrorAction Stop).InstallPath; if ($p -and (Test-Path $p)) { $steam = $p; break } } catch {}
     }
@@ -320,7 +321,7 @@ Write-Host "  [1] The Steam copy you already own." -ForegroundColor White
 Write-Host "      Keeps everything in one install. The mod is switched on" -ForegroundColor Gray
 Write-Host "      and off through Steam's launch options." -ForegroundColor Gray
 Write-Host ""
-Write-Host "  [2] A separate build from a pinned Steam depot." -ForegroundColor White
+Write-Host "  [2] A separate build from a pinned Steam depot (never update)." -ForegroundColor White
 Write-Host "      Default game folder: $DEPOT_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host "      Includes its own desktop shortcut. Leaves your Steam" -ForegroundColor Gray
 Write-Host "      copy untouched, and cannot be changed by a game patch -" -ForegroundColor Gray

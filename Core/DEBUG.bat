@@ -314,12 +314,50 @@ echo   [298] Resident Evil 5 VR
 echo   [299] Gears of War: E-Day VR
 echo   [300] Resident Evil Code: Veronica X VR
 echo   [301] Pragmata VR (two mods)
-echo   [302] A Tale of Two Realities
+echo   [302] Echo Generation VR
 echo   [303] The Darkness II VR
 echo   [304] Tiny Tina's Wonderlands VR
 echo   [305] Gothic 3 VR
 echo   [306] Mafia II Classic VR
-set /p choice="Enter number (1-301): "
+echo   [307] Max Payne 1 VR
+echo   [308] Dying Light VR
+echo   309^) Moon Sweepers VR
+echo   310^) Ori and the Blind Forest: Definitive Edition VR
+echo   311^) Persona 5 Royal VR
+echo   312^) Metro Exodus VR
+echo   313^) Star Wars: X-Wing Alliance VR
+echo   314^) Wind Waker HD
+echo   315^) MW 2005 Immersion
+echo   316^) MW 2012 First Person
+echo   317^) MW 2005 Nexus VR
+echo   318^) FlatOut 2
+echo   319^) Gran Turismo 2 Current
+echo   320^) Twisted Tower
+echo   321^) Rush of Blood
+echo   322^) Batman Arkham Knight
+echo   323^) World at War jplakon
+echo   324^) Battlefield 2142
+echo   325^) Time Crisis VR
+echo   326^) Time Crisis II VR
+echo   327^) Need for Speed Hot Pursuit Remastered VR
+echo   328^) Metal Gear Solid 4 VR
+echo   329^) Wobbly Life VR
+echo   330^) Metal Gear Solid 2 VR
+echo   331^) F.E.A.R. VR (NeuroLoc)
+echo   332^) F.E.A.R. Extraction Point VR
+echo   333^) F.E.A.R. Perseus Mandate VR
+echo   334^) Transformers: War for Cybertron VR
+echo   335^) Darkwatch Darker VR
+echo   336^) Far Cry 3 Blood Dragon VR
+echo   337^) Borderlands 3 VR
+echo   338^) Thief Gold VR
+echo   339^) The Evil Within 2 VR
+echo   340^) Liberty City VR
+echo   341^) Thief II: The Metal Age VR
+echo   342^) Call of Duty: Modern Warfare Remastered VR
+echo   343^) Metroid Prime 2: Echoes VR
+echo   344^) Dead Space (2008) VR
+set /p choice="Enter number (1-344): "
 if "%choice%"=="1"  (set SCRIPT=%~dp0VRModHub.ps1)
 if "%choice%"=="2"  (set SCRIPT=%~dp07DaysVR\7DaysVR-core.ps1)
 if "%choice%"=="3"  (set SCRIPT=%~dp0AlbaVR\AlbaVR-core.ps1)
@@ -635,11 +673,49 @@ if "%choice%"=="298" (set SCRIPT=%~dp0RE5VR\RE5VR-core.ps1)
 if "%choice%"=="299" (set SCRIPT=%~dp0GearsEDayVR\GearsEDayVR-core.ps1)
 if "%choice%"=="300" (set SCRIPT=%~dp0CodeVeronicaVR\CodeVeronicaVR-core.ps1)
 if "%choice%"=="301" (set SCRIPT=%~dp0PragmataVR\PragmataVR-core.ps1)
-if "%choice%"=="302" (set SCRIPT=%~dp0TTWVR\TTWVR-core.ps1)
+if "%choice%"=="302" (set SCRIPT=%~dp0EchoGenerationVR\EchoGenerationVR-core.ps1)
 if "%choice%"=="303" (set SCRIPT=%~dp0DarknessIIVR\DarknessIIVR-core.ps1)
 if "%choice%"=="304" (set SCRIPT=%~dp0WonderlandsVR\WonderlandsVR-core.ps1)
 if "%choice%"=="305" (set SCRIPT=%~dp0Gothic3VR\Gothic3VR-core.ps1)
 if "%choice%"=="306" (set SCRIPT=%~dp0Mafia2ClassicVR\Mafia2ClassicVR-core.ps1)
+if "%choice%"=="307" (set SCRIPT=%~dp0MaxPayne1VR\MaxPayne1VR-core.ps1)
+if "%choice%"=="308" (set SCRIPT=%~dp0DyingLightVR\DyingLightVR-core.ps1)
+if "%choice%"=="309" (set SCRIPT=%~dp0MoonSweepersVR\MoonSweepersVR-core.ps1)
+if "%choice%"=="310" (set SCRIPT=%~dp0OriVR\OriVR-core.ps1)
+if "%choice%"=="311" (set SCRIPT=%~dp0Persona5RoyalVR\Persona5RoyalVR-core.ps1)
+if "%choice%"=="312" (set SCRIPT=%~dp0MetroExodusVR\MetroExodusVR-core.ps1)
+if "%choice%"=="313" (set SCRIPT=%~dp0OpenXWAVR\OpenXWAVR-core.ps1)
+if "%choice%"=="314" (set SCRIPT=%~dp0WindWakerHDVR\WindWakerHDVR-core.ps1)
+if "%choice%"=="315" (set SCRIPT=%~dp0NFSMW2005ImmersionVR\NFSMW2005ImmersionVR-core.ps1)
+if "%choice%"=="316" (set SCRIPT=%~dp0NFSMW2012VR\NFSMW2012VR-core.ps1)
+if "%choice%"=="317" (set SCRIPT=%~dp0NFSMW2005NexusVR\NFSMW2005NexusVR-core.ps1)
+if "%choice%"=="318" (set SCRIPT=%~dp0FlatOut2VR\Install_FlatOut2VR.ps1)
+if "%choice%"=="319" (set SCRIPT=%~dp0GT2PCVRCurrent\GT2PCVRCurrent-core.ps1)
+if "%choice%"=="320" (set SCRIPT=%~dp0TwistedTowerVR\TwistedTowerVR-core.ps1)
+if "%choice%"=="321" (set SCRIPT=%~dp0BloodRushVR\BloodRushVR-core.ps1)
+if "%choice%"=="322" (set SCRIPT=%~dp0ArkhamKnightVR\ArkhamKnightVR-core.ps1)
+if "%choice%"=="323" (set SCRIPT=%~dp0WorldWarVRPortable\WorldWarVRPortable-core.ps1)
+if "%choice%"=="324" (set SCRIPT=%~dp0BF2142VR\BF2142VR-core.ps1)
+if "%choice%"=="325" (set SCRIPT=%~dp0TimeCrisisVR\TimeCrisisVR-core.ps1)
+if "%choice%"=="326" (set SCRIPT=%~dp0TimeCrisis2VR\TimeCrisis2VR-core.ps1)
+if "%choice%"=="327" (set SCRIPT=%~dp0NFSHotPursuitRemasteredVR\NFSHotPursuitRemasteredVR-core.ps1)
+if "%choice%"=="328" (set SCRIPT=%~dp0MGS4PCVR\MGS4PCVR-core.ps1)
+if "%choice%"=="329" (set SCRIPT=%~dp0WobblyLifeVR\WobblyLifeVR-core.ps1)
+if "%choice%"=="330" (set SCRIPT=%~dp0MGS2PCVR\MGS2PCVR-core.ps1)
+if "%choice%"=="331" (set SCRIPT=%~dp0FearNeuroLocVR\FearNeuroLocVR-core.ps1)
+if "%choice%"=="332" (set SCRIPT=%~dp0FearExtractionPointVR\FearExtractionPointVR-core.ps1)
+if "%choice%"=="333" (set SCRIPT=%~dp0FearPerseusMandateVR\FearPerseusMandateVR-core.ps1)
+if "%choice%"=="334" (set SCRIPT=%~dp0TransformersWFCVR\TransformersWFCVR-core.ps1)
+if "%choice%"=="335" (set SCRIPT=%~dp0DarkwatchDarkerVR\DarkwatchDarkerVR-core.ps1)
+if "%choice%"=="336" (set SCRIPT=%~dp0BloodDragonVR\BloodDragonVR-core.ps1)
+if "%choice%"=="337" (set SCRIPT=%~dp0Borderlands3TrilexVR\Borderlands3TrilexVR-core.ps1)
+if "%choice%"=="338" (set SCRIPT=%~dp0ThiefGoldVR\ThiefGoldVR-core.ps1)
+if "%choice%"=="339" (set SCRIPT=%~dp0TheEvilWithin2VR\TheEvilWithin2VR-core.ps1)
+if "%choice%"=="340" (set SCRIPT=%~dp0LibertyCityVR\LibertyCityVR-core.ps1)
+if "%choice%"=="341" (set SCRIPT=%~dp0Thief2DarkProjectVR\Thief2DarkProjectVR-core.ps1)
+if "%choice%"=="342" (set SCRIPT=%~dp0MWRVR\MWRVR-core.ps1)
+if "%choice%"=="343" (set SCRIPT=%~dp0MetroidPrime2VR\MetroidPrime2VR-core.ps1)
+if "%choice%"=="344" (set SCRIPT=%~dp0DeadSpace2008VR\DeadSpace2008VR-core.ps1)
 if not defined SCRIPT (echo Invalid choice. & pause & exit /b 1)
 
 REM Write a header to the log so the user knows what they're sending

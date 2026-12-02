@@ -1,7 +1,7 @@
 ﻿# Arx Fatalis VR
 
 **VR port:** [Arx Libertatis VR by cmpayc](https://github.com/cmpayc/ArxLibertatisVR)  
-**Release checked:** [v0.1.0](https://github.com/cmpayc/ArxLibertatisVR/releases/tag/v0.1.0)  
+**Current publisher release:** [vr-v0.5.0](https://github.com/cmpayc/ArxLibertatisVR/releases/tag/vr-v0.5.0)  
 **VR gameplay:** [Watch the publisher's video](https://www.youtube.com/watch?v=_hC8KJUZ9v4)
 
 ## About the Game
@@ -14,11 +14,19 @@ Select the folder with your original Arx Fatalis game data. Setup checks `data.p
 
 The VR port installs into a separate folder. Its launcher reads the original game data through Arx Libertatis's `--data-dir` option; it does not copy the large PAK files or replace the original executable. Re-run the Hub installer to update the port. Saves and configuration remain under `%USERPROFILE%\Saved Games\Arx Libertatis` and are shared with ordinary Arx Libertatis. Starting the flat port may reset the `[vr]` configuration section to defaults.
 
+The optional [Arx HD Texture Pack v2](https://www.nexusmods.com/arxfatalis/mods/25?tab=files&file_id=112) is available as a separate manual download from Nexus.
+
 ## Start in VR
 
 Start SteamVR or Meta Quest Link, then select **Start in VR** in the Hub. This runs the separate `START-ARX-VR.cmd` launcher and passes the saved original game-data folder to the VR `arx.exe`. With Virtual Desktop, use SteamVR; VDXR and the Windows Mixed Reality runtime do not supply the required OpenGL OpenXR path. If the headset or runtime is absent, Arx starts flat. `arx.exe --no-vr` deliberately forces flat mode.
 
 Version 0.4.1 improves seated torch-belt access: reach in front of and above the hip when the chair blocks it. Optional publisher-recommended HD textures and enhanced models are tracked separately; they are not required or installed automatically.
+
+## Physics in 0.5.0
+
+The new Jolt physics adds item collisions, throwing, ragdolls, physical corpse interaction and optional limb slicing. Use **Options > Physics** to disable all physics or individual features if you prefer the original game feel. A real backswing is needed for a weapon hit; resting the weapon against an enemy no longer counts. Drawing and sheathing behind the neck is easier while seated.
+
+The Windows port also finds Steam/GOG game data or asks for its folder. The Hub continues to keep the VR engine separate and use the selected original data folder. The publisher recommends optional HD textures and updated models; these are separate downloads and are not needed for VR startup. [0.5.0 release and optional packs](https://github.com/cmpayc/ArxLibertatisVR/releases/tag/vr-v0.5.0).
 
 ## Controls
 

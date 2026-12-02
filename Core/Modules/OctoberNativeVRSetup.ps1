@@ -1,17 +1,23 @@
 # Complete publisher packages; native launchers retain their own game/runtime setup.
 . (Join-Path $PSScriptRoot 'PublisherVRSetup.ps1')
+. (Join-Path $PSScriptRoot 'RomStorage.ps1')
 $script:OctoberNativeModules=$PSScriptRoot
 function Get-OctoberNativeProfile([string]$Key){
  $p=switch($Key){
   'RE5' {@{Key=$Key;Id='resident-evil-5-vr';Title='Resident Evil 5 VR';Folder='RE5VR';GameFolder='Resident Evil 5';Exe='re5dx9.exe';App='21690';Repo='SpreadTheBirb/ResidentEvil5VR';Pattern='(?i)^TrueFP-.*-VR\.zip$';Probe='d3d9.dll';Sub='';Required=@('d3d9.dll','d3d9_dgvoodoo.dll','dgVoodoo.conf','openxr_loader.dll','SampleAddon.dll');Keep=@('re5vr.ini');Hint='Start SteamVR or connect Virtual Desktop with VDXR first. Play in windowed mode.';Quip='Chris can punch boulders. Your controllers cannot.'}}
   'GearsEDay' {@{Key=$Key;Id='gears-of-war-e-day-vr';Title='Gears of War: E-Day VR';Folder='GearsEDayVR';GameFolder='GoWEDay';Exe='FairlightConcept\Binaries\Win64\GoWEDay-Steam.exe';App='3010850';Repo='paultaran00/GoWEDay-VR';Pattern='(?i)^GoWEDay-VR.*\.zip$';Probe='GoWEDay_VR.exe';Sub='PCVR-Launcher\GoWEDay';Required=@('GoWEDay_VR.exe','gameinput_vr\gameinput_vr.dll','profile\actions.json','profile\config.txt','profile\scripts\fp.lua','profile\scripts\arms.lua','profile\scripts\vrsettings.lua','UEVR\UEVRInjector.exe','UEVR\UEVRBackend.dll','UEVR\LuaVR.dll','UEVR\openxr_loader.dll');Keep=@('path.txt','profile\config.txt');Hint='Campaign only. Start in VR opens the publisher launcher: choose your game and press Start. At the title screen hold X to enter offline mode. SteamVR must be active OpenXR.';Quip='Emergence Day. Now slightly closer than planned.'}}
-  'CodeVeronica' {@{Key=$Key;Id='resident-evil-code-veronica-x-vr';Title='Resident Evil Code: Veronica X VR';Folder='CodeVeronicaVR';GameFolder='Resident Evil Code Veronica X VR';Exe='recvx_vr.exe';App='';Repo='neto1495mn-sudo/recvx-enhanced-port-pcvr';Pattern='(?i)^RE-Code-Veronica-X-.*(?:PCVR|Port-VR).*windows\.zip$';Probe='recvx_vr.exe';Sub='';Required=@('recvx_vr.exe','PLAY_VR.bat','save\recvx.ini');Keep=@('save\recvx.ini');Hint='Start your OpenXR runtime. Start in VR opens the port launcher: press PLAY. Your own PS2 US SLUS-20184 ISO is read in place; game data is not included.';Quip='Welcome to Rockfort Island. The checkout is complicated.'}}
+  'CodeVeronica' {@{Key=$Key;Id='resident-evil-code-veronica-x-vr';Title='Resident Evil Code: Veronica X VR';Folder='CodeVeronicaVR';GameFolder='Resident Evil Code Veronica X VR';Exe='recvx_vr.exe';App='';Repo='neto1495mn-sudo/recvx-enhanced-port-pcvr';Pattern='(?i)^RE-Code-Veronica-X-.*(?:PCVR|Port-VR).*windows\.zip$';Probe='recvx_vr.exe';Sub='';Required=@();Keep=@();Hint='Start your OpenXR runtime. Start in VR opens the port launcher: press PLAY. Your own PS2 US SLUS-20184 ISO is required. Choose whether to copy it into the game folder or keep it at its current location.';Quip='Welcome to Rockfort Island. The checkout is complicated.'}}
   default {throw 'Unknown publisher package.'}
  }
  if($Key -eq 'GearsEDay'){
   $p.Required+=@('profile\eday_grips.lua','profile\bindings_knuckles.json','profile\bindings_oculus_touch.json','profile\bindings_vive_controller.json','UEVR\UEVRPluginNullifier.dll')
   foreach($name in @('aa_assets','aa_xr','gestures','grenade','handles','menu','saw','scope','sprint','turret','weapon')){$p.Required+=@('profile\scripts\'+$name+'.lua')}
   $p.Keep=@('path.txt')
+ }
+ if($Key -eq 'CodeVeronica'){
+  $p.FileContract=Get-PCVRFileContract -Id $p.Id
+  $p.Required=@(Get-PCVRFileContractGroups -Contract $p.FileContract -Stage Package)
+  $p.Keep=@(Get-PCVRFileContractPreservedPaths -Contract $p.FileContract)
  }
  $p.Identity=$Key.ToLowerInvariant()+'vr';return $p
 }
@@ -67,7 +73,11 @@ function Get-OctoberNativeGame($P,$Test){
  while($true){$path=Read-Host ('  Drag '+[IO.Path]::GetFileName($P.Exe)+' here or paste the game folder (Q cancels)');if($path -match '^(?i:q)$'){throw 'Selection cancelled.'};$root=Resolve-OctoberNativeGame $P $path;if($root){return $root};Write-Host '  Game EXE and its original game data were not found together.' -ForegroundColor Yellow}
 }
 function Get-CodeVeronicaIso($P,[string]$Game,$Test){
- $values=@();if($Test){$values+=@([string]$Test.Iso)}
+ $values=@();if($Test -and $Test.Iso){$values+=@([string]$Test.Iso)}
+ $selection=Join-Path $Game 'PCVR-Launcher\CodeVeronica-launch.json'
+ if([IO.File]::Exists($selection)){try{$values+=@([string](([IO.File]::ReadAllText($selection)|ConvertFrom-Json).Iso))}catch{}}
+ $rom=Join-Path $Game 'ROM'
+ if([IO.Directory]::Exists($rom)){$values+=@(Get-ChildItem -LiteralPath $rom -Filter '*.iso' -File|ForEach-Object {$_.FullName})}
  $ini=Join-Path $Game 'save\recvx.ini'
  if([IO.File]::Exists($ini)){foreach($line in [IO.File]::ReadAllLines($ini)){if($line -match '^\s*iso\s*=\s*(.+?)\s*$'){$values+=@($Matches[1].Trim('"'))}}}
  $manual=Get-PCVRRecoveryInput -PathType Leaf;if($manual -and [IO.Path]::GetExtension($manual) -ieq '.iso'){$values+=@($manual)}
@@ -80,9 +90,35 @@ function Get-CodeVeronicaIso($P,[string]$Game,$Test){
   }}
   if($Test){throw 'The selected image is not the supported PS2 US SLUS-20184 ISO.'}
   Write-Host '  Choose your own PS2 US Code Veronica X disc image: SLUS-20184, .iso.' -ForegroundColor Cyan
-  Write-Host '  The image stays where it is. Other regions and Dreamcast images are unsupported.'
+  Write-Host '  After selecting the image, choose its permanent storage location. Other regions and Dreamcast images are unsupported.'
   $path=(Read-Host '  ISO path (drag and drop; Q cancels)').Trim().Trim('"');if($path -match '^(?i:q)$'){throw 'Disc selection cancelled.'};$values=@($path)
  }
+}
+function Get-CodeVeronicaDiscStorage([string]$Iso,[string]$Game,$Test,[scriptblock]$ReadInput){
+ if(-not $ReadInput -and $Test){$value=[string]$Test.IsoStorage;$ReadInput={$value}.GetNewClosure()}
+ Get-PCVRRomStorageChoice -Source $Iso -Destination (Join-Path $Game 'ROM') -ReadInput $ReadInput
+}
+function Copy-CodeVeronicaDisc([string]$Iso,[string]$Game,[string]$Storage){
+ if($Storage -eq 'Keep'){return $Iso}
+ $prefix=[IO.Path]::GetFullPath($Game).TrimEnd([char[]]'\/')+[IO.Path]::DirectorySeparatorChar
+ if($Iso.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)){
+  Write-Host '  [OK] The selected ISO is already inside the game folder.' -ForegroundColor Green
+  return $Iso
+ }
+ $rom=Join-Path $Game 'ROM';[void][IO.Directory]::CreateDirectory($rom)
+ $destination=Join-Path $rom ([IO.Path]::GetFileName($Iso))
+ if([IO.File]::Exists($destination)){$destination=Join-Path $rom (([IO.Path]::GetFileNameWithoutExtension($Iso))+'-'+[guid]::NewGuid().ToString('N').Substring(0,8)+'.iso')}
+ $partial=$destination+'.copy-'+[guid]::NewGuid().ToString('N')
+ Write-Host ('  Copying your ISO into '+$rom+'. Large disc images may take a while...') -ForegroundColor Cyan
+ try{
+  [IO.File]::Copy((ConvertTo-PCVROwnedIOPath $Iso -Force),(ConvertTo-PCVROwnedIOPath $partial -Force),$false)
+  if(([IO.FileInfo]$partial).Length -ne ([IO.FileInfo]$Iso).Length){throw 'The disc copy is incomplete. The original ISO was kept.'}
+  $container=@{File=[IO.Path]::GetFileName($partial);Format='PSX_DISC';Entries=@('file/SLUS_201.84','file/RDX_LNK.AFS')}
+  if(-not(Test-PCVRGameContainerProof -Root $rom -Container $container)){throw 'The copied disc could not be read. The original ISO was kept.'}
+  [IO.File]::Move((ConvertTo-PCVROwnedIOPath $partial -Force),(ConvertTo-PCVROwnedIOPath $destination -Force))
+  Write-Host ('  [OK] Permanent game disc: '+$destination) -ForegroundColor Green
+  return $destination
+ }finally{if([IO.File]::Exists($partial)){[IO.File]::Delete($partial)}}
 }
 function Invoke-OctoberNativeSetup([string]$Key,[string]$InstallerFolder){
  $ErrorActionPreference='Stop';$p=Get-OctoberNativeProfile $Key;$test=Get-PublisherVRTestContext;$work=$null;$snapshot=$null;$changed=$false;$keepWork=$false
@@ -99,13 +135,15 @@ function Invoke-OctoberNativeSetup([string]$Key,[string]$InstallerFolder){
   if(Get-Process -Name @([IO.Path]::GetFileNameWithoutExtension($p.Exe),$(if($Key -eq 'GearsEDay'){'GoWEDay_VR'}else{'recvx_vr'})) -ErrorAction SilentlyContinue){throw 'Close the game and publisher launcher before continuing.'}
   if($game -match '(?i)[\\/](?:XboxGames|WindowsApps)[\\/]'){throw 'This publisher route has not been confirmed for the Xbox build. No Steam redirect was performed.'}
   $iso=if($Key -eq 'CodeVeronica'){Get-CodeVeronicaIso $p $game $test}else{''}
+  $discStorage=if($iso){Get-CodeVeronicaDiscStorage $iso $game $test}else{''}
   if(-not(Test-InstallerTargetWritable $game)){throw 'The selected installation folder is not writable.'}
   $route=if($Key -eq 'CodeVeronica'){'ROM'}elseif($game -match '(?i)[\\/]steamapps[\\/]common[\\/]'){'Steam'}else{'Direct'}
   $work=New-PCVRInstallerTempSession -BasePath $(if($test){$test.Root}else{[IO.Path]::GetTempPath()})
   [void](Wait-PCVRExplicitEnter -Message 'Press Enter to check and download the current official VR ZIP...')
   $a=Get-PublisherVRArchive -Repo $p.Repo -Patterns @($p.Pattern) -Label $p.Title -Work $work -Test $test -TestKey Main -FunctionalProbe $p.Probe -PlainProgress -IncludePrerelease:($Key -eq 'GearsEDay')
   $expanded=Expand-PublisherVRArchive $a (Join-Path $work 'expanded');$payload=Find-PublisherVRPayload $expanded $p.Probe
-  foreach($rel in $p.Required){if(-not[IO.File]::Exists((Join-Path $payload $rel))){throw ('The publisher ZIP is missing '+$rel+'. No installed files were changed.')}}
+  if($Key -eq 'CodeVeronica'){Assert-PCVRFileContract -Contract $p.FileContract -Root $payload -Stage Package -Phase 'after-extraction'}
+  else{foreach($rel in $p.Required){if(-not[IO.File]::Exists((Join-Path $payload $rel))){throw ('The publisher ZIP is missing '+$rel+'. No installed files were changed.')}}}
   $version=[string]$a.Tag;if(-not(Test-IsTrackableInstalledVersion $version)){
    if($test){throw 'The fixture has no release version.'}
    Write-Host '  Enter the version shown on the official release page for your downloaded ZIP.'
@@ -113,7 +151,9 @@ function Invoke-OctoberNativeSetup([string]$Key,[string]$InstallerFolder){
   }
   $stage=Join-Path $work 'stage';[void][IO.Directory]::CreateDirectory($stage)
   $target=if($p.Sub){Join-Path $stage $p.Sub}else{$stage};[void][IO.Directory]::CreateDirectory($target)
-  Get-ChildItem -LiteralPath $payload -Force|Copy-Item -Destination $target -Recurse -Force
+  $sourceIo=ConvertTo-PCVROwnedIOPath $payload -Force
+  $targetIo=ConvertTo-PCVROwnedIOPath $target -Force
+  Get-ChildItem -LiteralPath $sourceIo -Force|Copy-Item -Destination $targetIo -Recurse -Force
   if($Key -eq 'RE5'){
    $settings = Join-Path $target 're5vr.ini'
    if(-not [IO.File]::Exists($settings)){
@@ -125,19 +165,27 @@ function Invoke-OctoberNativeSetup([string]$Key,[string]$InstallerFolder){
    }
   }
   # The native --vr ISO argument records its own disc choice on first start.
-  # Keep the publisher defaults only for a fresh install; existing INI is user-owned.
+  # The publisher generates recvx.ini when needed. It is not package/install proof.
+  # An existing INI stays user-owned and is preserved on updates/removal.
   $launch=Join-Path $stage 'PCVR-Launcher';[void][IO.Directory]::CreateDirectory($launch)
   Copy-Item -LiteralPath (Join-Path $script:OctoberNativeModules 'OctoberNativeVRLaunch.ps1') -Destination (Join-Path $launch ($Key+'-Start.ps1'))
   @{Key=$Key;Store=$route;App=$p.App;Exe=$p.Exe;Sub=$p.Sub;Required=$p.Required;Iso=$iso}|ConvertTo-Json -Depth 4|Set-Content -LiteralPath (Join-Path $launch ($Key+'-launch.json')) -Encoding UTF8
   $required=@($p.Required|ForEach-Object{if($p.Sub){Join-Path $p.Sub $_}else{$_}})+@(('PCVR-Launcher\'+$Key+'-Start.ps1'),('PCVR-Launcher\'+$Key+'-launch.json'))
   if($Key -eq 'RE5'){$required+=@('re5vr.ini')}
+  if($Key -eq 'CodeVeronica'){$required=@(Get-PCVRFileContractGroups -Contract $p.FileContract -Stage Installed)}
   $keep=@($p.Keep|ForEach-Object{if($p.Sub){Join-Path $p.Sub $_}else{$_}})
   $replace=@('PCVR-Launcher\'+$Key+'-launch.json')
   $group=New-PublisherVRGroup $game $stage $p.Identity $required $keep
   Set-OctoberNativeConfigPlan $group $Key $version $test
   $keep=@($group.Keep);$replace+=@($group.ReplaceChanged)
-  $contract=New-PCVRInstallerContract -Id $p.Id -GameName $p.Title -Acquisition GitHub -AntivirusNotice -ReleasePageUrl ('https://github.com/'+$p.Repo+'/releases') -RequiredInstalledFileGroups @($group.Required)
+  $contractArgs=@{Id=$p.Id;GameName=$p.Title;Acquisition='GitHub';AntivirusNotice=$true;ReleasePageUrl=('https://github.com/'+$p.Repo+'/releases')}
+  if($Key -eq 'CodeVeronica'){$contractArgs.FileContractId=$p.Id;$contractArgs.Routes=@('ROM')}else{$contractArgs.RequiredInstalledFileGroups=@($group.Required)}
+  $contract=New-PCVRInstallerContract @contractArgs
   [void](Wait-PCVRExplicitEnter -Message 'Press Enter to install the VR package...')
+  if($iso){
+   $iso=Copy-CodeVeronicaDisc $iso $game $discStorage
+   @{Key=$Key;Store=$route;App=$p.App;Exe=$p.Exe;Sub=$p.Sub;Required=$p.Required;Iso=$iso}|ConvertTo-Json -Depth 4|Set-Content -LiteralPath (Join-Path $launch ($Key+'-launch.json')) -Encoding UTF8
+  }
   Write-Host '  Backing up and installing VR. This may take a minute.' -ForegroundColor Cyan
   $snapshot=Save-PCVRPublisherZipSnapshot -GameRoot $game -Stage $stage -Identity $p.Identity -SnapshotRoot (Join-Path $work 'rollback')
   $changed=$true
@@ -153,6 +201,7 @@ function Invoke-OctoberNativeSetup([string]$Key,[string]$InstallerFolder){
    if(-not(Confirm-PlacedFilesSurvive -Paths @($required|ForEach-Object{Join-Path $game $_}) -GameDir $game -WaitSeconds 0 -Recopy $recopy -ReadInput $read -NoClear)){throw 'Required files disappeared. Restoring the previous installation.'}
   }
   if(@(Write-PublisherVRCheckpoint @($group) 'before-commit').Count){throw 'The full VR package could not be confirmed.'}
+  if($iso -and -not[IO.File]::Exists($iso)){throw 'The selected original disc is missing. Setup was not marked complete.'}
   if($test.Failure -eq 'commit'){throw 'Isolated commit failure.'}
   $receipt=if($test){$test.Receipt}else{Join-Path $InstallerFolder '.installed_path'}
   [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $game -Version $version -InstalledPathReceiptPaths @($receipt) -Route $route)

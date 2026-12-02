@@ -1,6 +1,23 @@
 ﻿. (Join-Path $PSScriptRoot 'DetailReadme.Model.ps1')
 . (Join-Path $PSScriptRoot 'DetailVrFiles.Model.ps1')
 . (Join-Path $PSScriptRoot 'UntestedFeedback.ps1')
+
+function Add-DetailTextHover {
+    param([System.Windows.Controls.TextBlock]$Element, [double]$Growth = 1.0)
+
+    $normalSize = $Element.FontSize
+    $hoverSize = $normalSize + $Growth
+    [System.Windows.Media.TextOptions]::SetTextFormattingMode(
+        $Element, [System.Windows.Media.TextFormattingMode]::Display)
+    $Element.UseLayoutRounding = $true
+    $Element.FontSize = $hoverSize
+    $Element.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+    $Element.MinWidth = [Math]::Max($Element.MinWidth, $Element.DesiredSize.Width - $Element.Margin.Left - $Element.Margin.Right)
+    $Element.MinHeight = [Math]::Max($Element.MinHeight, $Element.DesiredSize.Height - $Element.Margin.Top - $Element.Margin.Bottom)
+    $Element.FontSize = $normalSize
+    $Element.Add_MouseEnter({ param($sender, $eventArgs) $sender.FontSize = $hoverSize }.GetNewClosure())
+    $Element.Add_MouseLeave({ param($sender, $eventArgs) $sender.FontSize = $normalSize }.GetNewClosure())
+}
 function global:Get-DetailExternalVrFiles {
     param($Game)
     if (-not $Game) { return $null }
@@ -640,6 +657,7 @@ function global:Show-DiscoverDetail {
     $titleBig.Foreground = $titleBigGrad
     $titleBig.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
     $titleBig.VerticalAlignment = [System.Windows.VerticalAlignment]::Center
+    Add-DetailTextHover -Element $titleBig -Growth 2
     $titleRow.Children.Add($titleBig) | Out-Null
 
     # Favorite belongs to the game, independent of its install state. Keep
@@ -723,7 +741,6 @@ function global:Show-DiscoverDetail {
         $titleRow.Children.Add($vrPill) | Out-Null
         Add-HoverScale -Element $vrPill -Scale 1.08
     }
-    Add-HoverScale -Element $titleBig -Scale 1.02
 
     $famName = Get-ModFamily -Game $Game -IsExternal $false
     $famBg  = ConvertTo-MediaColor "#16161a"
@@ -987,13 +1004,14 @@ function global:Show-DiscoverDetail {
             $modCol.Margin = [System.Windows.Thickness]::new(0, 0, 24, 0)
             $modLbl = New-Object System.Windows.Controls.TextBlock
             $modLbl.Text = "VR MOD"
-            $modLbl.FontSize = 9
+            $modLbl.FontSize = 10
             $modLbl.FontWeight = [System.Windows.FontWeights]::SemiBold
-            $modLbl.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#666677")
+            $modLbl.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#a6adb9")
             $modLbl.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
             # Letter-spacing via simple pad - WPF doesn't expose tracking
             # cleanly without Typography hacks; tag it visually with weight
             # + small size + muted color to read as a label.
+            Add-DetailTextHover -Element $modLbl
             $modCol.Children.Add($modLbl) | Out-Null
             $modVal = New-Object System.Windows.Controls.TextBlock
             $modVal.Text = $modClean
@@ -1011,6 +1029,7 @@ function global:Show-DiscoverDetail {
                 # beside the specifically polished mod instead of implying
                 # that every alternative on the tile has the same status.
                 $modVal.Text = $modClean.Substring(0, $gemNameAt + $gemModName.Length)
+                Add-DetailTextHover -Element $modVal
                 $modValueRow.Children.Add($modVal) | Out-Null
                 $modValueRow.Children.Add((New-GemMarker -Detail)) | Out-Null
                 $tailText = $modClean.Substring($gemNameAt + $gemModName.Length)
@@ -1022,9 +1041,11 @@ function global:Show-DiscoverDetail {
                     $modTail.Foreground = $modVal.Foreground
                     $modTail.FontFamily = $modVal.FontFamily
                     $modTail.Margin = $modVal.Margin
+                    Add-DetailTextHover -Element $modTail
                     $modValueRow.Children.Add($modTail) | Out-Null
                 }
             } else {
+                Add-DetailTextHover -Element $modVal
                 $modValueRow.Children.Add($modVal) | Out-Null
                 if ($Game.Gem) {
                     $modValueRow.Children.Add((New-GemMarker -Detail)) | Out-Null
@@ -1032,7 +1053,6 @@ function global:Show-DiscoverDetail {
             }
             $modCol.Children.Add($modValueRow) | Out-Null
             $metaRow.Children.Add($modCol) | Out-Null
-            Add-HoverScale -Element $modVal -Scale 1.04
         }
 
         if ($Game.Author) {
@@ -1049,10 +1069,11 @@ function global:Show-DiscoverDetail {
             }
             $authLbl = New-Object System.Windows.Controls.TextBlock
             $authLbl.Text = "CREATED BY"
-            $authLbl.FontSize = 9
+            $authLbl.FontSize = 10
             $authLbl.FontWeight = [System.Windows.FontWeights]::SemiBold
-            $authLbl.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#666677")
+            $authLbl.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#a6adb9")
             $authLbl.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
+            Add-DetailTextHover -Element $authLbl
             $authCol.Children.Add($authLbl) | Out-Null
             $authVal = New-Object System.Windows.Controls.TextBlock
             # The catalog stores a leading "(auto-updates)" marker in Author so
@@ -1069,9 +1090,9 @@ function global:Show-DiscoverDetail {
             $authVal.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#dddddd")
             $authVal.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
             $authVal.Margin = [System.Windows.Thickness]::new(0, 2, 0, 0)
+            Add-DetailTextHover -Element $authVal
             $authCol.Children.Add($authVal) | Out-Null
             $metaRow.Children.Add($authCol) | Out-Null
-            Add-HoverScale -Element $authVal -Scale 1.04
         }
 
         $stack.Children.Add($metaBox) | Out-Null
@@ -1809,6 +1830,9 @@ function global:Show-DiscoverDetail {
         } catch {}
     }
 
+    $untestedNotice = New-UntestedDetailNotice -Game $Game
+    if ($untestedNotice) { [void]$stack.Children.Add($untestedNotice) }
+
     # README sections (if available)
     $sections = Read-GameReadme -Game $Game
     $readmeLinks = $null
@@ -2289,7 +2313,7 @@ function global:Show-DiscoverDetail {
         # "VR Ready" button had; hover lifts them to the brighter
         # green that the old hover label used, so the button still
         # visibly reacts.
-        $primaryTxt.Text = "Start in VR  $([char]0x25B6)"
+        $primaryTxt.Text = "VR Ready"
         $primaryBtn.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#161d18")
         $primaryBtn.BorderThickness = [System.Windows.Thickness]::new(1.5)
         $primaryBtn.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#5fa873")
@@ -2297,7 +2321,7 @@ function global:Show-DiscoverDetail {
         $primaryIconKind = "check"
         $primaryIconColor = "#88dd99"
     } elseif ($isImport) {
-        $primaryTxt.Text='Import game';$primaryIconKind='download';$primaryIconColor='#e5c57e'
+        $primaryTxt.Text='Install';$primaryIconKind='download';$primaryIconColor='#e5c57e'
         $primaryBtn.Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#201b12')
         $primaryBtn.BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#665328')
         $primaryBtn.BorderThickness=[System.Windows.Thickness]::new(1.5)
@@ -2335,7 +2359,7 @@ function global:Show-DiscoverDetail {
         } elseif ($Game.Type -eq "external" -or $Game.Type -eq "itch") {
             $primaryTxt.Text = "Get Installer"
         } else {
-            $primaryTxt.Text = "Install Mod"
+            $primaryTxt.Text = "Install"
         }
         $primaryBtn.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#161d18")
         $primaryBtn.BorderThickness = [System.Windows.Thickness]::new(1.5)
@@ -2357,7 +2381,7 @@ function global:Show-DiscoverDetail {
         } elseif ($Game.Type -eq "external" -or $Game.Type -eq "itch") {
             $primaryTxt.Text = "Get Installer"
         } else {
-            $primaryTxt.Text = "Install Mod"
+            $primaryTxt.Text = "Install"
         }
         # New style: near-transparent family-tint bg + a clearly
         # coloured family-accent 1.5px border (the border carries the

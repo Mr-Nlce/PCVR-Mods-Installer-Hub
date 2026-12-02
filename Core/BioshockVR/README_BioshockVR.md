@@ -8,7 +8,7 @@ There are **two** VR mods for BioShock Remastered. The installer sets up either 
 
 | | **balouza** | **BioVRDev** |
 |---|---|---|
-| Repo | https://github.com/mohamad-balouza/bioshock-vr | https://github.com/BioVRDev/Bioshock-Remastered-VR |
+| Repo | https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr | https://github.com/BioVRDev/Bioshock-Remastered-VR |
 | Injector | `xinput1_3.dll` | `dxgi.dll` |
 | Rendering | Stereo, 6DoF head tracking | Stereo, head tracking |
 | Aiming | Motion-controller aim with a laser, weapons right / plasmids left, per-weapon aim profiles | Motion controllers, weapon follows the hand |
@@ -219,7 +219,7 @@ Fix it by copying the matching `preset-bs1` / `preset-bs2` / `preset-bsi`
 (deleting yours works too), or arm it live in the [[F10]] menu.
 
 ## Credits
-- **bioshock-vr** by mohamad-balouza - https://github.com/mohamad-balouza/bioshock-vr
+- **bioshock-vr** by mohamad-balouza - https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr
 - **Bioshock Remastered VR** by BioVRDev - https://github.com/BioVRDev/Bioshock-Remastered-VR
 - BioShock and its assets by 2K / Irrational Games
 ## Key points from updates (BioVRDev build)

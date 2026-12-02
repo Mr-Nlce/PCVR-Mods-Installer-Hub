@@ -25,8 +25,7 @@
 param([ValidateSet('','motion','gamepad')][string]$Mod='')
 
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
-. (Join-Path $PSScriptRoot '..\Modules\InstallerFoundation.ps1')
-. (Join-Path $PSScriptRoot 'MEVR-State.ps1')
+. (Join-Path $PSScriptRoot '..\Modules\MEVRInstaller.ps1')
 
 $Host.UI.RawUI.WindowTitle = "Mass Effect 1 VR Installer"
 $ErrorActionPreference = "Stop"
@@ -94,103 +93,19 @@ function Test-MeleRoot {
  return $ok
 }
 
-function Install-MEVRMotion {
-    param([string]$GameRoot,[switch]$Steam)
-    $releasePage = 'https://github.com/dnehring/MEVR/releases'
-    $pattern = '(?i)^MEVR-[0-9]+(?:\.[0-9]+){2,3}\.zip$'
-    $win64 = Join-Path $GameRoot 'Game\ME1\Binaries\Win64'
-    $required = @(
-        'Game\ME1\Binaries\Win64\ASI\LE1MEVR.asi'
-        'Game\ME1\Binaries\Win64\ASI\MEVR-install.json'
-        'Game\ME1\Binaries\Win64\ASI\MEVR-Setup.exe'
-        'Game\ME1\Binaries\Win64\ASI\menu\main.rml'
-        'Game\ME1\BioGame\CookedPCConsole\BIOG_MEVR_Cockpit.pcc'
-        'Game\ME1\Binaries\Win64\bink2w64.dll'
-        'Game\ME1\Binaries\Win64\bink2w64_original.dll'
-        'Game\Launcher\bink2w64.dll'
-        'Game\Launcher\bink2w64_original.dll'
-    )
-    $contract = New-PCVRInstallerContract -Id 'mass-effect-1-le-vr' -GameName 'Mass Effect 1 Legendary Edition' -Acquisition GitHub -Routes @('motion') -ReleasePageUrl $releasePage -RequiredInstalledFileGroups $required -AntivirusNotice
-    if (Get-Process -Name MassEffect1,MassEffectLauncher -ErrorAction SilentlyContinue) {
-        throw 'Close Mass Effect and the Legendary Edition launcher before continuing.'
-    }
-    if (-not (Test-InstallerTargetWritable (Join-Path $win64 'bink2w64.dll'))) {
-        throw 'The ME1 folder is not writable. Run the Hub as administrator or make the game folder writable, then retry.'
-    }
-    $scratch = Join-Path ([IO.Path]::GetTempPath()) ('PCVR-MEVR-' + [guid]::NewGuid().ToString('N'))
-    try {
-        New-Item -ItemType Directory -Path $scratch | Out-Null
-        $archive = Join-Path $scratch 'MEVR.zip'
-        $staging = Join-Path $scratch 'expanded'
-        $zipProof = { param($candidate) (Test-ArchiveContains $candidate 'MEVR-Setup.exe') -and (Test-ArchiveContains $candidate 'LE1MEVR.asi') }
-
-        Write-Step 2 4 'Finding the latest Windows release'
-        if (-not (Wait-PCVRExplicitEnter -Message 'Press Enter to check GitHub and download MEVR.')) { throw 'Cancelled.' }
-        $release = Resolve-GitHubReleaseAsset -Repo 'dnehring/MEVR' -AssetPatterns @($pattern) -SkipReleasesWithoutMatchingAsset
-        if ($release.Resolved -and $release.Url) {
-            $downloaded = Invoke-DownloadOrFallback -Url $release.Url -Destination $archive -Label "MEVR $($release.Tag)" -ManualUrl $releasePage -Validator $zipProof -AllowSkip $false
-        } else {
-            $downloaded = Invoke-InstallerFallback -Action 'MEVR Windows download' -Url $releasePage -DestFile $archive -DestFolder $scratch -FileValidator $zipProof -RetryCheck { & $zipProof $archive } -AllowSkip $false
-        }
-        if (-not $downloaded -or -not (Test-Path -LiteralPath $archive -PathType Leaf)) { throw 'No usable MEVR Windows archive was supplied.' }
-        if (-not (Expand-ArchiveOrFallback -ArchivePath $archive -DestinationFolder $staging -Label 'MEVR Windows release' -AllowSkip $false -QuietProgress)) {
-            throw 'The MEVR Windows archive could not be extracted.'
-        }
-        $setup = @(Get-ChildItem -LiteralPath $staging -Filter 'MEVR-Setup.exe' -Recurse -File)
-        if ($setup.Count -ne 1) { throw 'The archive must contain one MEVR-Setup.exe.' }
-        $payload = Join-Path $setup[0].DirectoryName 'payload'
-        foreach ($file in @('LE1MEVR.asi','bink2w64.dll','menu\main.rml','cockpit\BIOG_MEVR_Cockpit.pcc')) {
-            if (-not [IO.File]::Exists((Join-Path $payload $file))) { throw "MEVR package is missing payload\$file." }
-        }
-
-        Write-Step 3 4 'Running the publisher setup'
-        Write-Host ' MEVR keeps your game settings. It parks active MELE-VR DLLs until MEVR is removed.'
-        Write-Host ' The publisher setup verifies the supported Legendary Edition build before it writes game files.'
-        if (-not (Wait-PCVRExplicitEnter -Message 'Press Enter to run MEVR Setup.')) { throw 'Cancelled.' }
-        $out = Join-Path $scratch 'setup.txt'
-        $source = if ($Steam) { 'Steam' } else { 'Folder' }
-        $arguments = '--install --game "{0}" --payload "{1}" --source {2} --no-settings --quality keep --out "{3}"' -f $GameRoot.TrimEnd('\'),$payload,$source,$out
-        $process = Start-Process -FilePath $setup[0].FullName -WorkingDirectory $setup[0].DirectoryName -ArgumentList $arguments -Wait -PassThru
-        if (Test-Path -LiteralPath $out -PathType Leaf) { Get-Content -LiteralPath $out | ForEach-Object { Write-Host " $_" } }
-        if ($null -eq $process.ExitCode -or $process.ExitCode -ne 0) { throw "MEVR Setup did not finish successfully (exit $($process.ExitCode))." }
-
-        Write-Step 4 4 'Verifying the installation'
-        $version = Get-MEVRInstalledVersion $GameRoot
-        Write-Host " MEVR version and active loaders: $(if ($version) { $version } else { 'missing' })"
-        if (-not $version) { throw 'MEVR did not leave a valid installation manifest and active ASI loaders. Use the publisher setup to repair it.' }
-        Complete-PCVRInstallTransaction -Contract $contract -GameDir $GameRoot -Version $version -Route 'motion' -VersionSlot Secondary -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path')) | Out-Null
-        Write-OK "MEVR $version installed. Start MEVR from the Hub with your OpenXR runtime running."
-    } finally {
-        if (Test-Path -LiteralPath $scratch) {
-            $resolvedScratch = [IO.Path]::GetFullPath($scratch)
-            $tempPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\PCVR-MEVR-'
-            if ($resolvedScratch.StartsWith($tempPrefix,[StringComparison]::OrdinalIgnoreCase)) {
-                Remove-Item -LiteralPath $resolvedScratch -Recurse -Force -ErrorAction SilentlyContinue
-            }
-        }
-    }
-}
 
 Write-Header
-if (-not $Mod) {
- Write-Host ' [1] MEVR by dnehring (Motion Controls)' -ForegroundColor White
- Write-Host ' [2] MELE-VR by dhalcyon (Gamepad)' -ForegroundColor White
- Write-Host ' [Q] Cancel' -ForegroundColor Gray
- do { $choice = (Read-Host 'Choose 1, 2 or Q').Trim() } until ($choice -in @('1','2','Q'))
- if ($choice -eq 'Q') { exit 1 }
- $Mod = if ($choice -eq '1') { 'motion' } else { 'gamepad' }
-}
+if (-not $Mod) { $Mod = Read-MEVRChoice }
+if (-not $Mod) { exit 1 }
 if ($Mod -eq 'motion') {
- Write-Host ' MEVR adds motion-controlled combat and uses your active OpenXR runtime.'
- Write-Host ' Start Mass Effect 1 normally once before installing. MEVR only changes ME1.'
- Show-AntivirusNotice -Compact
-} else {
- Write-Host ' MELE-VR is the Gamepad route. Its setup configures stereo and other VR modes.'
+ try { Invoke-MEVRMotionInstall -TitleNumber 1 -InstallerFolder $PSScriptRoot }
+ catch { Write-Fail $_.Exception.Message; Pause-User "Press Enter to exit." | Out-Null; exit 1 }
+ exit 0
 }
 # -------------------------------------------------------
 # STEP 1: Locate Mass Effect Legendary Edition (any store)
 # -------------------------------------------------------
-if ($Mod -eq "motion") { Write-Step 1 4 "Locating Mass Effect Legendary Edition" } else { Write-Step 1 5 "Locating Mass Effect Legendary Edition" }
+Write-Step 1 5 "Locating Mass Effect Legendary Edition"
 
 $remembered = Get-HubLocatedGameFolder -GameId 'mass-effect-1-le-vr' -ProbeFiles @('Game\ME1\Binaries\Win64\MassEffect1.exe')
 $gamePath = if (Test-MeleRoot -Root $remembered) { $remembered }
@@ -222,12 +137,12 @@ if (-not $gamePath) {
 }
 while (-not $gamePath) {
  Write-Warn "Could not find the game automatically."
- Write-Host " Drag & drop your 'Mass Effect Legendary Edition' folder onto" -ForegroundColor White
- Write-Host " this window (the one containing the 'Game' folder), then" -ForegroundColor White
- Write-Host " press Enter. Or press Enter on an empty line to exit." -ForegroundColor Gray
- $raw = (Read-Host " Game folder").Trim().Trim('"')
+ Write-Host " Drop the 'Mass Effect Legendary Edition' folder or MassEffect1.exe." -ForegroundColor White
+ Write-Host " You can also paste the path. Press Enter on an empty line to exit." -ForegroundColor Gray
+ $raw = ([string](Read-Host " Game folder or EXE path")).Trim()
  if (-not $raw) { Write-Fail "No game folder - cannot continue."; Pause-User "Press Enter to exit."; exit 1 }
- if (Test-MeleRoot -Root $raw) { $gamePath = $raw }
+ $candidate = Resolve-PCVRGameInstallRoot -GameId 'mass-effect-1-le-vr' -Path (ConvertTo-PCVRCanonicalUserPath $raw)
+ if (Test-MeleRoot -Root $candidate) { $gamePath = $candidate }
  else { Write-Fail "That folder has no Game\ME1\Binaries\Win64\$ME1_EXE inside." }
 }
 if ($gamePath -match '(?i)\\steamapps\\common\\') { $isSteam = $true }
@@ -236,14 +151,6 @@ Write-OK "Found: $gamePath"
 if ($isSteam) { Write-Info "Steam install detected." }
 Write-Info "Mod target: $win64"
 
-if ($Mod -eq 'motion') {
- try { Install-MEVRMotion -GameRoot $gamePath -Steam:$isSteam }
- catch { Write-Fail $_.Exception.Message; Pause-User "Press Enter to exit." | Out-Null; exit 1 }
- Write-Host ''
- Write-Host " I'm Commander Shepard, and this is my favorite mod on the Citadel." -ForegroundColor Magenta
- Pause-User "Press Enter to finish." | Out-Null
- exit 0
-}
 if ([IO.File]::Exists((Join-Path $win64 'ASI\MEVR-install.json')) -or [IO.File]::Exists((Join-Path $win64 'ASI\LE1MEVR.asi'))) {
  Write-Fail 'Remove MEVR with its publisher uninstaller before installing or updating the Gamepad mod on this copy.'
  Pause-User "Press Enter to exit." | Out-Null
@@ -408,7 +315,7 @@ try {
  $gamepadFiles = @('Game\ME1\Binaries\Win64\dxgi.dll','Game\ME1\Binaries\Win64\openxr_loader.dll','Game\ME1\Binaries\Win64\MELEVR.ini')
  $gamepadContract = New-PCVRInstallerContract -Id 'mass-effect-1-le-vr' -GameName 'Mass Effect 1 Legendary Edition' -Acquisition External -RequiredInstalledFileGroups $gamepadFiles -Routes @('gamepad')
  $build = (Get-Item -LiteralPath (Join-Path $win64 'dxgi.dll')).LastWriteTime.ToString('yyyyMMdd.HHmmss',[Globalization.CultureInfo]::InvariantCulture)
- Complete-PCVRInstallTransaction -Contract $gamepadContract -GameDir $gamePath -Version $build -Route 'gamepad' -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path')) | Out-Null
+ Complete-PCVRInstallTransaction -Contract $gamepadContract -GameDir $gamePath -Version $build -Route 'gamepad' -GameVersionReceiptRelativePath 'Game\ME1\Binaries\Win64\.pcvrhub_version' -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path')) -InstalledVersionReceiptPaths @((Join-Path $PSScriptRoot '.installed_version')) | Out-Null
  Write-OK "Mod setup finished."
 } catch {
  Write-Fail "Mod setup did not complete: $_"
@@ -504,6 +411,10 @@ if ($others.Count -gt 0 -and $srcDir) {
             $oSrc = Expand-NestedArchive -Root $tmp -Marker $o.Bat -Label $o.Name
             if (-not $oSrc) { Write-Warn "$($o.Bat) is not in this download - skipping $($o.Name)."; continue }
             $oDir = [System.IO.Path]::Combine($gamePath, $o.Sub)
+            if (Test-MEVRRouteFiles -Win64 $oDir -TitleNumber ([int]$o.Key.Substring(2))) {
+                Write-Warn "$($o.Name) already has MEVR. Remove it before adding the Gamepad mod."
+                continue
+            }
             $oFiles = @($o.Bat, "dxgi.dll", "openxr_loader.dll", $o.Ini)
             $oMissingSource = @($oFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $oSrc $_) -PathType Leaf) })
             if ($oMissingSource.Count -gt 0) {

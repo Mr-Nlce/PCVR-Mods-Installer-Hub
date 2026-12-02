@@ -34,15 +34,7 @@ function Get-PZVRGame {
     throw 'Choose the Steam Project Zomboid folder with ProjectZomboid64.exe and steam_api64.dll.'
 }
 function Test-PZVRWorkshopFiles([string]$GameRoot) {
-    $workshop = Get-PZVRWorkshopRoot $GameRoot
-    if (-not $workshop) { return $false }
-    foreach ($file in @('3619862853\mods\ZombieBuddy\libs\zbNative.dll',
-        '3619862853\mods\ZombieBuddy\libs\ZombieBuddy.jar',
-        '3809306528\mods\Viewpoint\42\media\java\client\Viewpoint.jar',
-        '3816830877\mods\PZVR\42\media\java\client\PZVR.jar')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $workshop $file) -PathType Leaf)) { return $false }
-    }
-    return $true
+    return [bool](Get-PZVRWorkshopFiles (Get-PZVRWorkshopRoot $GameRoot))
 }
 function Wait-PZVRWorkshop([string]$GameRoot) {
     if (Test-PZVRWorkshopFiles $GameRoot) { return }
@@ -139,7 +131,7 @@ function Invoke-PZVRInstaller {
     Write-Host '  PZVR, Project Viewpoint and ZombieBuddy' -ForegroundColor Gray
     Write-Host ('=' * 60) -ForegroundColor Magenta
     Write-Host ''
-    Write-Host '  Steam Build 42.21 is required. The three mods come from Steam Workshop.' -ForegroundColor White
+    Write-Host '  Use the Steam Build 42 version supported by PZVR and Viewpoint on Workshop.' -ForegroundColor White
     Write-Host '  ZombieBuddy needs a separate one-time Windows setup.' -ForegroundColor White
     Show-AntivirusNotice -Compact
     [void](Wait-PCVRExplicitEnter -Message 'After reading this, press Enter to locate Project Zomboid...')

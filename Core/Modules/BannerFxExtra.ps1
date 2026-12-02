@@ -1850,6 +1850,7 @@ $global:BannerFxExtraGames = [ordered]@{
         'Daggerfall VR',
         'Hytale VR',
         'Vivecraft',
+        'Echo Generation VR',
         'Echo Generation 2 VR'
     )
     'glitch' = @(
@@ -4632,6 +4633,7 @@ $global:BannerFxExtraGames = [ordered]@{
         'Lunistice VR',
         'Hypogea VR',
         'Sonic Robo Blast 2 VR',
+        'Echo Generation VR',
         'Echo Generation 2 VR',
         'Paperklay VR',
         'Ring Racers VR',
@@ -5190,6 +5192,7 @@ $global:BannerFxExtraGames = [ordered]@{
     'cassettes' = @(
         'Receiver VR',
         'Receiver 2 VR',
+        'Echo Generation VR',
         'Echo Generation 2 VR',
         'GTA Vice City VR',
         'Life is Strange: BtS',
@@ -5984,12 +5987,59 @@ $global:BannerFxExtraGames = [ordered]@{
 # ------------------------------------------------------------
 
 # Catalog title -> list of fitting new effect names.
+foreach($effect in @('fog','bloodmoon','ravens','ash','lightning')){$global:BannerFxExtraGames[$effect]+=@('Darkwatch Darker VR')}
+foreach($effect in @('neoncity','glitch','tracers','lighttrails','lightning')){$global:BannerFxExtraGames[$effect]+=@('Far Cry 3 Blood Dragon VR')}
+foreach($effect in @('casings','tracers','dust','radiation','lightning')){$global:BannerFxExtraGames[$effect]+=@('Borderlands 3 VR')}
+foreach($effect in @('fog','fireflies','dust','ravens','lightning')){$global:BannerFxExtraGames[$effect]+=@('Thief Gold VR','Thief II: The Metal Age VR')}
+foreach($effect in @('fog','bloodmoon','ravens','ash','glitch')){$global:BannerFxExtraGames[$effect]+=@('The Evil Within 2 VR')}
+foreach($effect in @('neoncity','raindrops','dust','tracers','lighttrails')){$global:BannerFxExtraGames[$effect]+=@('Liberty City VR')}
 foreach($effect in @('casings','tracers','fog','flashlight','bloodmoon')){$global:BannerFxExtraGames[$effect]+=@('Resident Evil 5 VR')}
 foreach($effect in @('casings','tracers','ash','crosshairs','flares')){$global:BannerFxExtraGames[$effect]+=@('Gears of War: E-Day VR')}
 foreach($effect in @('fog','flashlight','bloodmoon','ravens','fireflies')){$global:BannerFxExtraGames[$effect]+=@('Resident Evil Code: Veronica X VR')}
 # Exact-title assignments for Agent 64 and I Hate This Place.
 foreach($effect in @('tracers','casings','radar','crosshairs','pixels')){$global:BannerFxExtraGames[$effect]+=@('Agent 64: Spies Never Die VR')}
 foreach($effect in @('fog','flashlight','fireflies','bloodmoon','ravens')){$global:BannerFxExtraGames[$effect]+=@('I Hate This Place VR')}
+foreach($effect in @('moons','dust','orbits')){$global:BannerFxExtraGames[$effect]+=@('Moon Sweepers VR')}
+foreach($effect in @('fireflies','biolum','canopy')){$global:BannerFxExtraGames[$effect]+=@('Ori and the Blind Forest: Definitive Edition VR')}
+foreach($effect in @('cards','neoncity','neonsigns')){$global:BannerFxExtraGames[$effect]+=@('Persona 5 Royal VR')}
+foreach($effect in @('radiation','fog','flashlight')){$global:BannerFxExtraGames[$effect]+=@('Metro Exodus VR')}
+foreach($effect in @('fighters','lasers','supernova')){$global:BannerFxExtraGames[$effect]+=@('Star Wars: X-Wing Alliance VR')}
+foreach($effect in @('paperboats','windlines','ripples')){$global:BannerFxExtraGames[$effect]+=@('The Legend of Zelda: The Wind Waker HD VR')}
+foreach($effect in @('roadlines','checkered','tiretracks')){
+    $global:BannerFxExtraGames[$effect]+=@(
+        'Need for Speed: Most Wanted (2005) VR – Immersion Pack',
+        'Need for Speed: Most Wanted (2005) VR – underskincho',
+        'Need for Speed: Most Wanted (2012) VR – sqofer'
+    )
+}
+
+foreach($effect in @('radar','tracers','flares')){$global:BannerFxExtraGames[$effect]+=@('Battlefield 2142 VR')}
+foreach($effect in @('fog','embers','searchbeams')){$global:BannerFxExtraGames[$effect]+=@('Dying Light VR')}
+foreach($effect in @('insertcoin','scorepops','crosshairs')){$global:BannerFxExtraGames[$effect]+=@('Time Crisis VR','Time Crisis II VR')}
+foreach($effect in @('scope','radar','searchbeams')){$global:BannerFxExtraGames[$effect]+=@('Metal Gear Solid 4 VR')}
+foreach($effect in @('paperboats','fireflies','fireworks')){$global:BannerFxExtraGames[$effect]+=@('Wobbly Life VR')}
+foreach($effect in @('roadlines','tiretracks','checkered')){$global:BannerFxExtraGames[$effect]+=@('FlatOut 2 VR','Gran Turismo 2 PCVR – Current','Need for Speed: Hot Pursuit Remastered VR')}
+foreach($effect in @('swordfield','bonfire','embers')){$global:BannerFxExtraGames[$effect]+=@('Gothic 3 VR')}
+foreach($effect in @('casings','fog','rain')){$global:BannerFxExtraGames[$effect]+=@('Mafia II (Classic) VR')}
+foreach($effect in @('bullettime','casings','neonrain')){$global:BannerFxExtraGames[$effect]+=@('Max Payne 1 VR')}
+foreach($effect in @('bloodrain','fog','neonsigns')){$global:BannerFxExtraGames[$effect]+=@('The Darkness II VR')}
+foreach($effect in @('lootbeams','fairydust','swordfield')){$global:BannerFxExtraGames[$effect]+=@('Tiny Tina''s Wonderlands')}
+foreach($effect in @('gears','fog','spotlights')){$global:BannerFxExtraGames[$effect]+=@('Twisted Tower VR')}
+foreach($effect in @('looptrack','fog','spotlights')){$global:BannerFxExtraGames[$effect]+=@('Until Dawn: Rush of Blood VR')}
+foreach($effect in @('bats','neonrain','searchbeams')){$global:BannerFxExtraGames[$effect]+=@('Batman: Arkham Knight VR')}
+
+foreach($effect in @('gears','tracers','lightning')){$global:BannerFxExtraGames[$effect]+=@('Transformers: War for Cybertron VR')}
+foreach($effect in @('radar','scope','searchbeams')){$global:BannerFxExtraGames[$effect]+=@('Metal Gear Solid 2 VR')}
+foreach($effect in @('fog','flashlight','bloodmoon')){$global:BannerFxExtraGames[$effect]+=@('F.E.A.R. VR (NeuroLoc)','F.E.A.R. Extraction Point VR','F.E.A.R. Perseus Mandate VR')}
+foreach($effect in @('visor','alienflora','ruins','glyphs','lasers')){$global:BannerFxExtraGames[$effect]+=@('Metroid Prime 2: Echoes VR')}
+
+# Keep recent-title assignments available before either edition builds its index.
+foreach($effect in @('fog','dust','warsmoke','tracers','radar')){$global:BannerFxExtraGames[$effect]+=@('Call of Duty: Modern Warfare Remastered VR')}
+# Four extra themes join its existing legacy battlefield effect.
+foreach($effect in @($global:BannerFxExtraGames.Keys)){
+    $global:BannerFxExtraGames[$effect]=@($global:BannerFxExtraGames[$effect]|Where-Object{$_ -ne 'Call of Duty: World at War VR'})
+}
+foreach($effect in @('warsmoke','tracers','flares','sandbags')){$global:BannerFxExtraGames[$effect]+=@('Call of Duty: World at War VR')}
 
 function global:Get-BannerFxExtraIndex {
     if ($global:BannerFxExtraIndex) { return $global:BannerFxExtraIndex }
@@ -6015,7 +6065,7 @@ function global:Get-BannerFxExtraFor {
 
 function global:Test-BannerFxExtraName {
     param([string]$Effect)
-    return ($Effect -and $global:BannerFxExtraGames.Contains($Effect))
+    return ($Effect -and $global:BannerFxExtraFunctions -and $global:BannerFxExtraFunctions.ContainsKey($Effect))
 }
 
 # Rounds 2-7 get a separate 60% slice when they fit the game. Round 1 keeps
@@ -6993,9 +7043,12 @@ function global:Add-BfxOrbits {
     param([string]$BannerName, [double]$BannerH)
     $S = New-BfxStage $BannerName; if (-not $S) { return }; $H = $BannerH
     for ($i = 0; $i -lt 55; $i++) { $d = New-BfxEllipse 1.4 1.4 (New-BfxBrush '#ffffff' (Get-BfxRnd $S 0.3 0.7)); Add-BfxItem $S $d -Fx (Get-BfxRnd $S) -Top (Get-BfxRnd $S 0 $H) }
+    $systems = [Collections.Generic.List[object]]::new()
     Add-BfxSpread $S {
         param($slot)
         $sys = New-Object System.Windows.Controls.Canvas
+        $sys.RenderTransform = [System.Windows.Media.ScaleTransform]::new(1, 1)
+        $systems.Add($sys)
         [void]$sys.Children.Add((New-BfxGlow ($H * 0.55) '#ffcc66' 0.8)); [void]$sys.Children.Add((New-BfxGlow 14 '#fff3cc' 1.0))
         $dash = New-BfxBrush '#b4c8ff' 0.25
         $cols = @('#ffb36b', '#7fd0ff', '#c07bff', '#8dff9c', '#ff7a9a')
@@ -7017,6 +7070,17 @@ function global:Add-BfxOrbits {
         }
         Add-BfxItem $S $sys -Fx 0 -Top ($H * 0.5)
     } ($H * 2.4)
+    $extent = $H * 1.28 + 15
+    $S.Extra = {
+        param($width)
+        foreach ($system in $systems) {
+            if ($system.Visibility -ne [Windows.Visibility]::Visible) { continue }
+            $center = [Windows.Controls.Canvas]::GetLeft($system)
+            $size = [Math]::Max(0.0, [Math]::Min(1.0, ([Math]::Min($center, $width - $center) - 1) / $extent))
+            $system.RenderTransform.ScaleX = $size
+            $system.RenderTransform.ScaleY = $size
+        }
+    }.GetNewClosure()
     Complete-BfxStage $S
 }
 
@@ -7507,6 +7571,11 @@ function global:Add-BfxWaterspray {
     $S.Extra = { param($cw)
         [System.Windows.Controls.Canvas]::SetLeft($spot, 0)
         $x0 = $cw * 0.12; $x1 = $cw * 0.88; $y0 = $H * 0.35; $y1 = $H * 0.75
+        $room = [Math]::Min($x0, $H - $y1)
+        $extent = [Math]::Max(64, $H * 0.4 + 3)
+        $size = [Math]::Max(0.0, [Math]::Min(1.0, ($room - 1) / $extent))
+        $tf.S.ScaleX = $size
+        $tf.S.ScaleY = $size
         Start-BfxAnim $tf.T $global:BfxP.X $x0 $x1 3.9 0 -Reverse -Ease
         Start-BfxAnim $tf.T $global:BfxP.Y $y0 $y1 1.85 0 -Reverse -Ease
         Start-BfxAnim $jet ([System.Windows.Shapes.Line]::X2Property) $x0 $x1 3.9 0 -Reverse -Ease
@@ -8899,11 +8968,10 @@ function global:Add-BfxCamcorder {
 function global:Add-BfxSirens {
     param([string]$BannerName, [double]$BannerH)
     $S = New-BfxStage $BannerName; if (-not $S) { return }; $H = $BannerH
-    $per = 0.77
-    foreach ($sd in @(@(0, '#ff2030', 0.0), @(1, '#2a6bff', 0.5))) {
-        $gl = New-BfxGlow ($H * 6) $sd[1] 0.5
-        $a0 = $sd[2]
-        Start-BfxKeys $gl $global:BfxP.O @(@(0, 0), @(($a0 + 0.001), 0), @(($a0 + 0.002), 1), @(($a0 + 0.09), 1), @(($a0 + 0.091), 0), @(($a0 + 0.15), 0), @(($a0 + 0.151), 1), @(($a0 + 0.225), 1), @(($a0 + 0.226), 0), @(1, 0)) $per -Discrete
+    foreach ($sd in @(@(0.18, '#ea827d', 0.0), @(0.82, '#779bd9', 0.5))) {
+        $gl = New-BfxGlow ($H * 3.6) $sd[1] 0.42
+        $gl.Opacity = 0.08
+        Start-BfxAnim $gl $global:BfxP.O 0.08 0.8 2.7 $sd[2] -Reverse -Ease
         Add-BfxItem $S $gl -Fx $sd[0] -Top ($H * 0.5)
     }
     Complete-BfxStage $S
@@ -9081,8 +9149,13 @@ function global:Add-BfxVoxels {
     param([string]$BannerName, [double]$BannerH)
     $S = New-BfxStage $BannerName; if (-not $S) { return }; $H = $BannerH
     $cols = @(@('#6aa84f', '#4a7637', '#8cd06a'), @('#8b5a2b', '#613f1e', '#ad7a48'), @('#9e9e9e', '#6e6e6e', '#c4c4c4'), @('#c9b458', '#8d7e3e', '#e8d47a'), @('#5b8bd6', '#405f96', '#82aaf0'))
-    for ($i = 0; $i -lt 14; $i++) {
-        $cl = Get-BfxPick $S $cols; $sz = Get-BfxRnd $S 9 15; $per = Get-BfxRnd $S 3 6; $ph = Get-BfxRnd $S; $land = 0.55
+    # Four lanes and four phases in each third keep the middle active.
+    $cycleOffset = Get-BfxRnd $S
+    $per = 4.8; $land = 0.55
+    for ($i = 0; $i -lt 12; $i++) {
+        $cl = Get-BfxPick $S $cols; $sz = Get-BfxRnd $S 9 15
+        $ph = ($cycleOffset + ($i % 4) / 4.0 + [Math]::Floor($i / 4.0) * 0.09) % 1.0
+        $lane = 0.04 + 0.9 * ($i + 0.5) / 12.0
         $blk = New-Object System.Windows.Controls.Canvas
         [void]$blk.Children.Add((New-BfxRect $sz $sz (New-BfxBrush $cl[0] 1))); [void]$blk.Children.Add((Set-BfxAt (New-BfxRect ($sz * 0.3) $sz (New-BfxBrush $cl[1] 1)) ($sz * 0.7) 0)); [void]$blk.Children.Add((New-BfxRect $sz ($sz * 0.25) (New-BfxBrush $cl[2] 1)))
         $bt = Set-BfxTransforms $blk 0 0
@@ -9098,7 +9171,7 @@ function global:Add-BfxVoxels {
             Start-BfxKeys $bit $global:BfxP.O @(@(0, 0), @($land, 0), @(($land + 0.001), 1), @(1, 0)) $per $ph
             [void]$grp.Children.Add($bit)
         }
-        Add-BfxItem $S $grp -Fx (Get-BfxRnd $S 0.03 0.95) -Top 0
+        Add-BfxItem $S $grp -Fx $lane -Top 0
     }
     Complete-BfxStage $S
 }
@@ -10892,8 +10965,12 @@ function global:Add-BfxRoadlines {
     param([string]$BannerName, [double]$BannerH)
     $S = New-BfxStage $BannerName; if (-not $S) { return }; $H = $BannerH
     $vy = $H * 0.2; $span = $H * 4.2
+    # Keep the perspective drawing together. Distributing the pieces across
+    # the canvas moves their shared vanishing point too close to the left edge.
+    $view = [System.Windows.Controls.Canvas]::new()
+    $vt = Set-BfxTransforms $view 0 0
     $road = New-BfxGeo { param($c) $c.BeginFigure((New-BfxPoint -2 $vy), $true, $true); $c.LineTo((New-BfxPoint 2 $vy), $true, $false); $c.LineTo((New-BfxPoint ($span * 0.55) $H), $true, $false); $c.LineTo((New-BfxPoint (- $span * 0.55) $H), $true, $false) }.GetNewClosure()
-    Add-BfxItem $S (New-BfxPath $road (New-BfxBrush '#28282e' 0.5)) -Fx 0.62 -Top 0
+    [void]$view.Children.Add((New-BfxPath $road (New-BfxBrush '#28282e' 0.5)))
     $per = 4.0
     for ($k = 0; $k -lt 8; $k++) {
         $ph = $k / 8.0; $ky = @(); $ks = @(); $kx = @()
@@ -10901,15 +10978,26 @@ function global:Add-BfxRoadlines {
         $dash = New-BfxRect ($H * 0.02) (($H - $vy) * 0.05) (New-BfxBrush '#ffe68c' 0.85); $dash.Margin = [System.Windows.Thickness]::new(-$H * 0.01, 0, 0, 0); $dt = Set-BfxTransforms $dash 0.5 0
         Start-BfxKeys $dt.T $global:BfxP.Y $ky $per $ph; Start-BfxKeys $dt.S $global:BfxP.SX $ks $per $ph; Start-BfxKeys $dt.S $global:BfxP.SY $ks $per $ph
         Start-BfxKeys $dash $global:BfxP.O @(@(0, 0.3), @(1, 0.9)) $per $ph
-        Add-BfxItem $S $dash -Fx 0.62 -Top 0
+        [void]$view.Children.Add((Set-BfxAt $dash 0 0))
         foreach ($sd in @(-1, 1)) {
             $post = New-BfxRect ($H * 0.012) ($H * 0.08) (New-BfxBrush '#e6e6e6' 0.6); $pt = Set-BfxTransforms $post 0.5 1
             $kx = @(); for ($n = 0; $n -le 10; $n++) { $u = $n / 10.0; $kx += , @($u, ($sd * $span * 0.6 * $u * $u)) }
             Start-BfxKeys $pt.T $global:BfxP.X $kx $per $ph; Start-BfxKeys $pt.T $global:BfxP.Y $ky $per $ph; Start-BfxKeys $pt.S $global:BfxP.SY $ks $per $ph
             Start-BfxKeys $post $global:BfxP.O @(@(0, 0), @(1, 0.6)) $per $ph
-            Add-BfxItem $S $post -Fx 0.62 -Top (- $H * 0.08)
+            [void]$view.Children.Add((Set-BfxAt $post 0 (- $H * 0.08)))
         }
     }
+    Add-BfxItem $S $view -Fx 0 -Top 0
+    $S.Extra = {
+        param([double]$width)
+        $margin = [Math]::Min($H * 0.05, $width * 0.09)
+        $originalHalf = $span * 0.6 + 4
+        $half = [Math]::Min($originalHalf, $width * 0.34)
+        $vt.S.ScaleX = $half / $originalHalf
+        $left = $margin + $half
+        $vt.T.X = $left
+        Start-BfxAnim $vt.T $global:BfxP.X $left ($width - $left) 12 -Reverse -Ease
+    }.GetNewClosure()
     Complete-BfxStage $S
 }
 
@@ -11277,9 +11365,10 @@ function global:Add-BfxCavedrips {
         $spike = New-BfxGeo { param($c) $c.BeginFigure((New-BfxPoint (- $H * 0.04) 0), $true, $true); $c.LineTo((New-BfxPoint ($H * 0.04) 0), $true, $false); $c.LineTo((New-BfxPoint 0 $len), $true, $false) }.GetNewClosure()
         Add-BfxItem $S (New-BfxPath $spike $rock) -Fx $fx -Top 0
         $drop = New-BfxEllipse ($H * 0.016) ($H * 0.028) $water; $drop.Margin = [System.Windows.Thickness]::new(- $H * 0.008, 0, 0, 0); $dt = Set-BfxTransforms $drop
-        $ky = @(); for ($n = 0; $n -le 6; $n++) { $u = $n / 6.0; $ky += , @(($u * 0.5), ($len + ($H - $len) * $u * $u)) }; $ky += , @(1, $H)
+        $landing = $H - 3 - $H * 0.014
+        $ky = @(); for ($n = 0; $n -le 6; $n++) { $u = $n / 6.0; $ky += , @(($u * 0.5), ($len + ($landing - $len) * $u * $u)) }; $ky += , @(1, $landing)
         Start-BfxKeys $dt.T $global:BfxP.Y $ky $per $ph
-        Start-BfxKeys $drop $global:BfxP.O @(@(0, 1), @(0.5, 1), @(0.501, 0), @(1, 0)) $per $ph -Discrete
+        Start-BfxKeys $drop $global:BfxP.O @(@(0, 0), @(0.015, 1), @(0.49, 1), @(0.5, 0), @(1, 0)) $per $ph
         Add-BfxItem $S $drop -Fx $fx -Top 0
         $ring = New-BfxEllipse ($H * 0.16) ($H * 0.04) $null $water 1; $ring.Margin = [System.Windows.Thickness]::new(- $H * 0.08, - $H * 0.02, 0, 0); $rt = Set-BfxTransforms $ring
         Start-BfxKeys $rt.S $global:BfxP.SX @(@(0, 0.05), @(0.5, 0.05), @(0.7, 1), @(1, 1)) $per $ph; Start-BfxKeys $rt.S $global:BfxP.SY @(@(0, 0.05), @(0.5, 0.05), @(0.7, 1), @(1, 1)) $per $ph
@@ -11338,6 +11427,15 @@ function global:Add-BfxHazard {
     }
     for ($i = 0; $i -lt 6; $i++) { $l = New-BfxGlow ($H * 0.16) '#ffb020' 0.45; Start-BfxAnim $l $global:BfxP.O 0.1 1 (2 * [Math]::PI / 1.5) ($i * 0.2) -Reverse -Ease; Add-BfxItem $S $l -Fx (($i + 0.5) / 6) -Top ($H - $bh - $H * 0.03) }
     Complete-BfxStage $S
+}
+
+$global:BfxCloudseaTints = @{
+    'AWAY VR' = '#D9EED7'
+    'Breath of the Wild VR' = '#D2EDDE'
+    'Journey VR' = '#FFE0B8'
+    'Mirage Feathers VR' = '#DCD6F4'
+    'Outer Wilds VR' = '#F4D6BE'
+    'Panzer Dragoon Remake' = '#CEE8F5'
 }
 
 function global:Add-BfxCloudsea {
@@ -17152,7 +17250,7 @@ function global:Invoke-BannerFxExtra {
 #   powershell -STA -NoProfile -Command ". '.\Core\Modules\BannerFxExtra.ps1'; Test-BannerFxExtra"
 # ------------------------------------------------------------
 function global:Test-BannerFxExtra {
-    param([double]$Width = 1100, [double]$Height = 140, [string[]]$Effects = @($global:BannerFxExtraGames.Keys))
+    param([double]$Width = 1100, [double]$Height = 140, [string[]]$Effects = @($global:BannerFxExtraFunctions.Keys | Sort-Object))
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase -ErrorAction SilentlyContinue
     $saved = $global:window
     $fail = 0; $ok = 0
@@ -17242,3 +17340,5 @@ try {
 } catch {
     try { Write-HubTiming ("bannerfxextra: disabled after error: {0}" -f $_.Exception.Message) } catch { }
 }
+
+

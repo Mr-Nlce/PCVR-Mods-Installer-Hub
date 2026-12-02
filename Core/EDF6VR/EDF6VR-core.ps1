@@ -8,8 +8,8 @@ $ErrorActionPreference='Stop'
 
 $Host.UI.RawUI.WindowTitle='EARTH DEFENSE FORCE 6 VR Installer'
 $APP_ID='2291060'; $GAME_EXE='EDF6.exe'; $REPO='momotori01/EARTH-DEFENSE-FORCE-6-VR-MOD'
-$RELEASES="https://github.com/$REPO/releases"; $FALLBACK_TAG='EDF6VR-3.2.9'; $FALLBACK_NAME='EDF6VR-3.2.9.zip'
-$FALLBACK_URL='https://github.com/momotori01/EARTH-DEFENSE-FORCE-6-VR-MOD/releases/download/EDF6VR-3.2.9/EDF6VR-3.2.9.zip'; $IDENTITY='edf6vr'
+$RELEASES="https://github.com/$REPO/releases"; $FALLBACK_TAG='EDF6VR-3.2.21'; $FALLBACK_NAME='EDF6VR-3.2.21.zip'
+$FALLBACK_URL='https://github.com/momotori01/EARTH-DEFENSE-FORCE-6-VR-MOD/releases/download/EDF6VR-3.2.21/EDF6VR-3.2.21.zip'; $IDENTITY='edf6vr'
 $QUIP='EDF deploys in stereo, and this time both hands answer the call.'
 $contract=New-PCVRInstallerContract -Id 'earth-defense-force-6-vr' -GameName 'EARTH DEFENSE FORCE 6 VR' -Acquisition GitHub -AntivirusNotice `
     -ReleasePageUrl $RELEASES -RequiredInstalledFileGroups @('Mods\Plugins\EDF6VR.dll|Mods\Plugins\EDF6VR.dll.disabled','EDF6 VR setting.exe','winmm.dll','.pcvrhub_edf6vr_ownership.csv')

@@ -1,4 +1,41 @@
-﻿# Presentation-only resource normalization. Contextual instructions, code,
+﻿function global:Remove-DetailInstallerNotice {
+    param([string]$Text)
+    $lines=[Collections.Generic.List[string]]::new();$code=$false
+    foreach($line in ($Text -split '\r?\n')){
+        if($line -match '^\s*```'){$code=-not $code;$lines.Add($line);continue}
+        if($code){$lines.Add($line);continue}
+        if($line -match '^\s*Untested Installer[^\r\n]*generated installer test report'){continue}
+        $lines.Add(([regex]::Replace($line,'^Untested Hub installer\.\s*','')))
+    }
+    return $lines -join "`n"
+}
+
+function global:New-UntestedDetailNotice {
+    param($Game)
+    if (-not $Game.UntestedInstaller) { return $null }
+    $box=[Windows.Controls.Border]::new()
+    $box.CornerRadius=[Windows.CornerRadius]::new(6)
+    $box.Padding=[Windows.Thickness]::new(14,10,14,10)
+    $box.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#13131a')
+    $text=[Windows.Controls.TextBlock]::new()
+    $text.Text='Untested Installer - please send the generated installer test report after testing.'
+    $text.TextWrapping='Wrap';$text.FontSize=13
+    $text.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#d5d8de')
+    if ($global:DetailTextSizes -and $global:DetailSize) { $text.FontSize=$global:DetailTextSizes[$global:DetailSize].Font }
+    if ($null -ne $global:DetailReadmeTextBlocks) { [void]$global:DetailReadmeTextBlocks.Add($text) }
+    $box.Child=$text
+    $notice=[Windows.Controls.Grid]::new()
+    $notice.Margin=[Windows.Thickness]::new(0,0,0,10)
+    $outline=[Windows.Shapes.Rectangle]::new()
+    $outline.Stroke=[Windows.Media.BrushConverter]::new().ConvertFromString('#78f3c741')
+    $outline.StrokeThickness=1;$outline.RadiusX=6;$outline.RadiusY=6
+    $outline.StrokeDashArray=[Windows.Media.DoubleCollection]::new([double[]]@(4,4))
+    $outline.IsHitTestVisible=$false
+    [void]$notice.Children.Add($box);[void]$notice.Children.Add($outline)
+    return $notice
+}
+
+# Presentation-only resource normalization. Contextual instructions, code,
 # images and multi-mod prose remain in the README's own sections.
 function global:Get-DetailResourceRow {
     param([string]$Line,[switch]$AllowLabel)
@@ -90,8 +127,8 @@ function global:ConvertTo-DetailReadmeModel {
     $sources=[Collections.Generic.List[object]]::new()
     if($DiscordText){$sources.Add([pscustomobject]@{Heading='Discord discussion & support';Body=$DiscordText;Central=$true})}
     foreach($key in $Sections.get_Keys()){
-        if(([string]$key).StartsWith('_')){$result[$key]=$Sections[$key];continue}
-        $sources.Add([pscustomobject]@{Heading=[string]$key;Body=[string]$Sections[$key];Central=$false})
+        if(([string]$key).StartsWith('_')){$result[$key]=if($key -eq '_tagline'){Remove-DetailInstallerNotice ([string]$Sections[$key])}else{$Sections[$key]};continue}
+        $sources.Add([pscustomobject]@{Heading=[string]$key;Body=(Remove-DetailInstallerNotice ([string]$Sections[$key]));Central=$false})
     }
     foreach($source in $sources){
         $heading=$source.Heading

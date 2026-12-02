@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # Yooka-Laylee - VookaRaylee VR Mod Installer
 # Two paths:
 # A) Patch the current Steam install (default, works for most)
@@ -331,31 +331,21 @@ if (-not $script:PreFoundDepot) {
  Write-Info "Merging the pinned build; saves, IPA plugins, vr_settings.xml and other additional files are preserved."
  }
 
+ while ($true) {
  try {
  $null = Merge-DirectoryTreeVerified -Source $depotPath -Destination $targetPath -RemoveSource -Label "Yooka-Laylee depot build"
  Write-OK "Game installed at: $targetPath"
+ break
  } catch {
  Write-Fail "Merge failed: $_"
  Write-Info "The game files are still at: $depotPath"
- # Hard abort replaced by safe fallback - user can fix and retry, or quit cleanly
- $__fb = Invoke-InstallerFallback -Action "install folder creation" `
- -Instructions "Create the folder manually (right-click in Explorer -> New folder), or choose a different path with write permission." `
- -SkipMessage "Skipped - no install folder; the rest of this installer will fail." `
+ $__fb = Invoke-InstallerFallback -Action "merge Yooka-Laylee depot files into the install folder" `
+ -Instructions "Close programs using '$targetPath' and check free disk space and write permission. Then choose Retry to copy the same depot files again." `
+ -DestFolder $targetPath `
  -AllowSkip $false
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Retry folder create
- try {
- if (-not (Test-Path $gameDir)) {
- New-Item -ItemType Directory -Path $gameDir -Force -ErrorAction Stop | Out-Null
+ if ([string]$__fb -ne "retry") { throw 'The Yooka-Laylee depot copy was not completed.' }
  }
- Write-OK "Folder ready: $gameDir"
- } catch {
- Pause-User "Still cannot create folder. Choose a different path then re-run. Press Enter to exit..."
- exit 1
- }
- }
- # User chose Skip - continue at own risk
  }
 
  # Clean up empty app_360830 folder
@@ -394,53 +384,28 @@ New-Item -ItemType Directory -Path $tempDir | Out-Null
 $zipPath = Join-Path $tempDir "VookaRaylee.zip"
 $extractDir = Join-Path $tempDir "extract"
 
-Write-Host " Downloading from GitHub ... " -NoNewline -ForegroundColor White
-try {
- Invoke-PCVRWebRequest -Uri $MOD_URL -OutFile $zipPath -UseBasicParsing -ErrorAction Stop
- Write-Host "OK" -ForegroundColor Green
-} catch {
- Write-Host "FAILED" -ForegroundColor Red
- Write-Fail "Download error: $_"
- $__fb = Invoke-InstallerFallback -Action ".NET runtime download" `
- -Url "https://dotnet.microsoft.com/download/dotnet/7.0" `
- -Instructions "Install .NET 7 Desktop Runtime manually from https://dotnet.microsoft.com/download/dotnet/7.0 (x64 build)." `
- -SkipMessage "Skipped - the tool that needs .NET will not run; you can install .NET later and re-run." `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Re-detect .NET 7 Desktop Runtime
- if (Test-DotNet7Desktop) {
- Write-OK ".NET 7 Desktop Runtime detected."
- } else {
- Pause-User "Still no .NET 7. Install it then re-run. Press Enter to exit..."
- exit 1
- }
- }
- # User chose Skip - continue at own risk
-}
+$download = Invoke-SafeDownload -Urls @($MOD_URL) -Destination $zipPath -Label 'VookaRaylee v0.3' `
+    -ManualUrl "$MOD_INFO_URL/releases/tag/v0.3" -AllowSkip $false -FunctionalPayloadOnly -DisableGitHubAssetReresolution `
+    -Instructions 'Download the VookaRaylee ZIP from the official release page, then drag the ZIP here. If you have already placed it in the displayed download folder, choose Retry.'
+if (-not $download) { throw 'The VookaRaylee archive is not available. No mod files were copied.' }
 
 Write-Host " Extracting ... " -NoNewline -ForegroundColor White
+while ($true) {
 try {
- Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+ Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force -ErrorAction Stop
  Write-Host "OK" -ForegroundColor Green
+ break
 } catch {
  Write-Host "FAILED" -ForegroundColor Red
  Write-Fail "Extract error: $_"
  $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$zipPath' with 7-Zip or Windows Explorer, and extract its contents into '$extractDir'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder "$zipPath" `
+ -Instructions "Close programs using '$extractDir' and check its write permissions, or replace '$zipPath' with the official VookaRaylee ZIP. Retry repeats extraction in this window." `
+ -SourceFolder (Split-Path -Parent $zipPath) `
  -DestFolder "$extractDir" `
- -AllowSkip $true
+ -AllowSkip $false
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+ if ([string]$__fb -ne "retry") { throw 'The VookaRaylee archive was not extracted.' }
  }
- # User chose Skip - continue at own risk
 }
 
 $payloadRoot = $extractDir
@@ -448,28 +413,23 @@ $ipaCheck = Get-ChildItem -Path $extractDir -Filter "IPA.exe" -Recurse -ErrorAct
 if ($ipaCheck) { $payloadRoot = $ipaCheck.Directory.FullName }
 
 Write-Host " Copying mod files into game folder ... " -NoNewline -ForegroundColor White
+while ($true) {
 try {
  $null = Merge-DirectoryTreeVerified -Source $payloadRoot -Destination $gamePath -Label "Yooka-Laylee VR mod files" `
     -KeepExistingRelativePaths @("vr_settings.xml")
  Write-Host "OK" -ForegroundColor Green
+ break
 } catch {
  Write-Host "FAILED" -ForegroundColor Red
  Write-Fail "Copy error: $_"
  $__fb = Invoke-InstallerFallback -Action "file copy into game folder" `
- -Instructions "Manually copy the extracted mod files from '$payloadRoot' into '$gamePath' (your Yooka-Laylee install). Watch for UAC permission prompts. Then choose Skip to continue." `
- -SkipMessage "Skipped - mod files were NOT copied; install is incomplete." `
+ -Instructions "Close programs using '$gamePath' and check its write permissions. Retry copies the extracted VookaRaylee files again and preserves vr_settings.xml." `
  -SourceFolder "$payloadRoot" `
  -DestFolder "$gamePath" `
- -AllowSkip $true
+ -AllowSkip $false
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+ if ([string]$__fb -ne "retry") { throw 'The VookaRaylee files were not copied.' }
  }
- # User chose Skip - continue at own risk
 }
 
 # ---- SAFEGUARD: did the right thing actually arrive? ----
@@ -486,7 +446,7 @@ $MOD_MUST_HAVE = @(
 )
 $missing = @()
 foreach ($n in $MOD_MUST_HAVE) {
-    if (-not (Test-Path -LiteralPath (Join-Path $gamePath $n))) { $missing += $n }
+    if (-not (Test-Path -LiteralPath (Join-Path $gamePath $n) -PathType Leaf)) { $missing += $n }
 }
 if ($missing.Count -eq 0) {
     Write-OK "Mod files installed and verified ($($MOD_MUST_HAVE.Count) checks)."
@@ -501,12 +461,12 @@ if ($missing.Count -eq 0) {
         -Url $MOD_INFO_URL `
         -Instructions "Copy EVERYTHING from VookaRaylee-0.3.zip into '$gamePath' - IPA.exe, the IPA and Plugins folders, Mono.Cecil.dll and vr_settings.xml. Then choose Retry." `
         -DestFolder "$gamePath" `
-        -AllowSkip $true
+        -AllowSkip $false
     if ([string]$__fbv -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
     $missing2 = @()
-    foreach ($n in $MOD_MUST_HAVE) { if (-not (Test-Path -LiteralPath (Join-Path $gamePath $n))) { $missing2 += $n } }
+    foreach ($n in $MOD_MUST_HAVE) { if (-not (Test-Path -LiteralPath (Join-Path $gamePath $n) -PathType Leaf)) { $missing2 += $n } }
     if ($missing2.Count -eq 0) { Write-OK "Now verified ($($MOD_MUST_HAVE.Count) checks)." }
-    else { Write-Warn "Still missing: $($missing2 -join ', ') - the IPA patch step will fail." }
+    else { throw "Required VookaRaylee files are still missing: $($missing2 -join ', '). Use the complete publisher package on retry." }
 }
 
 try { Remove-Item $tempDir -Recurse -Force } catch {}
@@ -516,25 +476,7 @@ Write-Step ($stepBase + 2) $stepTotal "Patching game with IPA"
 
 $ipaExe = Join-Path $gamePath "IPA.exe"
 if (-not (Test-Path $ipaExe)) {
- Write-Fail "IPA.exe was not found in the game folder after extraction."
- $__fb = Invoke-InstallerFallback -Action "install folder creation" `
- -Instructions "Create the folder manually (right-click in Explorer -> New folder), or choose a different path with write permission." `
- -SkipMessage "Skipped - no install folder; the rest of this installer will fail." `
- -AllowSkip $false
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Retry folder create
- try {
- if (-not (Test-Path $gameDir)) {
- New-Item -ItemType Directory -Path $gameDir -Force -ErrorAction Stop | Out-Null
- }
- Write-OK "Folder ready: $gameDir"
- } catch {
- Pause-User "Still cannot create folder. Choose a different path then re-run. Press Enter to exit..."
- exit 1
- }
- }
- # User chose Skip - continue at own risk
+ throw 'IPA.exe was not found in the game folder after extraction. Use the complete official VookaRaylee ZIP on retry.'
 }
 
 Write-Host " Running: IPA.exe `"$GAME_EXE`" --nowait" -ForegroundColor Gray
@@ -545,15 +487,14 @@ try {
  -ArgumentList @("`"$gameExePath`"", "--nowait") `
  -WorkingDirectory $gamePath `
  -Wait -PassThru -ErrorAction Stop
- if ($proc.ExitCode -ne 0) {
- Write-Warn "IPA exited with code $($proc.ExitCode). Patch may have had issues."
+ if ($null -eq $proc -or $null -eq $proc.ExitCode -or $proc.ExitCode -ne 0) {
+ throw "IPA exited with code $($proc.ExitCode). The game patch was not confirmed."
  } else {
  Write-OK "IPA patching completed."
  }
 } catch {
  Write-Fail "Could not run IPA.exe: $_"
- Write-Warn "You can patch manually: drag $GAME_EXE onto IPA.exe in the game folder."
- Pause-User "Press Enter to continue anyway..."
+ throw
 }
 
 # Desktop shortcut (only in depot mode - Steam already has the launch button in path A)
@@ -602,6 +543,9 @@ Write-Host ""
 
 Write-Host " Mod page: $MOD_INFO_URL" -ForegroundColor Gray
 Write-Host ""
+# Both Current and Depot must return the actual selected folder to the Hub.
+# This is location evidence only; completion still checks the mod files.
+Set-Content -LiteralPath (Join-Path $PSScriptRoot '.installed_path') -Value $gamePath -Encoding UTF8 -Force
 Write-Host " Grab the quill, find the Pagies - now in glorious 3D." -ForegroundColor Magenta
 Write-Host ""
 Pause-User "Press Enter to open the game folder and exit."

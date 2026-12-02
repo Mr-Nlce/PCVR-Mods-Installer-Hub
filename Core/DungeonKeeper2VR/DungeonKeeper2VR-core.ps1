@@ -128,7 +128,7 @@ function Invoke-DkInstaller {
     Write-Host ('=' * 60) -ForegroundColor Magenta
     Write-Host ''
     Write-Host 'Requires the original 1.70 game build and an active OpenXR runtime.' -ForegroundColor White
-    Write-Host 'Unsigned VR files may trigger antivirus warnings. Setup checks the copied files and offers recovery if any are missing.' -ForegroundColor Gray
+    Show-AntivirusNotice
     [void](Wait-PCVRExplicitEnter -Message 'After reading this, press Enter to locate Dungeon Keeper 2...')
     $game=Get-DkGame;Write-Host "  Game: $game" -ForegroundColor Green
     if(Get-Process -Name 'DKII-DX','DKII','DK2VRHost' -ErrorAction SilentlyContinue){throw 'Close Dungeon Keeper 2 and its VR host before installing.'}

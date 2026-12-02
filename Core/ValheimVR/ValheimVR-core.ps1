@@ -52,8 +52,19 @@ function Test-ValheimZip([string]$Path,[switch]$Loader){
   }finally{$z.Dispose()}
  }catch{return $false}
 }
+function Get-ValheimCurrentLoader {
+ $api='https://thunderstore.io/api/experimental/package/denikson/BepInExPack_Valheim/'
+ $package=Invoke-PCVRRestMethod -Uri $api -TimeoutSec 25 -Headers @{'User-Agent'='PCVR-Mods-Hub'} -ErrorAction Stop
+ if(-not $package -or $package.is_deprecated -or -not $package.latest -or
+    [string]$package.latest.version_number -notmatch '^\d+\.\d+\.\d+$' -or
+    [string]$package.latest.download_url -notmatch '^https://'){
+  throw 'The current BepInExPack Valheim package could not be resolved. Retry, or hand over a folder containing both official ZIPs through recovery.'
+ }
+ return @{Version=[string]$package.latest.version_number;Url=[string]$package.latest.download_url}
+}
 function Get-ValheimPackages([string]$Work){
  $loader=Join-Path $Work 'BepInEx.zip';$mod=Join-Path $Work 'vhvr.zip'
+ $loaderRelease=$null
  if($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_VALHEIM_TEST_LOADER){
   Copy-Item -LiteralPath $env:PCVR_VALHEIM_TEST_LOADER -Destination $loader
   Copy-Item -LiteralPath $env:PCVR_VALHEIM_TEST_MOD -Destination $mod
@@ -80,7 +91,10 @@ function Get-ValheimPackages([string]$Work){
    do{$version=(Read-Host '  VHVR release version, for example 0.11.2').Trim()}while(-not(Test-IsTrackableInstalledVersion $version))
   }
   if($manualLoader.Count){Copy-Item -LiteralPath $manualLoader[0] -Destination $loader -Force}
-  else{[void](Invoke-SafeDownload -Urls @('https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/5.4.2351/') -Destination $loader -Label 'BepInExPack Valheim 5.4.2351' -ManualUrl 'https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/' -AllowSkip:$false -FunctionalPayloadOnly -PlainProgress -DisableGitHubAssetReresolution -Validator {param($p) Test-ValheimZip $p -Loader})}
+  else{
+   $loaderRelease=Get-ValheimCurrentLoader
+   [void](Invoke-SafeDownload -Urls @($loaderRelease.Url) -Destination $loader -Label ('BepInExPack Valheim '+$loaderRelease.Version) -ManualUrl 'https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/' -AllowSkip:$false -FunctionalPayloadOnly -PlainProgress -DisableGitHubAssetReresolution -Validator {param($p) Test-ValheimZip $p -Loader})
+  }
  }
  if(-not(Test-ValheimZip $loader -Loader) -or -not(Test-ValheimZip $mod)){throw 'A downloaded archive lacks required Valheim runtime files.'}
  foreach($entry in @(@{Zip=$loader;Folder='loader'},@{Zip=$mod;Folder='mod'})){
@@ -88,6 +102,8 @@ function Get-ValheimPackages([string]$Work){
   if((Expand-ArchiveOrFallback -ArchivePath $entry.Zip -DestinationFolder (Join-Path $Work $entry.Folder) -Label $entry.Folder -AllowSkip:$false -QuietProgress) -ne 'ok'){throw 'The required Valheim package could not be extracted.'}
  }
  $manifest=Get-Content -LiteralPath (Join-Path $Work 'loader\manifest.json') -Raw | ConvertFrom-Json
+ if($manifest.name -ne 'BepInExPack_Valheim' -or [string]$manifest.version_number -notmatch '^\d+\.\d+\.\d+$'){throw 'The selected loader has no usable BepInExPack Valheim version. No game files were changed.'}
+ if($loaderRelease -and $manifest.version_number -ne $loaderRelease.Version){throw 'The current loader metadata and downloaded manifest disagree. Retry, or use the official packages through recovery. No game files were changed.'}
  if(@($manifest.dependencies).Count -gt 0){throw 'This loader declares additional dependencies. Use the supported BepInExPack Valheim package or Retry; no game files were changed.'}
  $stage=Join-Path $Work 'payload';[void][IO.Directory]::CreateDirectory($stage)
  foreach($source in @((Join-Path $Work 'loader\BepInExPack_Valheim'),(Join-Path $Work 'mod'))){foreach($item in Get-ChildItem -LiteralPath $source -Force){Copy-Item -LiteralPath $item.FullName -Destination $stage -Recurse -Force}}
@@ -95,11 +111,12 @@ function Get-ValheimPackages([string]$Work){
  Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-ValheimVR.ps1') -Destination $launch
  Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\Modules\StoreLaunch.ps1') -Destination $launch
  [IO.File]::WriteAllText((Join-Path $stage '.pcvrhub_version'),$version)
+ [IO.File]::WriteAllText((Join-Path $stage '.pcvrhub_valheim_loader.json'),(@{namespace='denikson';package=$manifest.name;version=$manifest.version_number}|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
  foreach($relative in @($script:ValheimRequired|Where-Object {$_ -notin @('valheim.exe','UnityPlayer.dll','Valheim_Data\Managed\assembly_valheim.dll','.pcvrhub_valheimvr_ownership.csv')})){
   $file=Join-Path $stage $relative
   if(-not(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0){throw ('The staged runtime lacks '+$relative+'. No game files were changed.')}
  }
- return [pscustomobject]@{Stage=$stage;Version=$version}
+ return [pscustomobject]@{Stage=$stage;Version=$version;LoaderVersion=[string]$manifest.version_number}
 }
 function global:Write-ValheimCheckpoint([string]$Game,[string]$Phase){
  $missing=@();foreach($rel in $script:ValheimRequired){$path=Join-Path $Game $rel;$present=Test-Path -LiteralPath $path -PathType Leaf;Write-PCVRFileCheckResult -Path $path -Present $present -Phase $Phase;if(-not $present){$missing+=@($rel)}};return @($missing)
@@ -118,7 +135,7 @@ function Set-ValheimShortcut([string]$Game){
 function Invoke-ValheimInstaller {
  $work=$null;$snapshot=$null;$changed=$false;$game=$null;$shortcutPath=$null;$shortcutBytes=$null;$hadShortcut=$false
  try{
-  Clear-Host;Write-Host ('='*60) -ForegroundColor Magenta;Write-Host '  Valheim VR - Steam / Xbox app' -ForegroundColor Cyan
+  try{Clear-Host}catch{};Write-Host ('='*60) -ForegroundColor Magenta;Write-Host '  Valheim VR - Steam / Xbox app' -ForegroundColor Cyan
   Write-Host '  SteamVR is required for the headset, including Xbox copies.' -ForegroundColor White
   Write-Host '  The Xbox game does not require a Steam game license.' -ForegroundColor White
   Show-AntivirusNotice -Compact
@@ -136,7 +153,7 @@ function Invoke-ValheimInstaller {
   $copy={
    if($copyState.Count -gt 0){[void](Write-ValheimCheckpoint $game 'before-retry')}
    $copyState.Count++
-   [void](Install-OwnedModPayload -SourceRoot $package.Stage -GameRoot $game -Identity 'valheimvr' -KeepExistingRelativePaths $keep -AdoptIdenticalExisting -ReplaceChangedOwnedRelativePaths @('.pcvrhub_version'))
+   [void](Install-OwnedModPayload -SourceRoot $package.Stage -GameRoot $game -Identity 'valheimvr' -KeepExistingRelativePaths $keep -AdoptIdenticalExisting -ReplaceChangedOwnedRelativePaths @('.pcvrhub_version','.pcvrhub_valheim_loader.json'))
    if($copyState.Count -gt 1){[void](Write-ValheimCheckpoint $game 'after-retry')}
   }.GetNewClosure()
   & $copy

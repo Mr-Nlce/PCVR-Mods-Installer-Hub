@@ -270,9 +270,11 @@ function Remove-GTA4Profile([string]$Game,[string]$Mod,[string]$Desktop){
     if($Desktop){
         $link=Join-Path $Desktop ('GTA IV VR ('+$Mod+').lnk')
         if([IO.File]::Exists($link)){
-            $shortcut=(New-Object -ComObject WScript.Shell).CreateShortcut($link)
-            $expected='"'+(Join-Path $Game ('_vrmods\VRLaunch\Start GTA4 '+$Mod+'.vbs'))+'"'
-            if($shortcut.TargetPath -ieq (Join-Path $env:WINDIR 'System32\wscript.exe') -and $shortcut.Arguments -ceq $expected){Remove-Item -LiteralPath $link -Force}
+            $shortcutModule=Join-Path $PSScriptRoot 'GameShortcut.ps1'
+            if ([IO.File]::Exists($shortcutModule)) {
+                . $shortcutModule
+                Set-PCVRGameShortcut -Path $link -Root $Game -ScriptPath (Join-Path $Game '_vrmods\VRLaunch\Start-GTA4VR.ps1') -OldScript (Join-Path $Game ('_vrmods\VRLaunch\Start GTA4 '+$Mod+'.vbs')) -ScriptArguments ('-Mod '+$Mod) -Remove
+            }
         }
     }
     if(-not(Test-GTA4ProfilePresence $Game bordplate) -and -not(Test-GTA4ProfilePresence $Game gamepad)){[void](Uninstall-OwnedModPayload -GameRoot $Game -Identity gta4controllers)}

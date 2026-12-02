@@ -170,7 +170,7 @@ function Get-PayloadRoot([string]$ExtractRoot) {
 function Get-RelativeFiles([string]$Root) {
     $prefix = $Root.TrimEnd('\')
     return @(Get-ChildItem -LiteralPath $Root -Recurse -File | ForEach-Object {
-        [pscustomobject]@{ File=$_; Relative=$_.FullName.Substring($prefix.Length).TrimStart('\') }
+        [pscustomobject]@{ File=$_; Relative=$_.FullName.Substring($prefix.Length).TrimStart('\','/') }
     })
 }
 

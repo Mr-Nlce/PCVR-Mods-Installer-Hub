@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.ComponentModel;
+using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
 public static class HubUpdateFiles
@@ -15,6 +17,9 @@ public static class HubUpdateFiles
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder path,
         uint length, uint flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool MoveFileEx(string source, string target, uint flags);
 
     public static string ResolveDirectory(string directory)
     {
@@ -47,6 +52,37 @@ public static class HubUpdateFiles
         return path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path.Substring(2) : @"\\?\" + path;
     }
 
+    public static void Extract(string archive, string destination)
+    {
+        var root = ExtendedPath(Path.GetFullPath(destination));
+        Directory.CreateDirectory(root);
+        using (var content = File.OpenRead(ExtendedPath(Path.GetFullPath(archive))))
+        using (var zip = new ZipArchive(content, ZipArchiveMode.Read))
+        {
+            foreach (var entry in zip.Entries)
+            {
+                var name = entry.FullName.Replace('/', '\\');
+                var directory = name.EndsWith(@"\", StringComparison.Ordinal);
+                var parts = name.TrimEnd('\\').Split('\\');
+                foreach (var part in parts)
+                {
+                    if (part.Length == 0 || part == "." || part == ".." || part.Contains(":"))
+                        throw new InvalidDataException("The update ZIP contains an invalid path: " + entry.FullName);
+                }
+                var target = Path.Combine(root, String.Join(@"\", parts));
+                if (directory)
+                {
+                    Directory.CreateDirectory(target);
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                using (var input = entry.Open())
+                using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    input.CopyTo(output);
+            }
+        }
+    }
+
     private static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
     private static readonly HashSet<string> PreservedDirectories = new HashSet<string>(Names)
     {
@@ -62,98 +98,61 @@ public static class HubUpdateFiles
     {
         public string Source;
         public string Target;
-        public bool TargetExists;
-        public string Saved;
-        public bool Replaced;
     }
 
     public static void Apply(string source, string destination, string version)
     {
+        Apply(source, destination, version, false);
+    }
+
+    public static void Apply(string source, string destination, string version, bool copyFromStage)
+    {
         source = Path.GetFullPath(source);
         destination = Path.GetFullPath(destination);
-        var sameVolume = Names.Equals(Path.GetPathRoot(source), Path.GetPathRoot(destination));
+        var moveFromStage = !copyFromStage && Names.Equals(Path.GetPathRoot(source), Path.GetPathRoot(destination));
         source = ExtendedPath(source);
         destination = ExtendedPath(destination);
         var plan = new List<Replacement>();
         PlanDirectory(source, destination, plan);
         var versionPath = Path.Combine(destination, "Core", "version.txt");
         var versionSource = Path.Combine(source, "Core", "version.txt");
+        ClearReadOnly(versionSource);
         File.WriteAllText(versionSource, version, new UTF8Encoding(false));
-        plan.Add(new Replacement { Source = versionSource, Target = versionPath, TargetExists = CheckTarget(versionPath) });
+        CheckTarget(versionPath);
+        plan.Add(new Replacement { Source = versionSource, Target = versionPath });
 
-        // Keep only files being replaced, by renaming them on the install volume.
-        var recovery = Path.Combine(destination, ".pcvr-update-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(recovery);
-        var incoming = Path.Combine(recovery, "incoming");
-        var created = new List<string>();
-        var next = 0;
-        var keepRecovery = false;
+        // Cross-volume moves and the classic copier prepare one incoming file on
+        // the destination volume. No old program files are moved out of place.
+        var staging = moveFromStage ? null : Path.Combine(destination, ".pcvr-update-" + Guid.NewGuid().ToString("N"));
+        var incoming = staging == null ? null : Path.Combine(staging, "incoming");
+        string activeTarget = versionPath;
         try
         {
-            EnsureDirectory(Path.Combine(destination, "Core", "UserData"), created);
+            if (staging != null) Directory.CreateDirectory(staging);
+            Directory.CreateDirectory(Path.Combine(destination, "Core", "UserData"));
             foreach (var entry in plan)
             {
-                EnsureDirectory(Path.GetDirectoryName(entry.Target), created);
-                if (!sameVolume) File.Copy(entry.Source, incoming, false);
-                if (entry.TargetExists)
-                {
-                    var saved = Path.Combine(recovery, (next++).ToString());
-                    File.Move(entry.Target, saved);
-                    entry.Saved = saved;
-                }
-                File.Move(sameVolume ? entry.Source : incoming, entry.Target);
-                entry.Replaced = true;
+                activeTarget = entry.Target;
+                Directory.CreateDirectory(Path.GetDirectoryName(entry.Target));
+                if (incoming != null) RetrySharing(() => File.Copy(entry.Source, incoming, true));
+                ClearReadOnly(entry.Target);
+                RetrySharing(() => ReplaceFile(incoming ?? entry.Source, entry.Target), true);
             }
         }
         catch (Exception error)
         {
-            var rollbackErrors = new List<string>();
-            for (var i = plan.Count - 1; i >= 0; i--)
-            {
-                var entry = plan[i];
-                try
-                {
-                    if (entry.Replaced && File.Exists(entry.Target)) File.Delete(entry.Target);
-                    if (entry.Saved != null) File.Move(entry.Saved, entry.Target);
-                }
-                catch (Exception rollbackError)
-                {
-                    rollbackErrors.Add(entry.Target + ": " + rollbackError.Message);
-                }
-            }
-            for (var i = created.Count - 1; i >= 0; i--)
-            {
-                try { Directory.Delete(created[i]); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
-            keepRecovery = rollbackErrors.Count > 0;
-            if (keepRecovery)
-            {
-                try
-                {
-                    using (var report = File.CreateText(Path.Combine(recovery, "restore.tsv")))
-                    {
-                        foreach (var entry in plan)
-                        {
-                            if (entry.Saved != null && File.Exists(entry.Saved))
-                                report.WriteLine(entry.Saved + "\t" + entry.Target);
-                        }
-                    }
-                }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-                throw new IOException("The update could not restore every file. Recovery folder: " + recovery
-                    + Environment.NewLine + String.Join(Environment.NewLine, rollbackErrors), error);
-            }
-            throw new IOException("The update could not replace a program file. The previous installation was restored. "
-                + error.Message, error);
+            throw new IOException("Could not replace " + Path.GetFileName(activeTarget) + ".", error);
         }
         finally
         {
-            if (!keepRecovery)
+            if (staging != null)
             {
-                try { Directory.Delete(recovery, true); }
+                try
+                {
+                    ClearReadOnly(incoming);
+                    if (File.Exists(incoming)) File.Delete(incoming);
+                    Directory.Delete(staging);
+                }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
@@ -163,8 +162,9 @@ public static class HubUpdateFiles
     private static void PlanDirectory(string source, string destination, List<Replacement> plan)
     {
         var attributes = Attributes(destination);
-        if (attributes.HasValue && ((attributes.Value & FileAttributes.ReparsePoint) != 0 ||
-            (attributes.Value & FileAttributes.Directory) == 0))
+        // Cloud placeholders and intentional directory redirects are valid
+        // Windows destinations; only a file in place of a folder is invalid.
+        if (attributes.HasValue && (attributes.Value & FileAttributes.Directory) == 0)
             throw new IOException("The update cannot write to this folder: " + destination);
         foreach (var file in Directory.EnumerateFiles(source))
         {
@@ -172,7 +172,8 @@ public static class HubUpdateFiles
             if (PreservedFiles.Contains(name) || name.StartsWith(".installed_", StringComparison.OrdinalIgnoreCase) ||
                 name.StartsWith(".launch_exe", StringComparison.OrdinalIgnoreCase)) continue;
             var target = Path.Combine(destination, name);
-            plan.Add(new Replacement { Source = file, Target = target, TargetExists = CheckTarget(target) });
+            CheckTarget(target);
+            plan.Add(new Replacement { Source = file, Target = target });
         }
         foreach (var directory in Directory.EnumerateDirectories(source))
         {
@@ -182,13 +183,48 @@ public static class HubUpdateFiles
         }
     }
 
-    private static bool CheckTarget(string target)
+    private static void CheckTarget(string target)
     {
         var attributes = Attributes(target);
         if (attributes.HasValue &&
-            (attributes.Value & (FileAttributes.ReparsePoint | FileAttributes.Directory | FileAttributes.ReadOnly)) != 0)
+            (attributes.Value & FileAttributes.Directory) != 0)
             throw new IOException("The update cannot replace this program file: " + target);
-        return attributes.HasValue;
+    }
+
+    private static void ReplaceFile(string source, string target)
+    {
+        const uint replaceExisting = 1;
+        if (MoveFileEx(source, target, replaceExisting)) return;
+        var code = Marshal.GetLastWin32Error();
+        throw new IOException(new Win32Exception(code).Message, unchecked((int)(0x80070000u | (uint)code)));
+    }
+
+    private static readonly int[] SharingRetryDelay = { 75, 150, 300, 600, 1000 };
+
+    private static void RetrySharing(Action operation, bool retryAccessDenied = false)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { operation(); return; }
+            catch (IOException error)
+            {
+                var code = unchecked((uint)error.HResult);
+                // MoveFileEx can report access denied for a destination with
+                // an exclusive handle, even when the caller owns the files.
+                var canRetry = code == 0x80070020 || code == 0x80070021
+                    || (retryAccessDenied && code == 0x80070005);
+                if (!canRetry || attempt == SharingRetryDelay.Length)
+                    throw;
+                Thread.Sleep(SharingRetryDelay[attempt]);
+            }
+        }
+    }
+
+    private static void ClearReadOnly(string path)
+    {
+        var attributes = Attributes(path);
+        if (attributes.HasValue && (attributes.Value & FileAttributes.ReadOnly) != 0)
+            RetrySharing(() => File.SetAttributes(path, attributes.Value & ~FileAttributes.ReadOnly));
     }
 
     private static FileAttributes? Attributes(string path)
@@ -198,11 +234,4 @@ public static class HubUpdateFiles
         catch (DirectoryNotFoundException) { return null; }
     }
 
-    private static void EnsureDirectory(string path, List<string> created)
-    {
-        if (Directory.Exists(path)) return;
-        EnsureDirectory(Path.GetDirectoryName(path), created);
-        Directory.CreateDirectory(path);
-        created.Add(path);
-    }
 }

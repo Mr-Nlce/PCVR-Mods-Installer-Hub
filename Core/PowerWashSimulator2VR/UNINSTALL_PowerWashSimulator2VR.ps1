@@ -1,4 +1,4 @@
-param([string]$GameRoot='', [switch]$HubConfirmed, [switch]$NoPause)
+﻿param([string]$GameRoot='', [switch]$HubConfirmed, [switch]$NoPause)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '..\Modules\InstallerFoundation.ps1')
 . (Join-Path $PSScriptRoot '..\Modules\OwnedModFiles.ps1')
@@ -21,7 +21,11 @@ if(-not $HubConfirmed){$confirm=([string](Read-Host "Remove Hub-owned Wet Realit
 
 $result=Uninstall-OwnedModPayload -GameRoot $GameRoot -Identity $identity
 if(-not $result.Found){throw 'The ownership manifest disappeared before removal.'}
-if($result.Preserved -eq 0){
+# Personal settings may remain after the actual VR runtime has been removed.
+# Their ownership rows do not prove an installed mod or an installed version.
+$runtimePresent=(Test-Path -LiteralPath (Join-Path $GameRoot 'Mods\WetReality.Pose.dll') -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $GameRoot 'Mods\WetReality.XRBoot.dll') -PathType Leaf)
+if($result.Preserved -eq 0 -or -not $runtimePresent){
     Remove-Item -LiteralPath (Join-Path $GameRoot '.pcvrhub_version') -Force -ErrorAction SilentlyContinue
     if(Test-Path -LiteralPath $selected.Receipt -PathType Leaf){try{$saved=([IO.File]::ReadAllText($selected.Receipt)).Trim();if([IO.Path]::GetFullPath($saved)-eq[IO.Path]::GetFullPath($GameRoot)){Remove-Item -LiteralPath $selected.Receipt -Force}}catch{}}
 }

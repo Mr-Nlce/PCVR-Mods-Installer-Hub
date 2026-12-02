@@ -79,4 +79,11 @@ Choose option 2 in **Install / manage VR mods**. The Hub follows betotron's stab
 
 Performance and compatibility are still being refined. If it does not enter VR, confirm that Virtual Desktop is active, wait through the initial flat interval, and use the [publisher's release page](https://github.com/betotron/MaxPayne2VR-release) for notes and reports.
 
->>> Nothing was bulletproof. Not even the weather.
+## Menu hotfix and update checks
+
+The current 1.0.3 release has two downloads: the full package and a supplementary menu hotfix. The Hub installs the full package first and applies that same release's hotfix to the stored evilSheep profile. The small patch alone cannot install the mod. The patch fixes black menus/cutscenes after changing VR render resolution and a stuttering menu cursor. Because the publisher reused the release tag, the Hub tracks the selected asset's actual publication timestamp for update checks. [Publisher hotfix notes](https://github.com/evilSheep/max-payne-2-vr/releases/tag/v1.0.3)
+
+
+>>>
+
+Nothing was bulletproof. Not even the weather.

@@ -165,7 +165,7 @@ if (Test-Path $gameDir) {
         Write-Host ""
         Write-Warn "Looks like an older Hub install (JSGME-based VR mod)."
         Write-Info "The launcher's File Integrity check flags these as 'Problem':"
-        foreach ($l in $leftovers) { Write-Host "       - $($l.Substring($gameDir.Length).TrimStart('\'))" -ForegroundColor DarkGray }
+        foreach ($l in $leftovers) { Write-Host "       - $($l.Substring($gameDir.Length).TrimStart('\','/'))" -ForegroundColor DarkGray }
         Write-Info "They are retained so the installer never removes local files automatically."
         Write-Host "       Back them up and remove them manually only if the launcher requires it." -ForegroundColor DarkGray
     }

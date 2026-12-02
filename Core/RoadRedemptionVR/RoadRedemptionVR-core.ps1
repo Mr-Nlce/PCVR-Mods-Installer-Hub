@@ -72,7 +72,7 @@ function Get-SteamPath {
  )) {
  try {
  $p = (Get-ItemProperty -Path $reg -ErrorAction Stop).InstallPath
- if ($p -and (Test-Path $p)) { return $p }
+ if ($p -and (Test-Path -LiteralPath $p)) { return $p }
  } catch {}
  }
  return $null
@@ -84,10 +84,10 @@ function Get-SteamLibraries {
  if (-not $SteamPath) { return $libs }
  $libs += $SteamPath
  $vdf = Join-Path $SteamPath "steamapps\libraryfolders.vdf"
- if (Test-Path $vdf) {
- [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
+ if (Test-Path -LiteralPath $vdf) {
+ [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
  $l = $_.Groups[1].Value -replace '\\\\', '\'
- if (Test-Path $l) { $libs += $l }
+ if (Test-Path -LiteralPath $l) { $libs += $l }
  }
  }
  return ($libs | Select-Object -Unique)
@@ -166,39 +166,9 @@ $modZip = Join-Path $env:TEMP "RoadRedemptionVR_$([System.IO.Path]::GetRandomFil
 Write-Host ""
 Write-Host " Downloading mod ZIP from GitHub..." -ForegroundColor Gray
 Write-Host " $GITHUB_DOWNLOAD_URL" -ForegroundColor DarkGray
-try {
- # Force TLS 1.2 - older PowerShell defaults to SSL3/TLS1.0 which
- # GitHub Releases rejects. UseBasicParsing avoids the IE engine
- # initialisation pop-up on machines where IE has never been opened.
- [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
- Invoke-PCVRWebRequest -Uri $GITHUB_DOWNLOAD_URL -OutFile $modZip -UseBasicParsing -ErrorAction Stop
- Write-OK "Downloaded to: $modZip"
-} catch {
- Write-Fail "Download failed: $_"
- Write-Host ""
- Write-Host " Possible causes: no internet, GitHub down, firewall blocking." -ForegroundColor Yellow
- Write-Host " You can grab the ZIP manually from:" -ForegroundColor Yellow
- Write-Host " $GITHUB_DOWNLOAD_URL" -ForegroundColor DarkGray
- $__fb = Invoke-InstallerFallback -Action "install folder creation" `
- -Instructions "Manually create '$gamePath' (right-click in Explorer -> New folder), or close all programs locking that path. Make sure you have write permission. Then choose Retry." `
- -SkipMessage "Skipped - no install folder; the rest of this installer will fail." `
- -AllowSkip $false
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # Retry folder create
- try {
- if (-not (Test-Path $gameDir)) {
- New-Item -ItemType Directory -Path $gameDir -Force -ErrorAction Stop | Out-Null
- }
- Write-OK "Folder ready: $gameDir"
- } catch {
- Pause-User "Still cannot create folder. Choose a different path then re-run. Press Enter to exit..."
- exit 1
- }
- }
- # User chose Skip - continue at own risk
+if(-not(Invoke-SafeDownload -Urls @($GITHUB_DOWNLOAD_URL) -Destination $modZip -Label 'Road Redemption VR' -ManualUrl $GITHUB_REPO_URL -AllowSkip $false -FunctionalPayloadOnly)){
+ throw 'Road Redemption VR download was cancelled.'
 }
-
 # -------------------------------------------------------
 # STEP 2: Extract mod files into the game folder
 # -------------------------------------------------------
@@ -207,29 +177,22 @@ Write-Step 2 3 "Installing mod files"
 $tempExtract = Join-Path $env:TEMP "RoadRedemptionVR_$([System.IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tempExtract | Out-Null
 
-try {
- Write-Host " Extracting archive..." -ForegroundColor Gray
- Expand-Archive -Path $modZip -DestinationPath $tempExtract -Force
-} catch {
- Write-Fail "Extract failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$modZip' with 7-Zip or Windows Explorer, and extract its contents into '$tempExtract'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder (Split-Path "$modZip" -Parent) `
- -DestFolder "$tempExtract" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+$extracted=$false
+while(-not $extracted){
+ try {
+  Write-Host " Extracting archive..." -ForegroundColor Gray
+  Expand-Archive -LiteralPath $modZip -DestinationPath $tempExtract -Force -ErrorAction Stop
+  $extracted=$true
+ } catch {
+  Write-Fail "Extract failed: $_"
+  $__fb=Invoke-InstallerFallback -Action 'mod archive extraction' `
+   -Instructions "Correct the extraction problem, then choose Retry. The selected archive is '$modZip'." `
+   -SourceFolder (Split-Path -Parent $modZip) -DestFolder $tempExtract -AllowSkip $false
+  if([string]$__fb -ne 'retry'){throw 'Mod archive extraction was cancelled.'}
  }
- # User chose Skip - continue at own risk
 }
 
-$rootEntries = Get-ChildItem -Path $tempExtract
+$rootEntries = Get-ChildItem -LiteralPath $tempExtract
 $srcRoot = $tempExtract
 if ($rootEntries.Count -eq 1 -and $rootEntries[0].PSIsContainer) {
  if ($rootEntries[0].Name -ne "BepInEx") {
@@ -238,29 +201,18 @@ if ($rootEntries.Count -eq 1 -and $rootEntries[0].PSIsContainer) {
 }
 
 Write-Host " Copying files into: $gamePath" -ForegroundColor Gray
-try {
- Get-ChildItem -Path $srcRoot | ForEach-Object {
- Copy-Item -Path $_.FullName -Destination $gamePath -Recurse -Force
+$copied=$false
+while(-not $copied){
+ try{
+  Merge-DirectoryTreeVerified -Source $srcRoot -Destination $gamePath -Label 'Road Redemption VR mod files' -KeepExistingRelativePaths @('BepInEx\config\BepInEx.cfg','BepInEx\config\UnityVR_Bepinex.cfg')
+  Write-OK 'Mod files installed.'
+  $copied=$true
+ }catch{
+  Write-Fail "Copy failed: $_"
+  $choice=Invoke-InstallerFallback -Action 'VR mod file copy' -Instructions "Correct write access to '$gamePath', then choose Retry." -SourceFolder $srcRoot -DestFolder $gamePath -AllowSkip $false
+  if([string]$choice -ne 'retry'){throw 'Road Redemption VR file copy was cancelled.'}
  }
- Write-OK "Mod files installed."
-} catch {
- Write-Fail "Copy failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open the archive in the temp folder (path printed by the installer just above) with 7-Zip, and extract its contents into '$gamePath'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -DestFolder "$gamePath" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
- }
- # User chose Skip - continue at own risk
 }
-
 # Clean up both temp artefacts.
 try { Remove-Item $tempExtract -Recurse -Force -ErrorAction SilentlyContinue } catch {}
 try { Remove-Item $modZip -Force -ErrorAction SilentlyContinue } catch {}
@@ -268,9 +220,9 @@ try { Remove-Item $modZip -Force -ErrorAction SilentlyContinue } catch {}
 # Sanity check
 $bepinexDir = Join-Path $gamePath "BepInEx"
 $modDll = Join-Path $gamePath "BepInEx\plugins\RoadRedemption_VR.dll"
-if (-not (Test-Path $bepinexDir)) {
+if (-not (Test-Path -LiteralPath $bepinexDir)) {
  Write-Warn "BepInEx folder not found in $gamePath after copy."
-} elseif (-not (Test-Path $modDll)) {
+} elseif (-not (Test-Path -LiteralPath $modDll)) {
  Write-Warn "BepInEx is there but RoadRedemption_VR.dll is missing."
 } else {
  Write-OK "BepInEx + RoadRedemption_VR.dll present."
@@ -291,7 +243,7 @@ Write-Host " Astienth mod, Virtual Desktop, or any controller-emulation" -Foregr
 Write-Host " software), you can safely skip this." -ForegroundColor White
 Write-Host ""
 
-$vigemExe = Get-ChildItem -Path (Join-Path $gamePath "BepInEx\redist") -Filter "ViGEmBus_*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+$vigemExe = Get-ChildItem -LiteralPath (Join-Path $gamePath "BepInEx\redist") -Filter "ViGEmBus_*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 
 # Detect an existing ViGEmBus install so users who already have it
 # (very common - it ships with many VR mods, Virtual Desktop, DS4Windows,
@@ -403,7 +355,7 @@ elseif ($vigemExe) {
 # -------------------------------------------------------
 try {
  $pathFile = Join-Path $PSScriptRoot ".installed_path"
- Set-Content -Path $pathFile -Value $gamePath -Encoding UTF8 -Force
+ Set-Content -LiteralPath $pathFile -Value $gamePath -Encoding UTF8 -Force
 } catch {}
 
 # -------------------------------------------------------

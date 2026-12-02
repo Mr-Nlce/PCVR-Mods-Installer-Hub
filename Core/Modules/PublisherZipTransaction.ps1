@@ -2,12 +2,15 @@
 # remains the authority for update and uninstall; this snapshot covers a failed
 # install before the new manifest and receipt can be committed.
 function global:Save-PCVRPublisherZipSnapshot {
-    param([string]$GameRoot,[string]$Stage,[string]$Identity,[string]$SnapshotRoot,[string[]]$ExtraPaths=@(),[string]$BackupRelativePath='')
+    param([string]$GameRoot,[string]$Stage,[string]$Identity,[string]$SnapshotRoot,[string[]]$ExtraPaths=@(),[string]$BackupRelativePath='',[string[]]$KeepExistingRelativePaths=@())
     [void][IO.Directory]::CreateDirectory($SnapshotRoot)
     $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $preserved = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $base = [IO.Path]::GetFullPath($Stage).TrimEnd([char[]]'\/')
     foreach ($file in @(Get-ChildItem -LiteralPath $Stage -File -Recurse -ErrorAction Stop)) {
-        [void]$names.Add($file.FullName.Substring($base.Length+1).Replace('/','\'))
+        $relative = $file.FullName.Substring($base.Length+1).Replace('/','\')
+        [void]$names.Add($relative)
+        if ($relative -in $KeepExistingRelativePaths) { [void]$preserved.Add($relative) }
     }
     $manifestName = ".pcvrhub_${Identity}_ownership.csv"
     $manifest = Join-Path $GameRoot $manifestName
@@ -28,6 +31,9 @@ function global:Save-PCVRPublisherZipSnapshot {
         # continues to read each recorded Key, including older Base64 keys.
         $key = $records.Count.ToString('X8')
         $exists = Test-Path -LiteralPath $target -PathType Leaf
+        # The payload copier leaves these existing files alone. Restoring
+        # them would attempt to overwrite even an unchanged, open user file.
+        if ($exists -and $preserved.Contains($name)) { continue }
         $records += [pscustomobject]@{ Name=$name; Key=$key; Exists=$exists }
         if ($exists) { Copy-Item -LiteralPath $target -Destination (Join-Path $SnapshotRoot $key) -Force -ErrorAction Stop }
     }

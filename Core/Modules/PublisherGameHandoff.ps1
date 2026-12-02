@@ -66,8 +66,21 @@ function Test-PublisherVrPe([string]$Path) {
     } catch { return $false }
 }
 
+function Get-PCVRTrilexInstallerAssetPatterns {
+    # Complete publisher bundles, in the order recommended in the release notes.
+    # Each pattern names one bundle role so added hotfixes cannot make it ambiguous.
+    return @(
+        '(?i)^Trilex-Mod-Installer-[0-9.]+-Borderlands3-Left-Eye-win-x64\.zip$'
+        '(?i)^Trilex-Mod-Installer-[0-9.]+-Borderlands3-Steam-Epic-HUD-win-x64\.zip$'
+        '(?i)^Trilex-Mod-Installer-[0-9.]+-Borderlands3-HUD-win-x64\.zip$'
+        '(?i)^Trilex-Mod-Installer-[0-9.]+-Wonderlands-Coop-win-x64\.zip$'
+        '(?i)^Trilex-Mod-Installer-[0-9.]+-Steam-Epic-win-x64\.zip$'
+        '(?i)^Trilex-Mod-Installer-[0-9.]+-win-x64\.zip$'
+    )
+}
+
 function Get-PublisherVrApp {
-    param([string]$Work,[string]$Repo,[string]$Pattern,[switch]$Trilex)
+    param([string]$Work,[string]$Repo,[string]$Pattern,[switch]$Trilex,[ValidateSet('','published')][string]$TagOrder='')
     $page = "https://github.com/$Repo/releases"
     $manual = Get-PCVRRecoveryInput
     $ext = if ($Trilex) { '.zip' } else { '.exe' }
@@ -75,7 +88,8 @@ function Get-PublisherVrApp {
         $asset = $manual
     } else {
         Write-Host '  Checking GitHub for the current Windows setup. Downloading may take a few minutes.'
-        $release = Resolve-GitHubReleaseAsset -Repo $Repo -AssetPatterns @($Pattern) -SkipReleasesWithoutMatchingAsset
+        $patterns = if ($Trilex) { @(Get-PCVRTrilexInstallerAssetPatterns) } else { @($Pattern) }
+        $release = if($TagOrder){Resolve-GitHubReleaseAsset -Repo $Repo -AssetPatterns $patterns -SkipReleasesWithoutMatchingAsset -TagOrder $TagOrder}else{Resolve-GitHubReleaseAsset -Repo $Repo -AssetPatterns $patterns -SkipReleasesWithoutMatchingAsset}
         if (-not $release.Url) { throw "The current publisher setup could not be resolved. $page" }
         $asset = Join-Path $Work ("publisher" + $ext)
         $ok = Invoke-SafeDownload -Urls @($release.Url) -Destination $asset -Label 'Publisher setup' -ManualUrl $page -AllowSkip:$false -PlainProgress -FunctionalPayloadOnly -DisableGitHubAssetReresolution

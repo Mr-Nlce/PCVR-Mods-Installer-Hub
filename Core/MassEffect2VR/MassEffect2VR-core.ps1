@@ -22,7 +22,9 @@
 # drag & drop - so a dead link degrades gracefully, never blocks.
 # ============================================================
 
-. (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+param([ValidateSet('','motion','gamepad')][string]$Mod='')
+
+. (Join-Path $PSScriptRoot '..\Modules\MEVRInstaller.ps1')
 
 $Host.UI.RawUI.WindowTitle = "Mass Effect 2 VR Installer"
 $ErrorActionPreference = "Stop"
@@ -91,6 +93,13 @@ function Test-Mele2Root {
 }
 
 Write-Header
+if (-not $Mod) { $Mod = Read-MEVRChoice }
+if (-not $Mod) { exit 1 }
+if ($Mod -eq 'motion') {
+ try { Invoke-MEVRMotionInstall -TitleNumber 2 -InstallerFolder $PSScriptRoot }
+ catch { Write-Fail $_.Exception.Message; Pause-User "Press Enter to exit." | Out-Null; exit 1 }
+ exit 0
+}
 Write-Host "  Mass Effect 2 Legendary Edition in full head-tracked VR with" -ForegroundColor Gray
 Write-Host "  real stereo depth. VR modes: Stereo, AER and DIBR (plus Mono);" -ForegroundColor Gray
 Write-Host "  cutscenes and conversations are in VR too, first-person camera" -ForegroundColor Gray
@@ -106,9 +115,10 @@ Pause-User "Press Enter to start the installation..." | Out-Null
 # -------------------------------------------------------
 Write-Step 1 5 "Locating Mass Effect Legendary Edition"
 
-$gamePath = $null
+$remembered = Get-HubLocatedGameFolder -GameId 'mass-effect-2-le-vr' -ProbeFiles @("$ME2_SUBPATH\$ME2_EXE")
+$gamePath = if (Test-Mele2Root -Root $remembered) { $remembered }
 $isSteam  = $false
-if (Get-Command Find-SteamGameFolder -ErrorAction SilentlyContinue) {
+if (-not $gamePath -and (Get-Command Find-SteamGameFolder -ErrorAction SilentlyContinue)) {
  $cand = Find-SteamGameFolder -AppId $STEAM_APPID -SteamFolderNames @($STEAM_FOLDER) `
    -EpicNames @("Mass Effect Legendary Edition")
  if (Test-Mele2Root -Root $cand) { $gamePath = $cand; $isSteam = $true }
@@ -135,12 +145,12 @@ if (-not $gamePath) {
 }
 while (-not $gamePath) {
  Write-Warn "Could not find the game automatically."
- Write-Host " Drag & drop your 'Mass Effect Legendary Edition' folder onto" -ForegroundColor White
- Write-Host " this window (the one containing the 'Game' folder), then" -ForegroundColor White
- Write-Host " press Enter. Or press Enter on an empty line to exit." -ForegroundColor Gray
- $raw = (Read-Host " Game folder").Trim().Trim('"')
+ Write-Host " Drop the 'Mass Effect Legendary Edition' folder or MassEffect2.exe." -ForegroundColor White
+ Write-Host " You can also paste the path. Press Enter on an empty line to exit." -ForegroundColor Gray
+ $raw = ([string](Read-Host " Game folder or EXE path")).Trim()
  if (-not $raw) { Write-Fail "No game folder - cannot continue."; Pause-User "Press Enter to exit."; exit 1 }
- if (Test-Mele2Root -Root $raw) { $gamePath = $raw }
+ $candidate = Resolve-PCVRGameInstallRoot -GameId 'mass-effect-2-le-vr' -Path (ConvertTo-PCVRCanonicalUserPath $raw)
+ if (Test-Mele2Root -Root $candidate) { $gamePath = $candidate }
  else { Write-Fail "That folder has no Game\ME2\Binaries\Win64\$ME2_EXE inside." }
 }
 if ($gamePath -match '(?i)\\steamapps\\common\\') { $isSteam = $true }
@@ -148,6 +158,12 @@ $win64 = [System.IO.Path]::Combine($gamePath, $ME2_SUBPATH)
 Write-OK "Found: $gamePath"
 if ($isSteam) { Write-Info "Steam install detected." }
 Write-Info "Mod target: $win64"
+
+if (Test-MEVRRouteFiles -Win64 $win64 -TitleNumber 2) {
+ Write-Fail 'Remove MEVR from this title before installing or updating its Gamepad mod.'
+ Pause-User "Press Enter to exit." | Out-Null
+ exit 1
+}
 
 # -------------------------------------------------------
 # STEP 2: Get the mod from Patreon
@@ -303,6 +319,10 @@ try {
  $setupIni = Join-Path $win64 "MELE2VR.ini"
  $setupSettings = if (Test-Path -LiteralPath $setupIni -PathType Leaf) { Get-Content -LiteralPath $setupIni -Raw } else { '' }
  if ($setupSettings -notmatch '(?m)^InstallerRun=1\s*$') { throw "Publisher setup did not confirm VR configuration in MELE2VR.ini." }
+ $gamepadFiles = @($MOD_FILES | ForEach-Object { "$ME2_SUBPATH\$_" })
+ $gamepadContract = New-PCVRInstallerContract -Id 'mass-effect-2-le-vr' -GameName 'Mass Effect 2 Legendary Edition' -Acquisition External -RequiredInstalledFileGroups $gamepadFiles -Routes @('gamepad')
+ $build = (Get-Item -LiteralPath (Join-Path $win64 'dxgi.dll')).LastWriteTime.ToString('yyyyMMdd.HHmmss',[Globalization.CultureInfo]::InvariantCulture)
+ Complete-PCVRInstallTransaction -Contract $gamepadContract -GameDir $gamePath -Version $build -Route 'gamepad' -GameVersionReceiptRelativePath "$ME2_SUBPATH\.pcvrhub_version" -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path')) -InstalledVersionReceiptPaths @((Join-Path $PSScriptRoot '.installed_version')) | Out-Null
  Write-OK "Mod setup finished."
 } catch {
  Write-Fail "Mod setup did not complete: $_"
@@ -326,7 +346,6 @@ catch { Write-Warn "Temporary backup cleanup failed: $_" }
 # Either way we do NOT point at MassEffect2.exe directly: that drags
 # up the EA launcher and, on a machine that never ran the game, nags
 # that EA/Origin is missing.
-try { Set-Content -Path (Join-Path $PSScriptRoot ".installed_path") -Value $gamePath -Encoding UTF8 -Force } catch {}
 $leProbe = Join-Path $PSScriptRoot ".launch_exe"
 if ($isSteam) {
  # Remove any .launch_exe from an earlier non-Steam run so the Hub
@@ -399,6 +418,10 @@ if ($others.Count -gt 0 -and $srcDir) {
             $oSrc = Expand-NestedArchive -Root $tmp -Marker $o.Bat -Label $o.Name
             if (-not $oSrc) { Write-Warn "$($o.Bat) is not in this download - skipping $($o.Name)."; continue }
             $oDir = [System.IO.Path]::Combine($gamePath, $o.Sub)
+            if (Test-MEVRRouteFiles -Win64 $oDir -TitleNumber ([int]$o.Key.Substring(2))) {
+                Write-Warn "$($o.Name) already has MEVR. Remove it before adding the Gamepad mod."
+                continue
+            }
             $oFiles = @($o.Bat, "dxgi.dll", "openxr_loader.dll", $o.Ini)
             $oMissingSource = @($oFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $oSrc $_) -PathType Leaf) })
             if ($oMissingSource.Count -gt 0) {

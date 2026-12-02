@@ -34,6 +34,23 @@ function global:Test-IsTrackableInstalledVersion {
     return ($versionText -match '\d')
 }
 
+function global:Test-PCVRFreshInstallerCompletion {
+    param($Status)
+    if (-not $Status -or ([string]$Status.outcome -ne 'success')) { return $false }
+    foreach ($slot in @(
+        @{Flag='versionWritten';Value='versionValue'},
+        @{Flag='versionBWritten';Value='versionBValue'},
+        @{Flag='versionCWritten';Value='versionCValue'}
+    )) {
+        if ($Status.($slot.Flag) -eq $true -and (Test-IsTrackableInstalledVersion -Version $Status.($slot.Value))) { return $true }
+    }
+    # An existing installation can still be playable after a failed update.
+    # Its remembered path must never confirm a new installer completion.
+    return [bool]($Status.installedPathWritten -eq $true -and
+        @($Status.evidence) -contains 'installed_path' -and
+        -not [string]::IsNullOrWhiteSpace([string]$Status.installedPath))
+}
+
 # Given a $game hash, return full path to its .installed_version file.
 # Derived from the Bat field: "L4D2VR\START_INSTALLER.bat" -> Core\L4D2VR\.installed_version
 # Returns $null if game has no Bat or Bat is malformed.
@@ -134,6 +151,14 @@ function global:Read-InstalledPath {
     if($durableValue -and [IO.Directory]::Exists($durableValue)){return $durableValue}
     $locatedValue=Read-PersistentGameStateValue -Game $Game -Name 'user_located'
     if($locatedValue -and [IO.Directory]::Exists($locatedValue)){return $locatedValue}
+    # Publisher-selected roots are hints; a Gold key cannot prove Thief II.
+    if ($Game.DarkProjectGame -and [IO.Path]::DirectorySeparatorChar -eq '\' -and $env:PCVR_HUB_TEST_MODE -ne '1') {
+        try {
+            $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\ThiefGoldVR')
+            if($key){try{$name=if($Game.DarkProjectGame -eq 'Gold'){'Thief1Dir'}else{'Thief2Dir'};$candidate=[string]$key.GetValue($name)}finally{$key.Dispose()}}
+            if($candidate -and (Test-BaseGameInstallProof -Game $Game -Root $candidate)){return $candidate}
+        }catch{Write-Verbose $_.Exception.Message}
+    }
     $hubFile=Get-InstalledPathFile -Game $Game
     if($hubFile -and [IO.File]::Exists($hubFile)){
         try{
@@ -242,9 +267,15 @@ function global:Get-DepotCandidatePaths {
     }
     try {
         $rec = Read-InstalledPath -Game $Game
+        $typedCurrent = $null
+        try { $typedCurrent = Read-PersistentGameStateValue -Game $Game -Name 'installed_path_current' } catch {}
+        $isCurrent = $false
+        if ($rec -and $typedCurrent) {
+            try { $isCurrent = ([IO.Path]::GetFullPath($rec).TrimEnd('\','/') -ieq [IO.Path]::GetFullPath($typedCurrent).TrimEnd('\','/')) } catch {}
+        }
         # Separator-independent, so the check does not slip past on a
         # forward slash.
-        if ($rec -and ($rec -notmatch '(?i)steamapps[\\/]+common') -and ($out -notcontains $rec)) { $out += $rec }
+        if ($rec -and -not $isCurrent -and ($rec -notmatch '(?i)steamapps[\\/]+common') -and ($out -notcontains $rec)) { $out += $rec }
     } catch {}
     # Opted-in historical installers used one generic receipt for both roots.
     # Keep that ordinary source first; a separately recovered location is only
@@ -282,9 +313,11 @@ function global:Get-LegacyDepotCandidatePaths {
             ("" + (Get-Content -LiteralPath $variantFile -Raw -ErrorAction Stop)).Trim()
         } else { $null }
         $durableValue = Read-PersistentGameStateValue -Game $Game -Name 'installed_path_legacy_depot'
-        foreach ($candidate in @($durableValue, $hubValue)) {
+        $canonicalLegacyValue=if($Game.Id -eq 'risk-of-rain-2'){Read-PersistentGameStateValue -Game $Game -Name 'installed_path_legacy'}else{$null}
+        foreach ($candidate in @($canonicalLegacyValue, $durableValue, $hubValue)) {
             if ([string]::IsNullOrWhiteSpace($candidate) -or -not (Test-Path -LiteralPath $candidate -PathType Container)) { continue }
-            if ($out -notcontains $candidate) { $out += $candidate }
+            if($Game.Id -eq 'risk-of-rain-2'){$out=@($candidate)+@($out|Where-Object {$_ -ine $candidate})}
+            elseif ($out -notcontains $candidate) { $out += $candidate }
             $hasDedicatedValue = $true
             if ($candidate -eq $hubValue) { Write-PersistentGameStateValue -Game $Game -Name 'installed_path_legacy_depot' -Value $candidate }
             break
@@ -490,7 +523,7 @@ function global:Import-PendingInstallerVersion {
     if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
     try {
         $status = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json
-        if (-not $status -or ([string]$status.outcome -ne 'success')) { return $null }
+        if (-not (Test-PCVRFreshInstallerCompletion -Status $status)) { return $null }
         # Consume the entire completed result together. Reading A first must
         # never discard B/C, and a pinned Depot must not overwrite Current.
         $depot = [bool]($Game.DepotPinnedReceipt -and ([string]$status.route -eq 'Depot'))
@@ -571,15 +604,18 @@ function global:Read-InstalledVersionProof {
         $value = ([string]$value).Trim()
         if ($Game.Id -eq 'cyberpunk-2077') {
             if ([IO.File]::Exists([IO.Path]::Combine($root,'.pcvrhub_cyberpunk_depot_231'))) { return $null }
-            $plugin = [IO.Path]::Combine($root,[string]$Game.ModFile)
+            $selfContained=([IO.File]::Exists((Join-Path $root 'cyberpunkvrport\cyberpunkvrport.dll')) -or [IO.File]::Exists((Join-Path $root 'cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off')))
+            $pluginRelative=if($selfContained){'cyberpunkvrport\cyberpunkvrport.dll'}else{[string]$Game.ModFile}
+            $plugin = [IO.Path]::Combine($root,$pluginRelative)
             if (-not [IO.File]::Exists($plugin)) { $plugin += '.pcvrhub_off' }
             if (-not [IO.File]::Exists($plugin) -or ([IO.FileInfo]::new($plugin)).Length -eq 0) { return $null }
-            $required = @($Game.CurrentRequiredFile | Where-Object { $_ -like 'red4ext\plugins\cyberpunkvrport\*' })
-            if ([version]$value -ge [version]'0.2.2') {
-                $required += @('red4ext\plugins\cyberpunkvrport\dxc\dxcompiler.dll','red4ext\plugins\cyberpunkvrport\dxc\dxil.dll')
+            if(-not(Get-Command Get-CyberpunkModernRequiredFiles -ErrorAction SilentlyContinue)){
+                . (Join-Path $PSScriptRoot 'CyberpunkStartupCompatibility.ps1')
             }
+            $required = @(if($selfContained){Get-CyberpunkSelfContainedRequiredFiles -Root $root;'bin\x64\cyberpunk2077_addresses.json'}else{Get-CyberpunkModernRequiredFiles -ModVersion $value}) | Where-Object {$_ -ne $pluginRelative}
+            $required += @(Get-CyberpunkRecordedRuntimeFiles $root | Where-Object {$_ -ne $pluginRelative})
             foreach ($file in $required) {
-                $runtime = [IO.FileInfo]::new([IO.Path]::Combine($root,$file))
+                $runtime = [IO.FileInfo]::new((Join-OwnedRelativePath $root $file))
                 if (-not $runtime.Exists -or $runtime.Length -eq 0) { return $null }
             }
         }

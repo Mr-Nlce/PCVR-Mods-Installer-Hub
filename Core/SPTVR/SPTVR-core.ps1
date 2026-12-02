@@ -138,13 +138,31 @@ function Find-SptRoot {
     # folder the mod overlays and is the most reliable signal.
     foreach ($marker in @("EscapeFromTarkov_Data", "EscapeFromTarkov.exe")) {
         foreach ($c in $cands) {
-            if ($c -and (Test-Path (Join-Path $c $marker))) { if (Test-PCVRGameInstallProof -GameId 'escape-from-tarkov-vr' -Root $c) { return $c } }
+            if ($c -and (Test-Path -LiteralPath (Join-Path $c $marker))) { if (Test-PCVRGameInstallProof -GameId 'escape-from-tarkov-vr' -Root $c) { return $c } }
         }
     }
     # Last resort: an existing BepInEx folder (but only if a game marker
     # wasn't found above, to avoid matching a stray/half-merged BepInEx).
     foreach ($c in $cands) {
         if ($c -and (Test-Path -LiteralPath "$c\BepInEx") -and (Test-Path -LiteralPath "$c\EscapeFromTarkov_Data")) { if (Test-PCVRGameInstallProof -GameId 'escape-from-tarkov-vr' -Root $c) { return $c } }
+    }
+    return $null
+}
+
+function Get-ExistingSptRoot {
+    param([string]$InstallerFolder,[string[]]$RecoveryRoots=@())
+    $candidates=@(Get-PCVRRememberedGameFolder -GameId 'escape-from-tarkov-vr' -ProbeFiles @('EscapeFromTarkov.exe'))
+    $receipt=Join-Path $InstallerFolder '.installed_path'
+    if([IO.File]::Exists($receipt)){$candidates+=([IO.File]::ReadAllText($receipt)).Trim()}
+    if($RecoveryRoots.Count){$candidates+=$RecoveryRoots}
+    elseif(-not $global:HubFileSystemLabRoot){$candidates+=@('C:\Games\SPT VR','D:\Games\SPT VR','E:\Games\SPT VR')}
+    foreach($candidate in $candidates|Where-Object {$_}|Select-Object -Unique){
+        $root=Find-SptRoot $candidate
+        if(-not $root){continue}
+        if($global:HubFileSystemLabRoot -and -not ([IO.Path]::GetFullPath($root)+'\').StartsWith(([IO.Path]::GetFullPath($global:HubFileSystemLabRoot).TrimEnd('\')+'\'),[StringComparison]::OrdinalIgnoreCase)){continue}
+        $launcher=@('SPT.Launcher.exe','SPT\SPT.Launcher.exe')|Where-Object {[IO.File]::Exists((Join-Path $root $_))}
+        $server=@('SPT.Server.exe','SPT\SPT.Server.exe','Aki.Server.exe')|Where-Object {[IO.File]::Exists((Join-Path $root $_))}
+        if($launcher -and $server){return $root}
     }
     return $null
 }
@@ -238,7 +256,7 @@ if ($choice -eq "2") {
 # -------------------------------------------------------
 Write-Step 1 3 "Locating your SPT install"
 
-$sptRoot = Get-PCVRRememberedGameFolder -ProbeFiles @('BepInEx\plugins\sptvr\SPT-VR.dll')
+$sptRoot = Get-ExistingSptRoot -InstallerFolder $PSScriptRoot
 $sptCreatedByUs = $false
 
 if ($sptRoot) {
@@ -553,7 +571,8 @@ try {
 
 # Record the install path so the Hub marks VR Ready + launches correctly.
 try {
-    Set-Content -Path (Join-Path $PSScriptRoot ".installed_path") -Value $sptRoot -Encoding UTF8 -Force
+    Set-Content -LiteralPath (Join-Path $PSScriptRoot ".installed_path") -Value $sptRoot -Encoding UTF8 -Force
+    [void](Save-HubRememberedGameFolder -GameId 'escape-from-tarkov-vr' -Title 'Escape from Tarkov VR' -GameDir $sptRoot -ProbeFiles @('EscapeFromTarkov.exe') -UserSelected)
 } catch {}
 $installedDll = Join-Path $sptRoot $MOD_DLL_REL
 if (-not $installedModVersion -and (Test-Path -LiteralPath $installedDll -PathType Leaf)) {

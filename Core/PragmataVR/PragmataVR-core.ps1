@@ -49,7 +49,7 @@ function Invoke-PragmataSetup {
   if(-not(Test-IsTrackableInstalledVersion $version)){throw 'The publisher package has no trackable version.'}
   foreach($rel in $required){if(-not[IO.File]::Exists((Join-Path $storeStage $rel))){throw ('The selected VR ZIP is missing '+$rel)}}
   $linksStage=Join-Path $work 'links';Set-PragmataLaunchers $linksStage
-  $prefix='_vrmods\pragmata\'+$selected+'\';$groups=@($required|ForEach-Object{$prefix+$_})+@('_vrmods\pragmata\launch\modern.vbs','_vrmods\pragmata\launch\legacy.vbs','_vrmods\pragmata\launch\Pragmata-Profiles.ps1','_vrmods\pragmata\launch\OwnedModFiles.ps1','_vrmods\pragmata\launch\PublisherZipTransaction.ps1')
+  $prefix='_vrmods\pragmata\'+$selected+'\';$groups=@($required|ForEach-Object{$prefix+$_})+@('_vrmods\pragmata\launch\modern.ps1','_vrmods\pragmata\launch\legacy.ps1','_vrmods\pragmata\launch\Pragmata-Profiles.ps1','_vrmods\pragmata\launch\OwnedModFiles.ps1','_vrmods\pragmata\launch\PublisherZipTransaction.ps1')
   $identity='pragmata'+$selected
   $installGroups=@((New-PublisherVRGroup $game $stage $identity @($required|ForEach-Object{$prefix+$_})),(New-PublisherVRGroup $game $linksStage 'pragmatalinks' @($groups|Where-Object{$_ -like '*\launch\*'})))
   $contract=New-PCVRInstallerContract -Id 'pragmata-vr' -GameName 'Pragmata VR' -Acquisition GitHub -AntivirusNotice -ReleasePageUrl ('https://github.com/'+$repo+'/releases') -RequiredInstalledFileGroups @($installGroups|ForEach-Object{$_.Required}) -Routes @('modern','legacy')

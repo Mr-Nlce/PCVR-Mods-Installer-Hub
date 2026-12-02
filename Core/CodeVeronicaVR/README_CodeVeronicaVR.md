@@ -10,9 +10,9 @@ Claire and Chris Redfield fight to survive Umbrella experiments on Rockfort Isla
 2. Start an OpenXR runtime first. In the port launcher press PLAY. The publisher tested Quest 2 with Virtual Desktop / VDXR; other headsets remain unverified by the author.
 3. In OPTION > ENHANCED SETTINGS > VR choose snap turn, comfort vignette, sight and resolution.
 
-Supply your own Resident Evil Code: Veronica X PS2 NTSC-U disc image, SLUS-20184, as an ISO. The image stays in its original location and is read directly, without extraction or another multi-gigabyte copy. Other base-game regions, Dreamcast and HD console editions are not supported. The port can import language data from another owned language disc with [[F9]]; the base US ISO is still required.
+Supply your own Resident Evil Code: Veronica X PS2 NTSC-U disc image, SLUS-20184, as an ISO. Setup asks where to keep it. Copy into the game folder (recommended) stores it in ROM and keeps the source untouched. Keep at its current location avoids another copy, but the ISO must remain at that path permanently. Do not use a temporary folder or Downloads if you regularly empty it. Other base-game regions, Dreamcast and HD console editions are not supported. The port can import language data from another owned language disc with [[F9]]; the base US ISO is still required.
 
-Default runtime folder: C:/Games/Resident Evil Code Veronica X VR. Choose another full folder during setup. Saves and settings remain in save; your disc path is remembered in save/recvx.ini. If the ISO moves, run setup to choose its new location. Optional community textures may be placed in textures; none are downloaded automatically.
+Default runtime folder: C:/Games/Resident Evil Code Veronica X VR. Choose another full folder during setup. Saves and settings remain in save; your disc path is remembered in save/recvx.ini. If the ISO moves or is deleted, the Hub keeps the port visible with Import game ROM instead of marking it VR Ready. Run setup to select another owned ISO and choose its storage location. Updates reuse the saved game-folder copy, and uninstall keeps disc images. Optional community textures may be placed in textures; none are downloaded automatically.
 
 ## Controls
 

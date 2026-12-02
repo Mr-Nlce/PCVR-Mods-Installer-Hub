@@ -1,4 +1,5 @@
-﻿. (Join-Path $PSScriptRoot 'InstallerFoundation.ps1')
+﻿. (Join-Path $PSScriptRoot 'GameShortcut.ps1')
+. (Join-Path $PSScriptRoot 'InstallerFoundation.ps1')
 . (Join-Path $PSScriptRoot 'OwnedModFiles.ps1')
 . (Join-Path $PSScriptRoot 'PublisherZipTransaction.ps1')
 $script:Avp2Modules=$PSScriptRoot
@@ -23,6 +24,7 @@ function Invoke-Avp2Privileged {
  if(Test-InstallerTargetWritable $Game){return Invoke-Avp2FileAction $Action $Game $Stage $Snapshot}
  Write-Host '  Administrator approval is needed to change VR files in this game folder.' -ForegroundColor Yellow
  Write-Host ('  Game folder: '+$Game) -ForegroundColor Cyan
+ Write-Host '  After approval, the elevated setup can take about 20 seconds to start. Please keep this window open.' -ForegroundColor Gray
  [void](Wait-PCVRExplicitEnter -Message 'Press Enter to request Windows administrator approval (UAC)...')
  $work=New-PCVRInstallerTempSession -BasePath ([IO.Path]::GetTempPath())
  try{
@@ -30,6 +32,7 @@ function Invoke-Avp2Privileged {
   @{Action=$Action;Game=$Game;Stage=$Stage;Snapshot=$Snapshot;Result=$result}|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $request -Encoding UTF8
   $entry=Join-Path $script:Avp2Modules '..\AliensPredator2VR\Files-AvP2VR.ps1'
   $p=Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "'+$entry+'" -Request "'+$request+'"') -Verb RunAs -WindowStyle Hidden -PassThru
+  Write-Host '  Administrator approved. Applying VR files, please wait...' -ForegroundColor Gray
   $processHandle=$p.Handle;$p.WaitForExit()
   if($p.ExitCode -ne 0 -or -not [IO.File]::Exists($result)){throw 'Administrator approval or the file operation did not complete. Retry is available.'}
   $r=Get-Content -LiteralPath $result -Raw|ConvertFrom-Json;if(-not $r.Success){throw $r.Message};return $r.Value
@@ -115,12 +118,9 @@ function Test-Avp2Files([string]$Game,[string]$Phase){
  $missing=@();foreach($group in $script:Avp2Required){$found=$false;foreach($rel in ($group -split '\|')){if([IO.File]::Exists((Join-Path $Game $rel))){$found=$true;break}};Write-PCVRFileCheckResult -Path (Join-Path $Game $group) -Present $found -Phase $Phase -DisplayName $group;if(-not $found){$missing+=$group}};return $missing
 }
 function Set-Avp2Shortcut([string]$Game,[string]$Desktop,[switch]$Remove){
- $path=Join-Path $Desktop 'Aliens versus Predator 2 VR.lnk';$target=Join-Path $env:WINDIR 'System32\wscript.exe';$args='"'+(Join-Path $Game 'PCVR-Launcher\Start VR.vbs')+'"'
- $shell=New-Object -ComObject WScript.Shell;$link=$shell.CreateShortcut($path)
- if([IO.File]::Exists($path) -and ($link.TargetPath -ine $target -or $link.Arguments -cne $args)){if($Remove){return};throw 'An unrelated desktop shortcut has this name. Rename it before Retry; it was kept.'}
- if($Remove){if([IO.File]::Exists($path)){Remove-Item -LiteralPath $path -Force};return}
- [void][IO.Directory]::CreateDirectory($Desktop);$link.TargetPath=$target;$link.Arguments=$args;$link.WorkingDirectory=$Game;$link.IconLocation=(Join-Path $Game 'AVP2.exe')+',0';$link.Save()
- $check=$shell.CreateShortcut($path);if($check.TargetPath -ine $target -or $check.Arguments -cne $args -or $check.WorkingDirectory -ine $Game -or $check.IconLocation -ine ((Join-Path $Game 'AVP2.exe')+',0')){throw 'Desktop shortcut verification failed.'}
+ $path=Join-Path $Desktop 'Aliens versus Predator 2 VR.lnk'
+ if (-not $Remove) { [void][IO.Directory]::CreateDirectory($Desktop) }
+ Set-PCVRGameShortcut -Path $path -Root $Game -ScriptPath (Join-Path $Game 'PCVR-Launcher\Start-AvP2VR.ps1') -OldScript (Join-Path $Game 'PCVR-Launcher\Start VR.vbs') -Icon ((Join-Path $Game 'AVP2.exe')+',0') -Remove:$Remove
 }
 function Invoke-Avp2Setup([string]$Folder){
  $test=Get-Avp2Test;$work=$null;$snap=$null;$committed=$false;$changed=$false;$oldLink=$null;$linkChanged=$false
@@ -153,8 +153,6 @@ function Invoke-Avp2Setup([string]$Folder){
   [void][IO.Directory]::CreateDirectory($stage)
   foreach($i in Get-ChildItem -LiteralPath $deploy -Force){if($i.Name -notin @('Uninstall_avp2vr.bat','AVP2VR_(SteamVR_runtime).bat')){Copy-Item -LiteralPath $i.FullName -Destination $stage -Recurse -Force}}
   $launch=Join-Path $stage 'PCVR-Launcher';[void][IO.Directory]::CreateDirectory($launch);Copy-Item -LiteralPath (Join-Path $Folder 'Start-AvP2VR.ps1') -Destination $launch
-  $vbs='CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""'+(Join-Path $game 'PCVR-Launcher\Start-AvP2VR.ps1')+'"" -GameDirectory ""'+$game+'""", 0, False'
-  [IO.File]::WriteAllText((Join-Path $launch 'Start VR.vbs'),$vbs,[Text.Encoding]::Unicode)
   if(@(Test-Avp2Files $stage 'publisher-payload').Count){throw 'The publisher package is incomplete; no game files were changed.'}
   $snap=Save-PCVRPublisherZipSnapshot -GameRoot $game -Stage $stage -Identity avp2vr -SnapshotRoot (Join-Path $work 'snapshot') -ExtraPaths @('DDraw.dll.pcvrhub_off','vrrez\object.lto','.pcvrhub_avp2vr_legacy\object.lto')
   $changed=$true;[void](Invoke-Avp2Privileged install $game $stage)

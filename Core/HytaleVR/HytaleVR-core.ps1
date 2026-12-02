@@ -290,7 +290,7 @@ if (-not (Test-Path -LiteralPath $sourceOpenVR -PathType Leaf) -or $sourceHook.C
     throw 'The Hytale VR ZIP is incomplete.'
 }
 $placedFiles = @(Get-ChildItem -LiteralPath $payloadDir -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-    $rel = $_.FullName.Substring($payloadDir.Length).TrimStart('\')
+    $rel = $_.FullName.Substring($payloadDir.Length).TrimStart('\','/')
     Join-Path $gameRoot $rel
 })
 

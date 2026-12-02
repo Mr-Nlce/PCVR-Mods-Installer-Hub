@@ -25,10 +25,6 @@ $script:DiscordServerSpec = [ordered]@{
         Name      = 'Team Beef'
         InviteUrl = 'https://discord.gg/fA6m8SMZPA'
     }
-    TTWVR = @{
-        Name      = 'Tale of Two Realities'
-        InviteUrl = 'https://discord.gg/TrJyyZEds'
-    }
 }
 
 $script:DiscordChannelSpec = @(
@@ -53,8 +49,6 @@ $script:DiscordChannelSpec = @(
     @{ Ids=@('mirrors-edge-catalyst-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1562119277606076556'; Label="Mirror's Edge Catalyst VR" }
     @{ Ids=@('beyond-two-souls-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1559649298579456132'; Label='Beyond: Two Souls VR' }
     @{ Ids=@('fallout-3-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1556723560389677126'; Label='Fallout 3 VR' }
-    @{ Ids=@('fallout-new-vegas-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1558480358427721798'; Label='Fallout: New Vegas VR' }
-    @{ Ids=@('a-tale-of-two-realities-vr','fallout-new-vegas-vr'); Server='TTWVR'; Url='https://discord.com/channels/1570233209462194208/1570238629832564858'; Label='TTWVR releases' }
     @{ Ids=@('killing-floor-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1556770175335010444'; Label='Killing Floor 2 VR' }
     @{ Ids=@('xiii-remake-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1554140030098743428'; Label='XIII VR' }
     @{ Ids=@('descent-vr','descent-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1556397364682428587'; Label='Descent 1 and 2 VR' }
@@ -91,7 +85,7 @@ $script:DiscordChannelSpec = @(
     @{ Ids=@('f-e-a-r-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1530597650053726388'; Label='DR-89' }
     @{ Ids=@('sonic-robo-blast-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1527978192533721208'; Label='Sonic Robo Blast 2 VR' }
     @{ Ids=@('snowrunner-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1542980041061695598'; Label='SnowRunner VR' }
-    @{ Ids=@('metroid-prime-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1517960537307087100'; Label='Metroid Prime VR' }
+    @{ Ids=@('metroid-prime-vr','metroid-prime-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1517960537307087100'; Label='Metroid Prime 1 & 2 VR' }
     @{ Ids=@('alien-isolation-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1363947657248378880'; Label='Alien Isolation VR' }
     @{ Ids=@('mass-effect-1-le-vr','mass-effect-2-le-vr','mass-effect-3-le-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1524781131939975291'; Label='Mass Effect Legendary Edition VR' }
     @{ Ids=@('shenmue-i-ii'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1534100594753540217'; Label='Shenmue I & II VR' }
@@ -117,6 +111,8 @@ $script:DiscordChannelSpec = @(
     @{ Ids=@('diddy-kong-racing-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1539586547421151362'; Label='Diddy Kong Racing VR' }
     @{ Ids=@('penumbra-overture-vr','penumbra-black-plague-vr','penumbra-requiem-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1540774759619629056'; Label='Penumbra VR Framework' }
     @{ Ids=@('gta-iv-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1531522874987515955'; Label='GTA IV VR' }
+    @{ Ids=@('max-payne-1-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1571243151895560222'; Label='Max Payne 1 VR' }
+    @{ Ids=@('grand-theft-auto-v-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1569893524252659722'; Label='GTAVXR by LVL' }
     @{ Ids=@('grand-theft-auto-v-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1545350924237668453'; Label='GTA V VR by DeployAbi' }
     @{ Ids=@('super-mario-64-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1527975455079010398'; Label='Super Mario 64 Coop VR' }
     @{ Ids=@('banjo-kazooie-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1533114243912564877'; Label='Banjo-Kazooie VR' }
@@ -161,7 +157,7 @@ $script:DiscordChannelSpec = @(
     @{ Ids=@('doom-2016-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1542807734456680528'; Label='DOOM (2016) VR' }
     @{ Ids=@('metal-gear-solid-v-the-phantom-pain-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1547585795395813618'; Label='Metal Gear Solid V VR' }
     @{ Ids=@('earth-defense-force-6-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1548208406408724510'; Label='EARTH DEFENSE FORCE 6 VR' }
-    @{ Ids=@('titanfall-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1544402832093089833'; Label='Titanfall 2 VR' }
+    @{ Ids=@('titanfall-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1544402832093089833'; Label='Legacy TinyBlkDog alpha (discontinued)' }
     @{ Ids=@('tribes-2-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1548700072697528461'; Label='Tribes 2 VR' }
     @{ Ids=@('mirrors-edge-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1535660675085631600'; Label="Mirror's Edge VR" }
     @{ Ids=@('thief-2014-vr'); Server='Flat2VR'; Url='https://discord.com/channels/747967102895390741/1550396410967490570'; Label='ThiefVR' }

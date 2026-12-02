@@ -804,8 +804,10 @@ function global:Resolve-LocatedGameInstall {
             $shortcut=(New-Object -ComObject WScript.Shell).CreateShortcut($selectedFile)
             $target=[string]$shortcut.TargetPath;$shortcutArguments=[string]$shortcut.Arguments;$shortcutWorkingDirectory=[string]$shortcut.WorkingDirectory
             if([IO.Path]::GetFileName($target) -in @('wscript.exe','cscript.exe')){
-                $match=[regex]::Match($shortcutArguments,'^\s*"(?<file>[^"\r\n]+\.vbs)"(?<args>.*)$')
-                if($match.Success){$target=$match.Groups['file'].Value;$shortcutArguments=$match.Groups['args'].Value.Trim()}
+                . (Join-Path $PSScriptRoot 'GameShortcut.ps1')
+                $starter=Get-PCVRLegacyShortcutStarter -Shortcut $shortcut -Name ([IO.Path]::GetFileNameWithoutExtension($selectedFile))
+                if(-not $starter){return [pscustomobject]$result}
+                $target=$starter.Path;$shortcutArguments=$starter.Arguments
             }elseif([IO.Path]::GetFileName($target) -in @('powershell.exe','pwsh.exe')){
                 $match=[regex]::Match($shortcutArguments,'(?i)(?:^|\s)-File\s+"(?<file>[^"\r\n]+\.ps1)"(?<args>.*)$')
                 if($match.Success){$target=$match.Groups['file'].Value;$shortcutArguments=$match.Groups['args'].Value.Trim()}
@@ -903,7 +905,7 @@ function global:Resolve-LocatedGameInstall {
         }
         $baseExecutables=@(foreach($raw in @($Game.GameExe)+@($Game.BaseGameProofFiles)){foreach($rel in ([string]$raw -split '\|')){if($rel -match '(?i)\.exe$'){[IO.Path]::Combine($result.BaseRoot,$rel)}}})
         $isCustomExe=([IO.Path]::GetExtension($selectedFile) -ieq '.exe' -and $selectedFile -notin $baseExecutables)
-        if($selectedFile -and ($isCustomExe -or $fromShortcut -or [IO.Path]::GetExtension($selectedFile) -in @('.bat','.cmd','.ps1','.vbs')) -and $selectedFile -notin $baseExecutables -and $selectedFile.StartsWith(($result.RuntimeRoot.TrimEnd([char[]]'\/')+'\'),[StringComparison]::OrdinalIgnoreCase)){$result.LaunchExe=$selectedFile;$result.LaunchArguments=$shortcutArguments;$result.LaunchWorkingDirectory=$shortcutWorkingDirectory;$result.LaunchExplicit=$true}
+        if($selectedFile -and ($isCustomExe -or $fromShortcut -or [IO.Path]::GetExtension($selectedFile) -in @('.bat','.cmd','.ps1')) -and [IO.Path]::GetExtension($selectedFile) -ine '.vbs' -and $selectedFile -notin $baseExecutables -and $selectedFile.StartsWith(($result.RuntimeRoot.TrimEnd([char[]]'\/')+'\'),[StringComparison]::OrdinalIgnoreCase)){$result.LaunchExe=$selectedFile;$result.LaunchArguments=$shortcutArguments;$result.LaunchWorkingDirectory=$shortcutWorkingDirectory;$result.LaunchExplicit=$true}
     }
     return [pscustomobject]$result
 }
@@ -936,27 +938,87 @@ function global:Save-LocatedGameAssociation {
     }
 }
 
+function global:Get-LocatedGameFailureMessage {
+    param($Game,[string]$Path)
+    $root=if([IO.File]::Exists($Path)){Split-Path $Path -Parent}else{$Path}
+    $message='Could not link '+$Game.Title+"`r`nChecked folder: "+$root
+    if(-not[IO.File]::Exists($Path) -and -not[IO.Directory]::Exists($Path)){return $message+"`r`nThis path was not found or is not accessible. Check the path and permissions. No location was saved."}
+    if($Game.RequiresRom){$message+="`r`nRequired original ROM / disc data is missing, unreadable or unsupported. A VR launcher alone does not include the game. Run setup or the publisher import, select your owned supported game data, then scan again. Keep referenced images at a permanent location.";if($Game.Notice){$message+="`r`n"+$Game.Notice}}
+    else{$message+="`r`nThe complete original game was not found. Choose its installed folder or game EXE. A VR mod or launcher alone is insufficient."}
+    $expected=@($Game.BaseGameProofFiles)+@(foreach($set in $Game.OriginalGameProofSets){$set.Files})
+    $missing=@($expected|Where-Object {$_ -and -not @(([string]$_ -split '\|')|Where-Object {[IO.File]::Exists([IO.Path]::Combine($root,$_))}).Count}|Select-Object -Unique -First 8)
+    if($missing.Count){$message+="`r`nExpected original files include: "+($missing -join ', ')}
+    return $message+"`r`nNo saved location was changed. Correct the path and try again."
+}
+
 function global:Show-LocateGamePicker {
     param($Game,[switch]$BuildOnly)
     Add-Type -AssemblyName PresentationFramework,System.Windows.Forms
     $dialog=New-Object System.Windows.Window;[Windows.NameScope]::SetNameScope($dialog,[Windows.NameScope]::new())
-    $dialog.Title='Locate '+$Game.Title;$dialog.Width=650;$dialog.SizeToContent='Height';$dialog.ResizeMode='NoResize';$dialog.WindowStartupLocation='CenterScreen'
+    $dialog.Title='Locate Game';$dialog.Width=720;$dialog.SizeToContent='Height';$dialog.ResizeMode='NoResize';$dialog.WindowStartupLocation='CenterScreen'
     $dialog.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#16161d');$dialog.Foreground=[Windows.Media.Brushes]::Gainsboro
-    $panel=New-Object Windows.Controls.StackPanel;$panel.Margin='20';$dialog.Content=$panel
-    $hint=New-Object Windows.Controls.TextBlock;$hint.Text='Choose the game folder, game EXE or VR starter. You can also paste or drop its path here.';$hint.TextWrapping='Wrap';$hint.Margin='0,0,0,12';$panel.Children.Add($hint)|Out-Null
-    $pathBox=New-Object Windows.Controls.TextBox;$pathBox.Name='LocatePath';$pathBox.AllowDrop=$true;$pathBox.MinHeight=30;$pathBox.Padding='6';$panel.Children.Add($pathBox)|Out-Null;$dialog.RegisterName($pathBox.Name,$pathBox)
+    $panel=New-Object Windows.Controls.StackPanel;$panel.Margin='24';$dialog.Content=$panel
+    $heading=New-Object Windows.Controls.TextBlock;$heading.Text=$Game.Title;$heading.FontSize=22;$heading.FontWeight='Bold';$heading.TextWrapping='Wrap';$panel.Children.Add($heading)|Out-Null
+    $intro=New-Object Windows.Controls.TextBlock;$intro.Text='Link an existing installation. Paste a full path, drop a folder or file, or use Browse. Nothing is moved or installed.';$intro.TextWrapping='Wrap';$intro.Margin='0,8,0,16';$panel.Children.Add($intro)|Out-Null
+    if($Game.RequiresRom){$rom=New-Object Windows.Controls.TextBlock;$rom.Text='Your original ROM / disc data is required. If it is missing, use setup or the publisher import to select it again. A VR launcher alone does not include the game.';$rom.TextWrapping='Wrap';$rom.Margin='0,0,0,12';$panel.Children.Add($rom)|Out-Null}
+    $pathBox=New-Object Windows.Controls.TextBox;$pathBox.Name='LocatePath';$pathBox.AllowDrop=$true;$pathBox.MinHeight=34;$pathBox.Padding='8';$panel.Children.Add($pathBox)|Out-Null;$dialog.RegisterName($pathBox.Name,$pathBox)
     $pathBox.Add_PreviewDragOver({$_.Effects=if($_.Data.GetDataPresent([Windows.DataFormats]::FileDrop)){'Copy'}else{'None'};$_.Handled=$true})
     $pathBox.Add_PreviewDrop({$files=@($_.Data.GetData([Windows.DataFormats]::FileDrop));if($files.Count){$this.Text=[string]$files[0]};$_.Handled=$true})
-    $row=New-Object Windows.Controls.WrapPanel;$row.Margin='0,12,0,0';$panel.Children.Add($row)|Out-Null
-    foreach($kind in @('Folder','EXE or starter','Use this location','Cancel')){
-        $button=New-Object Windows.Controls.Button;$button.Content=$kind;$button.Padding='12,7';$button.Margin='0,0,8,0';$row.Children.Add($button)|Out-Null
+    $status=New-Object Windows.Controls.Border;$status.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#22222b');$status.CornerRadius=6;$status.Padding=14;$status.Margin='0,16,0,12';$panel.Children.Add($status)|Out-Null
+    $statusPanel=New-Object Windows.Controls.StackPanel;$status.Child=$statusPanel
+    $progress=New-Object Windows.Controls.ProgressBar;$progress.Name='LocateProgress';$progress.IsIndeterminate=$true;$progress.Height=4;$progress.Margin='0,0,0,10';$progress.Visibility='Collapsed';$statusPanel.Children.Add($progress)|Out-Null;$dialog.RegisterName($progress.Name,$progress)
+    $hint=New-Object Windows.Controls.TextBlock;$hint.Name='LocateStatus';$dialog.RegisterName($hint.Name,$hint);$hint.Text='Ready to check. The Hub will tell you what it found or what is missing. A failed check keeps your current saved location.';$hint.TextWrapping='Wrap';$statusPanel.Children.Add($hint)|Out-Null
+    $row=New-Object Windows.Controls.WrapPanel;$panel.Children.Add($row)|Out-Null
+    $session=@{Worker=$null;Handle=$null;Timer=$null;Path='';Cancelled=$false}
+    $coreRoot=if($script:scriptDir){$script:scriptDir}elseif($global:scriptDir){$global:scriptDir}elseif($PSScriptRoot){Split-Path $PSScriptRoot -Parent}else{throw 'The Hub Core folder could not be resolved. Restart the Hub and try again.'}
+    foreach($kind in @('Browse folder','Browse EXE','Check and save','Cancel')){
+        $button=New-Object Windows.Controls.Button;$button.Content=$kind;$button.Padding='12,8';$button.Margin='0,0,8,0';$row.Children.Add($button)|Out-Null
         switch($kind){
-            'Folder' {$button.Add_Click({$picker=New-Object Windows.Forms.FolderBrowserDialog;$picker.Description='Select the game or VR mod folder.';if($picker.ShowDialog() -eq 'OK'){$pathBox.Text=$picker.SelectedPath}}.GetNewClosure())}
-            'EXE or starter' {$button.Add_Click({$picker=New-Object Microsoft.Win32.OpenFileDialog;$picker.Title='Choose the game EXE or VR starter';$picker.Filter='Game and VR starters|*.exe;*.bat;*.cmd;*.ps1;*.vbs;*.lnk|All files|*.*';if($picker.ShowDialog()){$pathBox.Text=$picker.FileName}}.GetNewClosure())}
-            'Use this location' {$button.Name='UseLocation';$dialog.RegisterName($button.Name,$button);$button.Add_Click({$path=Resolve-LocatedInputPath $pathBox.Text;if([IO.File]::Exists($path) -or [IO.Directory]::Exists($path)){$dialog.Tag=$path;if($dialog.IsVisible){$dialog.Close()}}else{$hint.Text='That path was not found. Choose an existing folder, game EXE or VR starter.'}}.GetNewClosure())}
+            'Browse folder' {$button.Add_Click({$picker=New-Object Windows.Forms.FolderBrowserDialog;$picker.Description='Select the complete game or VR port folder.';if($picker.ShowDialog() -eq 'OK'){$pathBox.Text=$picker.SelectedPath}}.GetNewClosure())}
+            'Browse EXE' {$button.Add_Click({$picker=New-Object Microsoft.Win32.OpenFileDialog;$picker.Title='Choose the game EXE or VR starter';$picker.Filter='Game and VR starters|*.exe;*.bat;*.cmd;*.ps1;*.lnk|All files|*.*';if($picker.ShowDialog()){$pathBox.Text=$picker.FileName}}.GetNewClosure())}
+            'Check and save' {
+                $button.Name='UseLocation';$button.IsDefault=$true;$dialog.RegisterName($button.Name,$button)
+                $button.Add_Click({
+                    if($session.Worker){return}
+                    $path=Resolve-LocatedInputPath $pathBox.Text
+                    if(-not $path){$hint.Text='Choose a game folder or executable first.';$hint.Foreground=[Windows.Media.Brushes]::Orange;return}
+                    $hint.Foreground=[Windows.Media.Brushes]::Gainsboro;$hint.Text='Checking original game and VR files... Disc images and network folders may take longer.';$progress.Visibility='Visible'
+                    if($BuildOnly){
+                        try{$inspection=Resolve-LocatedGameInstall -Game $Game -SelectedPath $path;if($inspection.Found){$dialog.Tag=$path}else{$hint.Text=Get-LocatedGameFailureMessage -Game $Game -Path $path;$hint.Foreground=[Windows.Media.Brushes]::Orange}}
+                        catch{$hint.Text='Location check failed: '+$_.Exception.Message;$hint.Foreground=[Windows.Media.Brushes]::Orange}
+                        $progress.Visibility='Collapsed';return
+                    }
+                    foreach($control in $row.Children){if($control.Content -ne 'Cancel'){$control.IsEnabled=$false}};$pathBox.IsEnabled=$false
+                    try{
+                        $context=@{}
+                        foreach($name in @('HubFileSystemLabRoot','HubStateRootOverride','HubPortableStateRootOverride','HubLegacyPortableStateRootOverride','HubRuntimeRootOverride')){$context[$name]=Get-Variable -Scope Global -Name $name -ValueOnly -ErrorAction SilentlyContinue}
+                        $worker=[PowerShell]::Create();$worker.Runspace=[RunspaceFactory]::CreateRunspace();$worker.Runspace.ApartmentState='STA';$worker.Runspace.Open()
+                        [void]$worker.AddCommand((Join-Path $coreRoot 'Modules\LocateGameInspection.ps1')).AddParameter('Core',$coreRoot).AddParameter('Game',$Game).AddParameter('SelectedPath',$path).AddParameter('Context',$context)
+                        $session.Worker=$worker;$session.Path=$path;$session.Handle=$worker.BeginInvoke()
+                        $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromMilliseconds(60);$session.Timer=$timer
+                        # The nested callback needs a local capture; GetNewClosure
+                        # does not inherit variables from the parent event module.
+                        $completion=@{Session=$session;Dialog=$dialog;Hint=$hint;Progress=$progress;Row=$row;PathBox=$pathBox}
+                        $timer.Add_Tick({
+                            $session=$completion.Session;$dialog=$completion.Dialog;$hint=$completion.Hint
+                            $progress=$completion.Progress;$row=$completion.Row;$pathBox=$completion.PathBox
+                            if(-not $session.Handle.IsCompleted){return}
+                            $session.Timer.Stop();$w=$session.Worker
+                            try{
+                                if($session.Cancelled){try{[void]$w.EndInvoke($session.Handle)}catch{};return};$results=@($w.EndInvoke($session.Handle));if($w.HadErrors){throw ($w.Streams.Error|Out-String)}
+                                $result=$results|Select-Object -Last 1
+                                if($result.Inspection.Found){$session.Worker=$null;$dialog.Tag=$result.Path;$hint.Text='Installation found. Saving and refreshing this game...';$dialog.Close()}
+                                else{$hint.Text=$result.Message;$hint.Foreground=[Windows.Media.Brushes]::Orange}
+                            }catch{$hint.Text='Location check failed: '+$_.Exception.Message+"`r`nCheck access permissions and try again. Your saved location was not changed.";$hint.Foreground=[Windows.Media.Brushes]::Orange}
+                            finally{$w.Runspace.Dispose();$w.Dispose();$session.Worker=$null;$progress.Visibility='Collapsed';foreach($control in $row.Children){$control.IsEnabled=$true};$pathBox.IsEnabled=$true}
+                        }.GetNewClosure());$timer.Start()
+                    }catch{$hint.Text='Could not start the location check: '+$_.Exception.Message;$hint.Foreground=[Windows.Media.Brushes]::Orange;$session.Worker=$null;$progress.Visibility='Collapsed';foreach($control in $row.Children){$control.IsEnabled=$true};$pathBox.IsEnabled=$true}
+                }.GetNewClosure())
+            }
             'Cancel' {$button.IsCancel=$true;$button.Add_Click({$dialog.Tag=$null;$dialog.Close()}.GetNewClosure())}
         }
     }
+    $dialog.Add_Closing({if($session.Worker){$session.Cancelled=$true;try{[void]$session.Worker.BeginStop($null,$null)}catch{}}}.GetNewClosure())
     if($BuildOnly){return $dialog}
     [void]$dialog.ShowDialog()
     return [string]$dialog.Tag
@@ -1061,7 +1123,7 @@ function global:New-LocateButton {
             # legitimately holds neither the mod nor the launcher.)
             if (-not $modHit -and -not $gameHit -and -not $inspection.OriginalImportPending) {
                 [System.Windows.Forms.MessageBox]::Show(
-                    ('No matching game or complete VR mod was found here.'+"`r`n`r`n"+$picked+"`r`n`r`nChoose the game's EXE, its VR starter, or the folder containing them. Your files have not been changed."), 'Locate Game')|Out-Null
+                    (Get-LocatedGameFailureMessage -Game $Game -Path $picked), 'Locate Game')|Out-Null
                 return
             }
 
@@ -1209,7 +1271,8 @@ function global:Resolve-UninstallActions {
     $seen = @{}
     for ($index = 0; $index -lt $relativePaths.Count; $index++) {
         $rel = [string]$relativePaths[$index]
-        if (-not $rel -or $rel -notmatch '(?i)\.(exe|bat|cmd)$') { continue }
+        if (-not $rel -or $rel -notmatch '(?i)\.(exe|bat|cmd|ps1)$') { continue }
+        $isScript = [IO.Path]::GetExtension($rel) -eq '.ps1'
         $label = if ($index -lt $labels.Count -and $labels[$index]) { [string]$labels[$index] } else { 'Uninstall now' }
         $probe = if ($index -lt $probes.Count -and $probes[$index]) { [string]$probes[$index] } elseif ($probes.Count -eq 1) { [string]$probes[0] } else { $null }
         $target = if ($index -lt $targets.Count -and $targets[$index]) { [string]$targets[$index] } else { $null }
@@ -1217,8 +1280,8 @@ function global:Resolve-UninstallActions {
         $restrict = if ($index -lt $restrictToTargetRoots.Count) { [bool]$restrictToTargetRoots[$index] } elseif ($restrictToTargetRoots.Count -eq 1) { [bool]$restrictToTargetRoots[0] } else { $false }
         $requireProbe = if ($index -lt $requireProbes.Count) { [bool]$requireProbes[$index] } elseif ($requireProbes.Count -eq 1) { [bool]$requireProbes[0] } else { $false }
         $searchRoots = $roots
-        if ($restrict -and $target -eq 'ModA') { $searchRoots = @($st.ModADir | Where-Object { $_ }) }
-        if ($restrict -and $target -eq 'ModB') { $searchRoots = @($st.ModBDir | Where-Object { $_ }) }
+        if (($restrict -or $isScript) -and $target -eq 'ModA') { $searchRoots = @($st.ModADir | Where-Object { $_ }) }
+        if (($restrict -or $isScript) -and $target -eq 'ModB') { $searchRoots = @($st.ModBDir | Where-Object { $_ }) }
         if ($restrict -and $target -match '^Mod[C-H]$') { $searchRoots = @((Get-AlternativeModValue $st ("${target}Dir")) | Where-Object { $_ }) }
         if ($restrict -and $target -eq 'Current') { $searchRoots = @($st.CurrentDir | Where-Object { $_ }) }
         if ($restrict -and $target -eq 'Depot') { $searchRoots = @($st.DepotDir | Where-Object { $_ }) }
@@ -1231,16 +1294,23 @@ function global:Resolve-UninstallActions {
         if($Game.MaxPayne2DualLaunch -and $restrict -and $target -in @('ModA','ModB')) {
             $exeRoots=@((Join-Path $global:scriptDir 'MaxPayne2VR'))
         }
-        if ($requireProbe) {
-            $probePresent = $false
+        if ($requireProbe -or $isScript) {
+            $provenRoot = $null
             foreach ($probeRoot in $searchRoots) {
                 if (-not $probeRoot) { continue }
                 foreach ($oneProbe in @($probe -split '\|')) {
-                    if ($oneProbe -and (Test-Path -LiteralPath "$(([string]$probeRoot).TrimEnd('\'))\$oneProbe")) { $probePresent = $true; break }
+                    if ($oneProbe -and (Test-Path -LiteralPath "$(([string]$probeRoot).TrimEnd('\'))\$oneProbe")) { $provenRoot = $probeRoot; break }
                 }
-                if ($probePresent) { break }
+                if ($provenRoot) { break }
             }
-            if (-not $probePresent) { continue }
+            if (-not $provenRoot) { continue }
+        }
+        $kind = 'File'
+        if ($isScript) {
+            if (-not $Game.Bat -or $rel -ne [IO.Path]::GetFileName($rel)) { continue }
+            $exeRoots = @((Join-Path $global:scriptDir (Split-Path -Parent $Game.Bat)))
+            $argument = ('-GameDir "{0}" {1}' -f ([string]$provenRoot).TrimEnd('\'), $argument).TrimEnd()
+            $kind = 'PowerShell'
         }
         foreach ($r in $exeRoots) {
             if (-not $r) { continue }
@@ -1252,7 +1322,7 @@ function global:Resolve-UninstallActions {
                 $seen[$actionKey] = $true
                 [void]$actions.Add([pscustomobject]@{
                     Path=$full; Label=$label; ProbeFile=$probe
-                    TargetMod=$target; Arguments=$argument; Kind='File'
+                    TargetMod=$target; Arguments=$argument; Kind=$kind
                 })
                 break
             }
@@ -1402,6 +1472,11 @@ function global:Invoke-ResolvedUninstallAction {
         }
         $startArgs=@{FilePath=[string]$Action.Path;WorkingDirectory=(Split-Path ([string]$Action.Path) -Parent);PassThru=$true;ErrorAction='Stop'}
         if ($Action.Arguments) { $startArgs.ArgumentList=[string]$Action.Arguments }
+        if ($Action.Kind -eq 'PowerShell') {
+            $startArgs.FilePath = Join-Path $PSHOME 'powershell.exe'
+            $startArgs.ArgumentList = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" {1}' -f $Action.Path, $Action.Arguments
+            $startArgs.WindowStyle = 'Hidden'
+        }
         $uninstallProcess=Start-Process @startArgs
         if (-not $uninstallProcess) { throw 'The uninstaller did not return a process handle.' }
         $complete={

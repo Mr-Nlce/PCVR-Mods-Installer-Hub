@@ -16,22 +16,29 @@ case — having the host run the mod improves item physics).
 - **FixPluginTypesSerialization** — required dependency
 - **RepoXR** — VR mod with full motion controls
 
-All packages are downloaded directly from Thunderstore. Running the installer again checks for updates automatically.
+Current resolves RepoXR and its complete dependency graph directly from Thunderstore. It installs current package versions that meet the publisher's minimum requirements, including new transitive dependencies. The separate Depot route stays pinned to RepoXR 1.1.2 and its matching dependencies.
+
+Running the installer again checks package versions and the installed runtime files. Your personal BepInEx settings are preserved. The serialization patcher's publisher cache is refreshed only for its matching Unity build. Manual offsets, explicit Unity overrides and caches for other engine builds are kept.
 
 ## Requirements
 - R.E.P.O. owned on Steam
-- SteamVR or Virtual Desktop installed
+- An active OpenXR runtime, for example SteamVR, Oculus or Virtual Desktop
+- The publisher lists RepoXR 1.2.3 for R.E.P.O. 0.4.4. Support for 0.5.0 is still tracked in [the author's issue](https://github.com/DaXcess/RepoXR/issues/49). Updating the loader or bypassing the checksum check does not add that missing game support. The separate RepoXR 1.1.2 Depot supports the older 0.3.x game.
 
 ## How to use
 Click **Install Mod** on the game tile or detail page and follow the prompts.
 
 ## Controls
-- **Grab items** — reach out and use [[Grip]] (physical hands, not face-targeting)
-- **Pull/push held items** — [[Right Stick]] up/down to adjust hold distance
-- **Rotate items** — rotate your hand while holding
-- **Map** — grab from the toolbelt in front of you (right side) using [[Grip]]
-- **Dominant hand** — switchable in settings at any time (manual rebind required after switching)
-- **Controls rebinding** — Settings → Controls, works in-game and in menus
+
+| Button | Action |
+| --- | --- |
+| [[Grip]] | Grab an item with your hand, or grab the map from your toolbelt or over your shoulder |
+| [[Right Stick]] up/down | Pull or push the held item |
+| [[Trigger]] | Take an item from an inventory slot |
+| [[Left Stick Click]] | Open chat, hold to choose an expression |
+| [[Grip]] near your head | Attach or detach the headlamp |
+
+Rotate your hand to rotate a held item. Change your dominant hand and VR settings in the game's settings menu. Rebind inputs in Settings, Controls while VR is active.
 
 ## Tips
 - Eye tracking is supported if your headset has it — enemies that react to gaze will use real eye position
@@ -41,7 +48,7 @@ Click **Install Mod** on the game tile or detail page and follow the prompts.
 
 ## Known issues
 - Other mods may not be VR-compatible — test individually
-- Hotswapping (F8) between VR and flat only works from the main menu, not inside a lobby
+- Current RepoXR removed F8 hotswapping in 1.2.0. Restart the game to switch modes.
 
 ## More info
 https://github.com/DaXcess/RepoXR

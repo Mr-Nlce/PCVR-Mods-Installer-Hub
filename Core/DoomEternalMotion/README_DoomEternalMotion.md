@@ -39,7 +39,7 @@ ARGENT has been tested by its author with VDXR, SteamVR OpenXR and Meta OpenXR. 
 
 ## Mod 2: EternalVR by ArcadaLabs-Jason - option 2
 
-Version 0.1.88 fixes a room-scale wall-check crash, adjusts the wrist-roll gesture and aligns Heavy Cannon sights across weapon modes. Test builds can be enabled separately in the publisher launcher.
+The current reviewed publisher alpha is **0.1.102**. It fixes startup DLSS stutter, adds gamepad button prompts and keeps Photo Mode settings. Test builds can be enabled separately in the publisher launcher.
 
 EternalVR is a separate OpenXR alpha with stereoscopic rendering, head tracking, motion aiming and a virtual menu panel. Its launcher and Vulkan layer live together outside the retail game; it does not modify DOOM Eternal's files. Choose EternalVR in the Hub installer to install this slot, then Play EternalVR to open `EternalVR.Launcher.exe`. The two mod folders can coexist. The selected Hub Play button chooses the launcher; installation does not switch mods.
 
@@ -71,13 +71,13 @@ The current alpha supports Steam build 25216728 / Rev 3.2 and Microsoft Store or
 | [[X]] tap / hold | Switch equipment / open Dossier. |
 | [[Y]] tap / hold | Switch weapon mod / mission information. |
 | [[Left Menu]] | Pause. Under SteamVR with Touch controllers, hold [[Y]] instead. |
-| [[Both Stick Clicks]] hold 2 seconds | Recenter direction and height. |
+| [[Left Stick Click]] + [[Right Stick Click]] held 2 seconds | Recenter direction and height. |
 | [[Right Hand]] pointing at a menu + [[Right Trigger]] | Point and click on the floating menu. |
 | [[B]] or [[Y]] in a menu | Back. |
 
 The launcher has a controls editor, left-hand choices, snap turning, comfort vignette, seated/standing and eye-height settings. Optional hand gestures can throw grenades, swing the Crucible or jump; the publisher says these gestures were not yet tested in a headset. Gamepads remain usable beside the motion controllers. Controller layouts other than Touch have mappings but were not yet tested by the author; see the package's `docs/CONTROLS.md` for their exact differences.
 
-The reviewed **v0.1.94** alpha smooths the view during glory kills and deaths and fixes camera jumps during pickup menus. The launcher warns about hardware the publisher has yet to test. The launcher and OpenXR layer share one build and reject mixed versions. If GitHub cannot be checked, setup offers the official release page and a versioned ZIP from Downloads for confirmation.
+The reviewed **v0.1.102** alpha adds an Edge margin option for fast head turns, improves headset-matched frame pacing and checks arm data more safely after loading maps. Use **Edge margin > Small** if fast turns reveal black edges. The launcher and OpenXR layer come from the same release. If GitHub is unavailable, use the official release page and supply the complete Windows ZIP. [EternalVR v0.1.102 notes](https://github.com/ArcadaLabs-Jason/EternalVR/releases/tag/v0.1.102)
 
 EternalVR keeps profiles, controls, logs and game-settings backups in `%LOCALAPPDATA%\EternalVR`. Let its launcher finish restoring game settings when a session ends before starting the other mod or uninstalling. Its own self-updater may replace launcher files; the Hub reads the publisher `BUILD-INFO.txt` for the actual installed version rather than treating an older Hub stamp as authoritative. The earlier **v0.1.50** alpha removes the invisible square that hid nearby HUD elements, makes stuck startup steps visible in the launcher and stops changing screen shake in the normal flat game. Its v0.1.38 alpha added experimental Parallel Eye Rendering for the Steam version. It remains off by default. Enable it under Play > Picture > Parallel Eye Rendering (highly experimental). The old Launch-Parallel-Eye-Test.cmd script is no longer needed. It can use more video memory and still has documented limitations. The new thumb-rest weapon direction follows the game's wheel; remove any custom `weapon_directions` line added for v0.1.37 before using the new defaults. The launcher no longer recommends TAA over DLSS; choose the clearer option for your headset. An unsupported retail update, missing OpenXR runtime, Steam sign-in failure, incompatible overlays, incomplete layer or unrun flat game will be reported by its launcher. Use Export report for problems; read `docs/TROUBLESHOOTING.md` and `docs/KNOWN-ISSUES.md` in the publisher package. On AMD GPUs, the author documents a possible eye-resolution limit and a virtual-display workaround. Lower launcher Resolution first for video-memory errors or poor frame rate. [EternalVR release and publisher instructions](https://github.com/ArcadaLabs-Jason/EternalVR/releases).
 

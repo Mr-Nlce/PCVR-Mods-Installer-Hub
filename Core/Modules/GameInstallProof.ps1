@@ -204,6 +204,11 @@ function global:Read-PCVRGameInstallProofDefinitions {
         if($id -isnot [string] -or $id -notmatch '^[a-z0-9][a-z0-9._-]*$' -or $games.ContainsKey($id)){throw 'Invalid or duplicate original-game identity.'}
         $definition=$pair.Item2.SafeGetValue()
         if($definition -isnot [hashtable]){throw 'Each game proof must be a literal table.'}
+        # A simple Files list is one complete original-game layout. Keep
+        # explicitly declared FileSets authoritative for edition alternatives.
+        if (-not $definition.ContainsKey('FileSets') -and $definition.Files) {
+            $definition.FileSets = @(@{ Files = @($definition.Files) })
+        }
         $games[$id]=$definition
     }
     return @{Games=$games}

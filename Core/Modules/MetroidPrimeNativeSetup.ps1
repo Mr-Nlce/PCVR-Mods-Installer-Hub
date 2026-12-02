@@ -1,6 +1,7 @@
 ﻿# Native PrimedGun uses its own engine and user-data format. Never install it
 # over the former Dolphin-based PrimedGun installation.
 . (Join-Path $PSScriptRoot 'InstallerFoundation.ps1')
+. (Join-Path $PSScriptRoot 'RomStorage.ps1')
 . (Join-Path $PSScriptRoot 'PublisherVRSetup.ps1')
 $script:MetroidNativeModules=$PSScriptRoot
 function Get-MetroidNativeSource {
@@ -185,8 +186,17 @@ function Invoke-MetroidNativeSetup([string]$InstallerFolder) {
         if(-not(Test-IsTrackableInstalledVersion $archive.Tag)){throw 'The delivered archive has no trackable publisher version.'}
         # Runtime ZIPs must never take ownership of saves/configs, even if a
         # future release starts bundling default user files.
-        $stage=Join-Path $work 'runtime';[void][IO.Directory]::CreateDirectory($stage)
-        foreach($item in Get-ChildItem -LiteralPath $payload -Force){if($item.Name -notin @('user','ROM','portable.txt') -and $item.Name -notlike '.pcvrhub*'){Copy-Item -LiteralPath $item.FullName -Destination $stage -Recurse -Force}}
+        $stage = Join-Path $work 'runtime'
+        [void][IO.Directory]::CreateDirectory($stage)
+        # Both folders are within this temporary session. Rename the runtime
+        # entries on the same volume so PowerShell need not open every file
+        # under the publisher's longer nested archive directory.
+        foreach ($item in Get-ChildItem -LiteralPath $payload -Force) {
+            if ($item.Name -in @('user','ROM','portable.txt') -or $item.Name -like '.pcvrhub*') { continue }
+            $destination = Join-Path $stage $item.Name
+            if ($item.PSIsContainer) { [IO.Directory]::Move($item.FullName,$destination) }
+            else { [IO.File]::Move($item.FullName,$destination) }
+        }
         [void][IO.Directory]::CreateDirectory($game)
         $probe=Join-Path $game ('.pcvrhub_write_'+[guid]::NewGuid().ToString('N'));[IO.File]::WriteAllText($probe,'probe');Remove-Item -LiteralPath $probe
         $snapshot=Save-PCVRPublisherZipSnapshot -GameRoot $game -Stage $stage -Identity 'primedgunnative' -SnapshotRoot (Join-Path $work 'rollback')
@@ -214,6 +224,7 @@ function Invoke-MetroidNativeSetup([string]$InstallerFolder) {
         if(@(Test-MetroidNativeFiles $game 'before-commit').Count){throw 'Native runtime evidence is incomplete.'}
         $contract=New-PCVRInstallerContract -Id 'metroid-prime-vr' -GameName 'Metroid Prime VR' -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $source.Page -Routes @('Native') -RequiredInstalledFileGroups (@(Get-MetroidVariantProof 'Native')+@('.pcvrhub_primedgunnative_ownership.csv'))
         $receipt=if($test){$test.Receipt}else{Join-Path $InstallerFolder '.installed_path'}
+        [void](Request-PCVRPublisherRomStorage -GameId 'metroid-prime-vr' -GameRoot $game)
         $indexBefore=Save-MetroidVariantIndex 'Native' $game $InstallerFolder $test
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $game -Version $archive.Tag -InstalledPathReceiptPaths @($receipt) -Route Native)
         $changed=$false;$shortcutChanged=$false;$indexBefore=$null;$legacyLinkChanged=$false
@@ -297,6 +308,7 @@ function Invoke-MetroidLegacySetup([string]$InstallerFolder){
         $indexBefore=Save-MetroidVariantIndex 'Legacy' $game $InstallerFolder $test
         $contract=New-PCVRInstallerContract -Id 'metroid-prime-vr' -GameName 'Metroid Prime VR Legacy' -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $source.Page -Routes @('Legacy') -RequiredInstalledFileGroups (@(Get-MetroidVariantProof 'Legacy')+@('portable.txt','.pcvrhub_primedgunlegacy_ownership.csv'))
         $receipt=if($test){$test.Receipt}else{Join-Path $InstallerFolder '.installed_path'}
+        [void](Request-PCVRPublisherRomStorage -GameId 'metroid-prime-vr' -GameRoot $game)
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $game -Version $version -VersionSlot Secondary -AdditionalVersionReceiptPaths @((Join-Path $game '.pcvrhub_version')) -InstalledPathReceiptPaths @($receipt) -Route Legacy)
         $changed=$false;$indexBefore=$null;$linkChanged=$false
         Write-Host '';Write-Host '  1. Use Start in VR in the Hub and choose Legacy once your disc is selected.' -ForegroundColor Green

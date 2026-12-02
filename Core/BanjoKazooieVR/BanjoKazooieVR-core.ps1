@@ -27,6 +27,7 @@
 # ============================================================
 
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot '..\Modules\RomStorage.ps1')
 
 $Host.UI.RawUI.WindowTitle = "Banjo-Kazooie VR Installer"
 
@@ -111,7 +112,11 @@ if (-not $mvrhExe) { throw 'Multiverse VR Hub setup did not complete. Retry to d
         Write-Host "  official port and applies the VR patch itself." -ForegroundColor White
         Write-Host "  Start in VR in this Hub will open that app from now on." -ForegroundColor Gray
         Write-Host ""
-        try { Start-Process -FilePath $mvrhExe -WorkingDirectory (Split-Path $mvrhExe -Parent) } catch {}
+        [void](Request-PCVRPublisherRomStorage -GameId 'banjo-kazooie-vr' -GameRoot (Split-Path $mvrhExe -Parent))
+    [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open Multiverse VR Hub and select your game data...')
+    try { Start-Process -FilePath $mvrhExe -WorkingDirectory (Split-Path $mvrhExe -Parent) } catch {}
     }
+Write-Host ''
+Write-Host '  Grab your bird and go. Gruntilda''s tower won''t climb itself.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."
     exit 0

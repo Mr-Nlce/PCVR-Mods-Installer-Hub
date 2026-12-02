@@ -1,5 +1,6 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '..\Modules\InstallerFoundation.ps1')
+. (Join-Path $PSScriptRoot '..\Modules\RomStorage.ps1')
 . (Join-Path $PSScriptRoot '..\Modules\OwnedModFiles.ps1')
 $Host.UI.RawUI.WindowTitle='Super Mario 3D World VR Installer'
 $script:GameId='super-mario-3d-world-vr'
@@ -100,7 +101,7 @@ function Invoke-MarioInstaller {
         Write-Host ('='*60) -ForegroundColor Magenta
         Write-Host ''
         Write-Host ' This setup adds the complete VR folder beside Cemu.exe.' -ForegroundColor White
-        Write-Host ' It does not copy or modify your Wii U game, Cemu saves or keys.' -ForegroundColor White
+        Write-Host ' Choose whether to copy your Wii U game or keep its current folder. Saves and keys are kept.' -ForegroundColor White
         Write-Host ' Run the game flat in Cemu first; close Cemu before installing.' -ForegroundColor Yellow
         Write-Host ' Supported builds: European v0 or USA v1 only.' -ForegroundColor Yellow
         Show-AntivirusNotice -Compact
@@ -109,12 +110,14 @@ function Invoke-MarioInstaller {
         $cemu=Get-MarioCemu;if(-not $cemu){return}
         if(Get-Process -Name @('Cemu','cemu') -ErrorAction SilentlyContinue){throw 'Close Cemu before setup.'}
         $target=Assert-MarioTarget -Cemu $cemu
+        $stored=Request-PCVRPublisherRomStorage -GameId 'super-mario-3d-world-vr' -GameRoot $cemu -SourcePath $game
+        if($stored){$game=$stored}
         Write-Host "  [OK] Wii U game: $game" -ForegroundColor Green
         Write-Host "  [OK] Cemu: $cemu" -ForegroundColor Green
         $local=(''+$env:PCVR_SM3DW_TEST_ARCHIVE).Trim()
-        if($env:PCVR_HUB_TEST_MODE -eq '1' -and $local){$tag=if($env:PCVR_SM3DW_TEST_RELEASE_TAG){[string]$env:PCVR_SM3DW_TEST_RELEASE_TAG}else{'alpha-1.6'};$release=[pscustomobject]@{Tag=$tag;Url=$local;PageUrl='https://github.com/Destroyjevski/SuperMario3DWorld-VR/releases';Local=$true}}
+        if($env:PCVR_HUB_TEST_MODE -eq '1' -and $local){$tag=if($env:PCVR_SM3DW_TEST_RELEASE_TAG){[string]$env:PCVR_SM3DW_TEST_RELEASE_TAG}else{'alpha-1.6'};$release=[pscustomobject]@{Tag=$tag;Url=$local;PageUrl='https://github.com/Svveepa/SuperMario3DWorld-VR/releases';Local=$true}}
         else{
-            $asset=Resolve-GitHubReleaseAsset -Repo 'Destroyjevski/SuperMario3DWorld-VR' -IncludePrerelease $true -AssetPatterns @('(?i)^SuperMario3DWorld-VR-Alpha-[0-9.]+[a-z]?-install\.zip$') -FallbackUrl 'https://github.com/Destroyjevski/SuperMario3DWorld-VR/releases/download/alpha-1.6b/SuperMario3DWorld-VR-Alpha-1.6b-install.zip' -FallbackTag 'alpha-1.6b' -FallbackAssetName 'SuperMario3DWorld-VR-Alpha-1.6b-install.zip' -SkipReleasesWithoutMatchingAsset
+            $asset=Resolve-GitHubReleaseAsset -Repo 'Svveepa/SuperMario3DWorld-VR' -IncludePrerelease $true -AssetPatterns @('(?i)^SuperMario3DWorld-VR-Alpha-[0-9.]+[a-z]?-install\.zip$') -FallbackUrl 'https://github.com/Svveepa/SuperMario3DWorld-VR/releases/download/alpha-1.6b/SuperMario3DWorld-VR-Alpha-1.6b-install.zip' -FallbackTag 'alpha-1.6b' -FallbackAssetName 'SuperMario3DWorld-VR-Alpha-1.6b-install.zip' -SkipReleasesWithoutMatchingAsset
             $release=[pscustomobject]@{Tag=[string]$asset.Tag;Url=[string]$asset.Url;PageUrl=[string]$asset.PageUrl;Local=$false}
         }
         Assert-MarioNoDowngrade -Target $target -ReleaseTag ([string]$release.Tag)

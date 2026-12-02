@@ -1,10 +1,12 @@
 @echo off
+setlocal DisableDelayedExpansion
 title PCVR Mods Installer Hub
 if /I "%~1"=="--powershell" goto :powershell_hub
-if exist "%~dp0Core\Utils\pcvr-hub.exe" (
-    start "" /D "%~dp0Core" "%~dp0Core\Utils\pcvr-hub.exe"
-    exit /b 0
-)
+if not exist "%~dp0Core\Utils\pcvr-hub.exe" goto :powershell_hub
+rem Wait for the launcher process, which exits as soon as the Rust window opens.
+start "" /wait /D "%~dp0Core" "%~dp0Core\Utils\pcvr-hub.exe" --from-launcher
+if errorlevel 1 goto :powershell_hub
+if errorlevel 0 exit /b 0
 :powershell_hub
 rem -------------------------------------------------------------
 rem  The splash owns the Hub launch: it first removes the stale ready
@@ -27,3 +29,4 @@ start "" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hid
 
 start "" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden ^
     -File "%~dp0Core\Prefetch-Versions.ps1"
+exit /b 0

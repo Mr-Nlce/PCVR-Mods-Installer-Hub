@@ -1,5 +1,7 @@
 # Decimate Drive VR Installer
 
+## About the Game
+
 Automated installer for DecimateDrive_VR v1.0.0 by Astienth - VR conversion of Decimate Drive, an arcade-style horror driving game.
 
 This is a full motion-controller VR mod with bHaptics vest support. **OpenXR ONLY** - no OpenVR support.
@@ -40,17 +42,17 @@ Launch the bHaptics Player, turn your vest on, **then** launch the game. Haptic 
 
 VR controllers, mapped roughly as follows:
 
-**Left controller:**
-- [[Stick]] — Move
-- **[[Y]]** — Recenter view
-- **[[X]]** — Menu / Pause
-
-**Right controller:**
-- [[Stick]] — Rotate (and adjust sliders L/R while holding in options)
-- **[[A]]** — Jump
-- **[[B]]** — Toggle sprint
-- **[[Trigger]]** — Dash / Select in menus
-- **[[Grip]]** — Toggle crouch (or R3 if `swapCrouchInput` is enabled)
+| Button | Action |
+|---|---|
+| [[Left Stick]] | Move |
+| [[Y]] | Recenter view |
+| [[X]] | Menu / Pause |
+| [[Right Stick]] | Rotate; adjust sliders left/right while held in options |
+| [[A]] | Jump |
+| [[B]] | Toggle sprint |
+| [[Right Trigger]] | Dash / Select in menus |
+| [[Right Grip]] | Toggle crouch with the default config |
+| [[Right Stick Click]] | Toggle crouch when `swapCrouchInput` is enabled |
 
 ### Layout reference
 
@@ -67,6 +69,7 @@ gunHaptics = true # false disables the bHaptics effect on shooting (the cannon f
 ```
 
 ## Known issues (from Astienth)
+- **Full game required:** the author confirmed that the Steam demo has a different build and lacks required elements; it is not compatible with this mod. Source: [publisher support thread](https://discord.com/channels/1001138422972432597/1442488939050176583).
 - **Options menu interaction is fiddly**: select inputs need to be **held down then released** on the option you want. Sliders need to be **held** while you push the joystick left/right.
 - Objects between you and the VRUI (e.g. a car after a death) can block your hand clicking on the UI. Move your hand closer to the UI to interact.
 - Recenter is needed after each loading screen.

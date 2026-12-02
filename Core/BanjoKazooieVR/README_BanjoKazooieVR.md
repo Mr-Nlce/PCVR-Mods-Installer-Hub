@@ -4,32 +4,10 @@ Automated installer for **BanjoKazooie-VR** by RaYRoD - a native OpenXR VR build
 
 ## How this is installed
 
-**RaYRoD-TV removed the downloads from GitHub.** In his own words on the project
-page: *nothing to download here anymore, no PC builds and no Quest builds - the
-hub is the one place it all lives now.*
-
-So there is one route, and the installer takes it for you: it fetches
-**RaYRoD-TV's Multiverse VR Hub**, one small app that carries all of his VR
-ports and keeps them updated. You choose where it goes
-(`C:\Games\Multiverse VR Hub` by default). Open it, pick the port, hit Play -
-it pulls the official build and applies the VR patch itself.
-
-**Start in VR** in the PCVR Hub opens that app from then on, not the game.
-
-**The Hub checks the download for you.** RaYRoD-TV publishes a SHA-256 checksum
-with every release and asks people to verify it with `certutil`. The installer
-does that step itself: it reads the checksum out of his release note, hashes the
-file it just downloaded, and shows both side by side. If they do not match it
-stops and installs nothing.
-
-The games stay on your own PC, and you still bring your own ROM where one is
-needed.
-
-## What it does
-- Downloads the newest BanjoKazooie-VR release from GitHub, so the Hub can flag updates and re-running the installer updates in place (your saves, settings and generated game archive are kept).
-- Installs to `C:\Games\Banjo-Kazooie VR` by default - you can pick any folder; no admin rights or UAC prompt needed at the default location.
-- Lets you drop in your ROM right away, or leave it to the extraction wizard, which asks for it on the first start.
-- Creates a **Banjo-Kazooie VR** desktop shortcut.
+The installer downloads the official [Multiverse VR Hub](https://github.com/RaYRoD-TV/MVRH/releases/latest).
+Choose its folder during setup. **Start in VR** opens Multiverse VR Hub.
+Select this game there to install, update or launch it.
+Where a ROM is required, provide your own copy inside Multiverse VR Hub.
 
 ## You provide the ROM
 Nothing from Nintendo is included or downloaded. You supply your own dump, and it never leaves your PC.
@@ -69,17 +47,14 @@ Every knob also lives in the port menu under **Enhancements -> VR**: world scale
 Cutscenes and the file select play on the virtual screen, because scripted camera sweeps read as motion sickness in stereo - a **Stereo Cutscenes** toggle opts back in. **Match Refresh Rate** defaults on, so the game paces at the headset's native rate. Comfort extras (turn vignette, horizon lock) are still planned.
 
 ## How to play
-Start your VR runtime first - **Quest Link, Virtual Desktop or SteamVR** - then launch with **Start in VR** in the Hub, or the **Banjo-Kazooie VR** desktop shortcut.
-
-## Updating
-Re-run the installer. It fetches the newest release and replaces the app files; your saves, settings and the generated `bk.o2r` stay in place.
+Start your VR runtime first - **Quest Link, Virtual Desktop or SteamVR** - then launch with **Start in VR** in the Hub, and choose **Banjo-Kazooie** in Multiverse VR Hub.
 
 ## Credits
 Banjo-Kazooie is by **Rare**. The **Lighthouse** PC port is by **Harbour Masters** (lead developer Malkierian). The VR port is by **RaYRoD**, who has other open-source retro VR ports too (Super Mario 64, Mario Kart 64, Star Fox 64, Sonic Robo Blast 2, Ring Racers):
 
 https://rayrodtv.com/
 
-https://github.com/RaYRoD-TV/BanjoKazooie-VR
+https://github.com/RaYRoD-TV/MVRH
 ## Key points from updates
 - The headset now paces to the headset's own refresh rate, not the monitor's.
   If you switched Vsync off by hand to reach 72 Hz, you can switch it back on.

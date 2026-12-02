@@ -151,7 +151,7 @@ if ($probe) { $srcRoot = $probe.DirectoryName }
 
 $copied = 0; $skipped = 0
 foreach ($f in @(Get-ChildItem -LiteralPath $srcRoot -Recurse -File -ErrorAction SilentlyContinue)) {
-    $rel = $f.FullName.Substring($srcRoot.Length).TrimStart('\')
+    $rel = $f.FullName.Substring($srcRoot.Length).TrimStart('\','/')
     $skip = $false
     foreach ($p in $SKIP_PATTERNS) { if ($rel -like "$p*") { $skip = $true; break } }
     if ($skip) { $skipped++; continue }
@@ -281,5 +281,7 @@ Write-Host ""
 Write-Host "  Preconfigured by Jean-Francois, built on UUVR by" -ForegroundColor Gray
 Write-Host "  Raicuparta." -ForegroundColor Gray
 Write-Host ""
+Write-Host ''
+Write-Host '  Neon, night roads, and a wheel you can lean into.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."
 exit 0

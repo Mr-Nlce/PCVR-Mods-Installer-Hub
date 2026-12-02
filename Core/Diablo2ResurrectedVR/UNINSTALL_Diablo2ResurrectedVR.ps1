@@ -6,7 +6,7 @@ Remove-Item Env:PCVR_D2R_LIBRARY_ONLY -ErrorAction SilentlyContinue
 function Finish-D2RRemove([int]$Code){if(-not $NoPause){Write-Host '';[void](Read-Host 'Press Enter to close')};exit $Code}
 try{
     $root=Get-D2RGameRoot
-    if(-not $root -or -not(Test-D2RVRInstalled $root)){Write-Host 'No verified D2R VR installation was found.' -ForegroundColor Yellow;Finish-D2RRemove 0}
+    if(-not $root -or -not @('mods\D2R-VR\d2rloader\plugins\d2rl-vrcam.dll','d2rloader\plugins\d2rl-vrcam.dll'|Where-Object {[IO.File]::Exists((Join-Path $root $_))}).Count){Write-Host 'No D2R VR plugin was found.' -ForegroundColor Yellow;Finish-D2RRemove 0}
     if(Get-Process -Name 'D2R','D2RLoader' -ErrorAction SilentlyContinue){throw 'Close Diablo II Resurrected before removing D2R VR.'}
     if(-not $HubConfirmed){$choice=([string](Read-Host "Run publisher uninstall for '$root'? Type REMOVE")).Trim();if($choice -cne 'REMOVE'){Finish-D2RRemove 0}}
     $uninstaller=$null
@@ -32,7 +32,7 @@ try{
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open the publisher uninstaller...')
     $process=Start-Process -FilePath $uninstaller -Wait -PassThru -ErrorAction Stop
     if($null -eq $process.ExitCode -or $process.ExitCode -ne 0){throw "Publisher uninstaller ended with exit code $($process.ExitCode)."}
-    if(Test-D2RVRInstalled $root){throw 'D2R VR still has all required files; Hub state was kept.'}
+    if(@('mods\D2R-VR\d2rloader\plugins\d2rl-vrcam.dll','d2rloader\plugins\d2rl-vrcam.dll'|Where-Object {[IO.File]::Exists((Join-Path $root $_))}).Count){throw 'D2R VR plugin is still installed; Hub state was kept.'}
     $receipt=Join-Path $PSScriptRoot '.installed_path'
     if(Test-Path -LiteralPath $receipt -PathType Leaf){try{if([IO.Path]::GetFullPath(([IO.File]::ReadAllText($receipt)).Trim()) -ieq [IO.Path]::GetFullPath($root)){Remove-Item -LiteralPath $receipt -Force}}catch{}}
     Remove-Item -LiteralPath (Join-Path $root '.pcvrhub_version') -Force -ErrorAction SilentlyContinue

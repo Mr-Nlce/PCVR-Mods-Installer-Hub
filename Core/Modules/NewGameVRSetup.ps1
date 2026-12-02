@@ -1,4 +1,5 @@
-﻿# Publisher integration for Ratchet 1, Blur, Contracts and both Wreckfest mods.
+﻿. (Join-Path $PSScriptRoot 'GameShortcut.ps1')
+# Publisher integration for Ratchet 1, Blur, Contracts and both Wreckfest mods.
 . (Join-Path $PSScriptRoot 'InstallerFoundation.ps1')
 . (Join-Path $PSScriptRoot 'OwnedModFiles.ps1')
 . (Join-Path $PSScriptRoot 'PublisherZipTransaction.ps1')
@@ -137,13 +138,7 @@ function Invoke-NewGameVRCheckpoint($Groups,[string]$Phase){
 function New-NewGameVRShortcut($Profile,[string]$Runtime,[string]$Game,$Test){
  $desktop=if($Test){[string]$Test.Desktop}else{[Environment]::GetFolderPath('DesktopDirectory')}
  [void][IO.Directory]::CreateDirectory($desktop);$path=Join-Path $desktop (($Profile.Title -replace ':','')+'.lnk')
- $shell=New-Object -ComObject WScript.Shell;$link=$shell.CreateShortcut($path)
- $target=Join-Path $env:WINDIR 'System32\wscript.exe';$args='"'+(Join-Path $Runtime 'PCVR-Launcher\Start VR.vbs')+'"'
- if((Test-Path -LiteralPath $path) -and ($link.TargetPath -ine $target -or $link.Arguments -cne $args)){throw 'An unrelated desktop shortcut has this name. Rename it before Retry; it was preserved.'}
- $link.TargetPath=$target;$link.Arguments=$args;$link.WorkingDirectory=$Runtime;$link.Description=$Profile.Title
- $icon=Join-Path $Runtime 'PCVR-Launcher\game.ico'
- $link.IconLocation=$icon+',0';$link.Save();$check=$shell.CreateShortcut($path)
- if($check.TargetPath -ine $target -or $check.Arguments -cne $args -or $check.WorkingDirectory -ine $Runtime -or $check.IconLocation -ine ($icon+',0')){throw 'Desktop shortcut verification failed.'}
+ Set-PCVRGameShortcut -Path $path -Root $Runtime -ScriptPath (Join-Path $Runtime 'PCVR-Launcher\Start-VR.ps1') -OldScript (Join-Path $Runtime 'PCVR-Launcher\Start VR.vbs') -Icon ((Join-Path $Runtime 'PCVR-Launcher\game.ico')+',0') -Description $Profile.Title
  return $path
 }
 function Invoke-NewGameVRSetup([string]$Key,[string]$InstallerFolder){
@@ -210,14 +205,13 @@ function Invoke-NewGameVRSetup([string]$Key,[string]$InstallerFolder){
   if($Key -eq 'Ratchet1' -and @(Test-NewGameVRFiles $stage $p.RuntimeFiles).Count){throw 'RatchetVR ZIP is missing its launcher, extractor, runtime or shaders.'}
   $control=Join-Path $stage 'PCVR-Launcher';[void][IO.Directory]::CreateDirectory($control)
   Copy-Item -LiteralPath (Join-Path $InstallerFolder 'Start-VR.ps1') -Destination $control
-  Copy-Item -LiteralPath (Join-Path $InstallerFolder 'Start VR.vbs') -Destination $control
   Copy-Item -LiteralPath (Join-Path $InstallerFolder 'Game.ico') -Destination (Join-Path $control 'game.ico')
   $mode=if($Key -eq 'Blur'){'BlurVR\BlurVR.ini'}elseif($Key -in @('Wreckfest','Wreckfest2')){'.pcvrhub_'+$Key.ToLowerInvariant()+'_mode.ini'}else{'PCVR-Launcher\mode.ini'}
   $config=@{Key=$Key;GameDirectory=$game;RuntimeRoot=$runtime;Store=$store;AppId=$p.App;Exe=$p.Exe;ModeFile=$mode;Title=$p.Title}
   $config|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $control 'launch.json') -Encoding UTF8
   if($Key -notin @('Blur','Wreckfest')){[void][IO.Directory]::CreateDirectory((Split-Path (Join-Path $stage $mode) -Parent));[IO.File]::WriteAllText((Join-Path $stage $mode),"[Hub]`r`nMode=VR`r`n")}
-  $required=@($p.RuntimeFiles)+@('PCVR-Launcher\Start-VR.ps1','PCVR-Launcher\Start VR.vbs','PCVR-Launcher\launch.json','PCVR-Launcher\game.ico')
-  if($Key -eq 'Contracts'){$required=@('PCVR-Launcher\Start-VR.ps1','PCVR-Launcher\Start VR.vbs','PCVR-Launcher\launch.json','PCVR-Launcher\game.ico')}
+  $required=@($p.RuntimeFiles)+@('PCVR-Launcher\Start-VR.ps1','PCVR-Launcher\launch.json','PCVR-Launcher\game.ico')
+  if($Key -eq 'Contracts'){$required=@('PCVR-Launcher\Start-VR.ps1','PCVR-Launcher\launch.json','PCVR-Launcher\game.ico')}
   $keep=if($Key -eq 'Blur'){@('BlurVR\BlurVR.ini')}elseif($Key -eq 'Wreckfest2'){@($mode)}else{@('PCVR-Launcher\mode.ini')}
   $groups+=Get-NewGameVRGroup $runtime $stage ($p.Id -replace '-','') $required $keep
   if($Key -eq 'Blur' -and (Test-Path -LiteralPath (Join-Path $game 'd3d9.dll.pcvrhub_off'))){throw 'The Blur proxy is parked by another installation. Restore it or use the Flat / VR setting before Retry.'}
@@ -309,7 +303,7 @@ function Invoke-NewGameVRUninstall([string]$Key,[string]$InstallerFolder,[switch
  if($Key -eq 'Wreckfest2'){[void](Uninstall-OwnedModPayload -GameRoot $game -Identity 'wreckfest2mode')}
  [void](Uninstall-OwnedModPayload -GameRoot $runtime -Identity ($p.Id -replace '-',''))
  $desktop=if($test){$test.Desktop}else{[Environment]::GetFolderPath('DesktopDirectory')};$link=Join-Path $desktop (($p.Title -replace ':','')+'.lnk')
- if(Test-Path -LiteralPath $link){$s=(New-Object -ComObject WScript.Shell).CreateShortcut($link);if($s.TargetPath -ieq (Join-Path $env:WINDIR 'System32\wscript.exe') -and $s.Arguments -ceq ('"'+(Join-Path $runtime 'PCVR-Launcher\Start VR.vbs')+'"')){Remove-Item -LiteralPath $link -Force}}
+ Set-PCVRGameShortcut -Path $link -Root $runtime -ScriptPath (Join-Path $runtime 'PCVR-Launcher\Start-VR.ps1') -OldScript (Join-Path $runtime 'PCVR-Launcher\Start VR.vbs') -Remove
  $receipt=if($test){$test.Receipt}else{Join-Path $InstallerFolder '.installed_path'}
  foreach($path in @($receipt,(Join-Path $runtime '.pcvrhub_version'))){if(Test-Path -LiteralPath $path -PathType Leaf){Remove-Item -LiteralPath $path -Force}}
  Write-Host '  [OK] Owned VR files removed; original files restored. Saves, settings and unrelated files remain.' -ForegroundColor Green

@@ -1,23 +1,26 @@
 # Portal 2 VR
 
-**Mod:** Portal2VR Roomscale v0.2.2
-**Author:** Spencer0187 (based on Portal2VR by Gistix)
-**More info:** https://github.com/Spencer0187/portal2vr-roomscale
+## About the Game
 
-## What this installer does
+Portal 2 is a first-person puzzle game set inside Aperture Science. Its PC VR mods add tracked aiming and room-scale movement to the Steam game.
 
-1. Reminds you to prepare a clean Portal 2 install
-2. Downloads Portal2VR Roomscale v0.2.2 directly from GitHub
-3. Copies the VR mod files into your Portal 2 folder (overwriting game files)
-4. Copies the required Steam launch parameters to your clipboard
-5. Opens Steam game properties so you can paste them in
+## Portal 2 VR Enriched
 
-## Before you install
+Select **Install / update Enriched** in the Hub. Enriched is a mod by oxenar7 for the Windows Steam game. It uses SteamVR, a Vulkan-capable graphics driver and the Microsoft Visual C++ x86 runtime.
 
-- Back up your Portal 2 save files if you want to keep them
-- Unsubscribe from any Steam Workshop mods
-- Launch Portal 2 once to the main menu, then quit
-- Disable the Steam Overlay for Portal 2 (Properties -> General tab, top)
+Connect the headset and select **Enriched** in the Hub. In the publisher launcher, choose **Portal 2** on the **Games** page, check the Steam game path and select **Play in VR**. To remove Enriched, select **Restore original files** before removing the launcher folder `_vrmods/Portal2VR-Enriched` in the Portal 2 directory.
+
+If only the portal interiors are visible, or **Play in VR** does nothing on German Windows, check whether the Enriched launcher is at least 1.1.2. The publisher fixed both symptoms in that release. For a persistent rendering problem, attach `bin/portal2vr.log` from the game folder.
+
+| Button | Action |
+|---|---|
+| [[Q]] | Perform the final co-op gesture when prompted in Enriched 1.1.2. |
+
+## Legacy Roomscale installations
+
+Select **Roomscale** to launch an existing Spencer0187 Roomscale install. If Enriched is active in the same Steam copy, first choose **Restore original files** in the Enriched launcher. If Enriched has trouble in a previously modded Steam copy, follow the publisher's clean-install steps. New installations in the Hub use Enriched.
+
+The settings below apply to Spencer0187 Roomscale only.
 
 ## Steam Launch Parameters
 
@@ -32,7 +35,11 @@
   2. Start Portal 2, wait for the **main menu**, then quit
   3. Double-click `Fix-Sound-issue-VR` in your Portal 2 folder (points at the mod's `UpdateSoundCache.cmd`)
   4. Rename `openvr_api.dll-` back to `openvr_api.dll`
-- For normal VR play: start SteamVR **before** launching Portal 2, then launch with **Start in VR** in the Hub or **from inside SteamVR**
+- Start SteamVR before launching Portal 2, then choose **Roomscale** in the Hub.
+
+| Button | Action |
+|---|---|
+| [[Left Stick Click]] | Recenter your height in legacy Roomscale. |
 
 ## Mod settings
 

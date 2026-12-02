@@ -2,11 +2,11 @@
 
 ## About the Game
 
-Project Zomboid is an open-world survival game. PZVR adds experimental OpenXR support through Project Viewpoint and ZombieBuddy. This setup is currently for the Steam Build 42.21 game and its Steam Workshop packages.
+Project Zomboid is an open-world survival game. PZVR adds experimental OpenXR support through Project Viewpoint and ZombieBuddy. Steam can update these Workshop mods independently of the game.
 
 ## What you need
 
-- Your own Steam copy of Project Zomboid, Build 42.21.
+- Your own Steam copy of Project Zomboid on the Build 42 version supported by both PZVR and Viewpoint. Check the Workshop pages before switching Steam branches.
 - [PZVR](https://steamcommunity.com/sharedfiles/filedetails/?id=3816830877), [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) and [Project Viewpoint](https://steamcommunity.com/sharedfiles/filedetails/?id=3809306528) subscribed in Steam Workshop. On the PZVR page, Steam offers **Subscribe to all** for its two requirements.
 - The separate [ZombieBuddy Windows installer](https://github.com/zed-0xff/ZombieBuddy/releases/tag/windows_installer_4.3). Its prompts are **1 — Install ZombieBuddy**, **1 — Both** launch modes, then **y — Continue**. Only this external publisher setup may ask you to exit Steam fully. The Hub opens Steam again if it ran that setup.
 - A connected headset and an active OpenXR runtime such as SteamVR or Meta Link.

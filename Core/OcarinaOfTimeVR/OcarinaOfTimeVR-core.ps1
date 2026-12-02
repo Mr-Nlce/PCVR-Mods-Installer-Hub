@@ -679,4 +679,6 @@ if ($djipiInstalled) {
 Write-Host "  Menu tips, HUD options and troubleshooting are" -ForegroundColor Gray
 Write-Host "  on this game's page in the Hub." -ForegroundColor Gray
 Write-Host ""
+Write-Host ''
+Write-Host '  The Hero of Time answers Hyrule''s call once more.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."

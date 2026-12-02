@@ -11,11 +11,14 @@ More info: https://github.com/keyou91/l4d2vr
 
 ## What this installer does
 
-1. Guides you through the recommended in-game video settings
+1. Guides you through first launch and the publisher's VR settings guidance
 2. Copies the required Steam launch parameters to your clipboard
 3. Opens Steam game properties so you can paste them in
 4. Queries the GitHub API for the latest L4D2VR release and installs it directly into your game folder. The author sometimes replaces the ZIP under an existing tag without a version bump, so re-running the installer will always pick up the newest build.
-5. Optionally opens the L4D2VR Config Tool for advanced VR settings
+5. Explains the current publisher's in-game VR Config Menu
+
+You can paste the game folder or drag `left4dead2.exe` into the path prompt.
+Updates keep your VR settings, personal haptics configuration and the Hub's Flat mode.
 
 ## Alternative: Steam Workshop (auto-updates)
 
@@ -36,21 +39,17 @@ GitHub and unpacks it for you, so you don't have to do the rename/extract
 by hand - but the Workshop is the better choice if you want hands-off
 updates. Either way it's the same mod by the same author.
 
-## Recommended Video Settings
+## Video Settings
 
-| Setting | Value |
-|---|---|
-| Film Grain Amount | All the way down (0) |
-| Filtering Mode | Anisotropic 16x |
-| Shader Detail | Very High |
-| Effect Detail | High |
-| Model / Texture Detail | High |
-| PAGED Pool Memory | High (use Low if you have many mods) |
+Enable multicore rendering and anti-aliasing in the VR Config Menu in a level,
+not in the game's video settings menu. Use the normal DirectX 9 game launch,
+not Steam's Vulkan option or `-vulkan`. The bundled DXVK needs Vulkan 1.3 support
+and a current graphics driver.
 
 ## Steam Launch Parameters
 
 ```
--heapsize 524288 -processheap -high -novid +crosshair 0 -w 1280 -h 720 +mat_queue_mode 0 +mat_vsync 0 +mat_antialias 0 +mat_grain_scale_override 0
+-insecure -heapsize 524288 -processheap -high -novid -windowed
 ```
 
 ## Controls
@@ -105,14 +104,21 @@ get it back.
 - v0.8.1 fixes the first-person body not following the headset, arm IK distortion,
   and a reset-settings button that did nothing.
 
-## New in V.0.8.2
+## Updates V.0.8.2 and V0.8.3
 
-The current publisher release adds optional frame generation, an aim line and
+V.0.8.2 added optional frame generation, an aim line and
 crosshair, and quicker cache reclamation. It fixes muzzle alignment, forward
 ladder climbing, manual-reload interruption, and some shadow and water problems.
 Two-handed grip works without enabling manual reload. VR hands, manual reload,
 object pull and manual throwing are now on by default. The archive's internal
-`manifest.json` calls this build 1.1.7; the GitHub release tag is V.0.8.2.
+`manifest.json` calls that build 1.1.7. V0.8.3 fixes the problem introduced by
+the latest game update and identifies itself internally as 1.1.8. The Hub
+tracks the actual GitHub asset timestamp because a ZIP can be replaced under
+the same tag.
+
+If the game reports "Failed to create D3D device", update your graphics driver,
+check Vulkan 1.3 support and remove forced `-w`, `-h`, fullscreen or refresh-rate
+launch options. The publisher recommends trying windowed/default settings.
 
 ## Notes
 

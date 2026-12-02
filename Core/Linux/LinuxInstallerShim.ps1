@@ -8,6 +8,10 @@
 # application menu. It starts the target through the Hub's Proton launcher
 # (pcvr-hub --proton-run), exactly like "Start in VR".
 
+# Setup helpers can share an already running Wine prefix. They must not wait
+# for that prefix to exit before the tool itself is allowed to start.
+$env:PCVR_HUB_PROTON_PURPOSE='installer'
+
 function global:ConvertTo-PcvrDesktopExecArg {
     param([string]$Value)
     # freedesktop Exec quoting: "..."; a literal backslash is \\\\ (string
@@ -68,6 +72,55 @@ function global:New-Object {
     }
     Microsoft.PowerShell.Utility\New-Object @PSBoundParameters
 }
+
+# pwsh on Linux treats dot-files as hidden: Get-Item, Get-ChildItem and
+# Remove-Item skip them unless -Force is given. The Hub keeps its markers in
+# dot-files (.pcvrhub_version, .pcvr-manual-*, .pcvrhub_*_ownership.csv), so
+# every installer would miss its own receipts. Windows never loads this file.
+foreach ($cmdlet in @('Get-Item', 'Get-ChildItem', 'Remove-Item')) {
+    $global:PSDefaultParameterValues["${cmdlet}:Force"] = $true
+}
+
+# 7-Zip: installers look for 7z.exe (Get-Command, Start-Process, &) with the
+# Windows argument syntax. Linux ships the same program as 7zz (7-Zip) or
+# 7z / 7za (p7zip). A tiny "7z.exe" script on PATH forwards to it, so every
+# installer's 7-Zip path works unchanged. Without any of them Get-SevenZip
+# names the package to install instead of downloading the Windows setup.
+$pcvrSevenZip = $null
+foreach ($pcvrName in @('7zz', '7z', '7za')) {
+    $pcvrCmd = Get-Command $pcvrName -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pcvrCmd) { $pcvrSevenZip = $pcvrCmd.Source; break }
+}
+if ($pcvrSevenZip) {
+    try {
+        $pcvrBin = Join-Path $(if ($env:TEMP) { $env:TEMP } else { [IO.Path]::GetTempPath() }) 'pcvr-linux-bin'
+        [void][IO.Directory]::CreateDirectory($pcvrBin)
+        $pcvrWrapper = Join-Path $pcvrBin '7z.exe'
+        # Installers pass Windows-quoted arguments ("path", -o"dest") through
+        # Start-Process; on Linux those quotes would reach 7-Zip literally.
+        $env:PCVR_LINUX_7ZIP = $pcvrSevenZip
+        $pcvrScript = @'
+#!/bin/sh
+n=$#; i=0
+while [ "$i" -lt "$n" ]; do
+  a=$1; shift
+  case "$a" in
+    -*\"*) a=$(printf '%s' "$a" | tr -d '"');;
+    \"*\") a=${a#\"}; a=${a%\"};;
+  esac
+  set -- "$@" "$a"
+  i=$((i+1))
+done
+exec "$PCVR_LINUX_7ZIP" "$@"
+'@
+        [IO.File]::WriteAllText($pcvrWrapper, $pcvrScript.Replace("`r`n", "`n"))
+        & chmod 755 $pcvrWrapper
+        if ($LASTEXITCODE -eq 0 -and ($env:PATH -split [IO.Path]::PathSeparator) -notcontains $pcvrBin) {
+            $env:PATH = $pcvrBin + [IO.Path]::PathSeparator + $env:PATH
+        }
+    } catch { }
+}
+Remove-Variable pcvrSevenZip, pcvrName, pcvrCmd, pcvrBin, pcvrWrapper, pcvrScript -ErrorAction SilentlyContinue
 
 # Programs the installer starts (setup EXEs, cmd.exe /c x.bat, explorer, ...):
 # the Hub's process shim routes them through Proton or xdg-open. The Hub

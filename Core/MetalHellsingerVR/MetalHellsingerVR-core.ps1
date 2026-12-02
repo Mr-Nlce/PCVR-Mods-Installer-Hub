@@ -147,6 +147,7 @@ Write-Host ""
 Write-Host "  Locating depot folder..." -ForegroundColor White
 
 $steamInstallPath = $null
+if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT)) { $steamInstallPath = $env:PCVR_STEAM_ROOT } # Linux Hub only
 foreach ($reg in @(
     "HKLM:\SOFTWARE\WOW6432Node\Valve\Steam",
     "HKLM:\SOFTWARE\Valve\Steam",

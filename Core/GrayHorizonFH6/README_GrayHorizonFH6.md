@@ -81,3 +81,6 @@ For temporary flat play, untick VR in GrayHorizon Settings. Full removal is cove
 
 The racing line is a suggestion. The guardrail is less flexible.
 
+## Frame pacing in GrayHorizon 1.5
+
+GrayHorizon 1.5.0 adds its own frame generation under half-rate rendering. Enable it through GrayHorizon Settings when you want to try it. If frame rate falls sharply, turn off **Multi-threaded frame handling** in GrayHorizon Settings > Options and compare the same scene. [Publisher release notes](https://github.com/GrayHorizon-mod/Forza-Horizon-VR/releases/tag/v1.5.0)

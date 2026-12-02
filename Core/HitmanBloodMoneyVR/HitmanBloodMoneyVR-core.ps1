@@ -4,7 +4,7 @@ $Host.UI.RawUI.WindowTitle='Hitman: Blood Money VR Installer'
 $script:HBMId='hitman-blood-money-vr'
 $script:HBMRepo='andreystashev/hitman-blood-money-vr-showcase'
 $script:HBMPage='https://github.com/andreystashev/hitman-blood-money-vr-showcase/releases'
-$script:HBMRequired=@('BloodMoneyVR.exe','vr.ini','Collect-Diagnostics.cmd','unins000.exe')
+$script:HBMRequired=@('BloodMoneyVR.exe')
 $script:HBMContract=New-PCVRInstallerContract -Id $script:HBMId -GameName 'Hitman: Blood Money VR' `
     -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $script:HBMPage -Routes @('Current') `
     -RequiredInstalledFileGroups $script:HBMRequired
@@ -59,12 +59,13 @@ function Get-HBMArchiveInfo([string]$Path){
         $zip=[IO.Compression.ZipFile]::OpenRead($Path)
         try{
             $releaseEntry=$zip.GetEntry('release.json')
-            if(-not $releaseEntry -or -not $zip.GetEntry('README-EN.txt')){return $null}
+            if(-not $releaseEntry){return $null}
             $reader=[IO.StreamReader]::new($releaseEntry.Open())
             try{$release=$reader.ReadToEnd()|ConvertFrom-Json}finally{$reader.Dispose()}
             $version=[string]$release.version
             $setup=[string]$release.installer
-            if(-not(Test-IsTrackableInstalledVersion $version) -or $setup -notmatch '^BloodMoneyVR-[0-9]+(?:\.[0-9]+)+-Setup\.exe$' -or
+            if(-not(Test-IsTrackableInstalledVersion $version) -or $setup -notmatch '(?i)\.exe$' -or
+                $setup -match '(^[\\/]|^[A-Za-z]:|(^|[\\/])\.\.($|[\\/]))' -or
                 -not $zip.GetEntry($setup)){return $null}
             return [pscustomobject]@{Version=$version;SetupName=$setup}
         }finally{$zip.Dispose()}
@@ -208,7 +209,7 @@ function Invoke-HBMInstaller {
             if($env:PCVR_HUB_TEST_MODE -eq '1'){
                 if($env:PCVR_HBM_TEST_PREPARE -eq '1'){
                     [void][IO.Directory]::CreateDirectory($runtimeDefault)
-                    foreach($name in $script:HBMRequired){[IO.File]::WriteAllText((Join-Path $runtimeDefault $name),'fixture')}
+                    foreach($name in @('BloodMoneyVR.exe','vr.ini','Collect-Diagnostics.cmd','unins000.exe')){[IO.File]::WriteAllText((Join-Path $runtimeDefault $name),'fixture')}
                 }
                 $exitCode=0
             }else{

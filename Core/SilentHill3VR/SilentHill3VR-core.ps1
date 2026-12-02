@@ -155,7 +155,7 @@ function Install-Component([string]$Name,[string]$PayloadRoot,[string]$GameRoot,
     $newPaths = New-Object 'System.Collections.Generic.List[string]'
     $payloadPrefix = $PayloadRoot.TrimEnd('\')
     foreach ($file in @(Get-ChildItem -LiteralPath $PayloadRoot -Recurse -File)) {
-        $relative = $file.FullName.Substring($payloadPrefix.Length).TrimStart('\')
+        $relative = $file.FullName.Substring($payloadPrefix.Length).TrimStart('\','/')
         [void]$newPaths.Add($relative)
         $destination = Join-Path $GameRoot $relative
         $parent = Split-Path -Parent $destination
@@ -304,7 +304,7 @@ try {
         Write-OK "PC Fix already present; it is left untouched."
     } else {
         Install-Component -Name "PCFix" -PayloadRoot $pcRoot -GameRoot $gamePath -Rows $rows
-        $pcBinaries = @(Get-ChildItem -LiteralPath $pcRoot -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($pcRoot.TrimEnd('\').Length).TrimStart('\') })
+        $pcBinaries = @(Get-ChildItem -LiteralPath $pcRoot -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($pcRoot.TrimEnd('\').Length).TrimStart('\','/') })
         [void]$recoverySpecs.Add([pscustomobject]@{ Name="PCFix"; Archive=$pcArchive; Password=$PC_FIX_PASSWORD; Marker="Silent_Hill_3_PC_Fix.dll"; Relatives=$pcBinaries })
         Write-OK "PC Fix 2.8.5 installed."
     }
@@ -314,7 +314,7 @@ try {
         Write-OK "Camera Mod already present; it is left untouched."
     } else {
         Install-Component -Name "Camera" -PayloadRoot $cameraRoot -GameRoot $gamePath -Rows $rows
-        $cameraBinaries = @(Get-ChildItem -LiteralPath $cameraRoot -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($cameraRoot.TrimEnd('\').Length).TrimStart('\') })
+        $cameraBinaries = @(Get-ChildItem -LiteralPath $cameraRoot -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($cameraRoot.TrimEnd('\').Length).TrimStart('\','/') })
         [void]$recoverySpecs.Add([pscustomobject]@{ Name="Camera"; Archive=$cameraArchive; Password=""; Marker="dsound.dll"; Relatives=$cameraBinaries })
         Write-OK "Camera Mod v1.0 installed."
     }
@@ -322,7 +322,7 @@ try {
     Write-Step 4 5 "Downloading and installing the newest VR release"
     Write-Info "Newest usable release: $($release.Tag)"
     Install-Component -Name "VR" -PayloadRoot $vrRoot -GameRoot $gamePath -Rows $rows -KeepFiles @("sh3vr.ini","sh3vr_weapons.ini")
-    $vrBinaries = @(Get-ChildItem -LiteralPath $vrRoot -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($vrRoot.TrimEnd('\').Length).TrimStart('\') })
+    $vrBinaries = @(Get-ChildItem -LiteralPath $vrRoot -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($vrRoot.TrimEnd('\').Length).TrimStart('\','/') })
     [void]$recoverySpecs.Add([pscustomobject]@{ Name="VR"; Archive=$vrArchive; Password=""; Marker="dinput8.dll"; Relatives=$vrBinaries })
     if (-not (Test-Path -LiteralPath (Join-Path $gamePath "dinput8.dll") -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $gamePath "sh3vr_host64.exe") -PathType Leaf)) { throw "Installation verification failed: the VR loader or host is missing." }
 

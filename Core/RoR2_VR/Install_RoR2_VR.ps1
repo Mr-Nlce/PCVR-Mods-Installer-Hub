@@ -8,18 +8,19 @@ $ErrorActionPreference = "Stop"
 # Load shared installer safety helpers (Invoke-DownloadOrFallback,
 # Expand-ArchiveOrFallback, Invoke-InstallerFallback)
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
 
 # -------------------------------------------------------
 # Option 1 - current Steam build, resolved recursively from
 # Thunderstore.  The snapshot is a last-known-good fallback only;
-# a working API always wins and every manifest supplies the exact
-# versions of its own dependencies.
+# a working API always wins. Current manifest dependency versions are
+# minimum requirements; each dependency is resolved to its current release.
 # -------------------------------------------------------
 $CURRENT_AUTHOR   = "Blowntobytes"
 $CURRENT_PACKAGE  = "Resurrected_VRMod"
-$CURRENT_FALLBACK_VERSION = "1.0.4"
-$CURRENT_FALLBACK_URL = "https://github.com/Blowntobytes/RoR2VRMod/releases/download/v1.0.4/Blowntobytes-Resurrected_VRMod-1.0.4.zip"
-$CURRENT_FALLBACK_CDN_URL = "https://gcdn.thunderstore.io/live/repository/packages/Blowntobytes-Resurrected_VRMod-1.0.4.zip"
+$CURRENT_FALLBACK_VERSION = "1.1.2"
+$CURRENT_FALLBACK_URL = "https://github.com/Blowntobytes/RoR2VRMod/releases/download/v1.1.2/Blowntobytes-Resurrected_VRMod-1.1.2.zip"
+$CURRENT_FALLBACK_CDN_URL = "https://gcdn.thunderstore.io/live/repository/packages/Blowntobytes-Resurrected_VRMod-1.1.2.zip"
 
 # -------------------------------------------------------
 # Option 2 - last confirmed current pairing, frozen in its own depot.
@@ -34,20 +35,14 @@ $CONFIRMED_MAIN_INFO = [pscustomobject]@{
     DownloadUrl="https://thunderstore.io/package/download/$CURRENT_AUTHOR/$CURRENT_PACKAGE/$CONFIRMED_MOD_VERSION/"
     Deprecated=$false
 }
-# The package manifest bundled with Resurrected VRMod 1.0.4 still points at
-# an obsolete dependency graph. The mod author's published r2modman profile
-# supplies these newer packages; most importantly, RoR2BepInExPack 1.43.0
-# supplies Newtonsoft.Json 12.0.0.0, which VRMod.dll and VRAPI.dll require at
-# runtime. Treat these as compatibility floors for Current: a future main
-# package manifest may raise a version, but can never downgrade below the
-# known-working author profile.
-$AUTHOR_PROFILE_CODE = '01a076cc-d897-138e-a2d2-fdaed4aa561b'
-$CURRENT_COMPATIBILITY_FLOOR = @(
-    [pscustomobject]@{ Author='RiskofThunder'; Name='RoR2BepInExPack';             Version='1.43.0'; Url='https://gcdn.thunderstore.io/live/repository/packages/RiskofThunder-RoR2BepInExPack-1.43.0.zip'; RequiredBy='Blowntobytes author profile' }
-    [pscustomobject]@{ Author='RiskofThunder'; Name='FixPluginTypesSerialization'; Version='1.0.4';  Url='https://gcdn.thunderstore.io/live/repository/packages/RiskofThunder-FixPluginTypesSerialization-1.0.4.zip'; RequiredBy='Blowntobytes author profile' }
-    [pscustomobject]@{ Author='RiskofThunder'; Name='BepInEx_GUI';                 Version='3.0.3';  Url='https://gcdn.thunderstore.io/live/repository/packages/RiskofThunder-BepInEx_GUI-3.0.3.zip'; RequiredBy='Blowntobytes author profile' }
-    [pscustomobject]@{ Author='pseudopulse';    Name='SeekersPatcher';              Version='1.4.1';  Url='https://gcdn.thunderstore.io/live/repository/packages/pseudopulse-SeekersPatcher-1.4.1.zip'; RequiredBy='Blowntobytes author profile' }
-    [pscustomobject]@{ Author='score';          Name='MiscFixes';                   Version='1.5.9';  Url='https://gcdn.thunderstore.io/live/repository/packages/score-MiscFixes-1.5.9.zip'; RequiredBy='Blowntobytes author profile' }
+# Historical requirements belong only to the frozen game-1.4.1 Depot.
+# Current follows the live package manifests and current dependency metadata.
+$CONFIRMED_COMPATIBILITY_REQUIREMENTS = @(
+    [pscustomobject]@{ Author='RiskofThunder'; Name='RoR2BepInExPack';             Version='1.43.0'; Url='https://gcdn.thunderstore.io/live/repository/packages/RiskofThunder-RoR2BepInExPack-1.43.0.zip'; RequiredBy='frozen game 1.4.1 snapshot' }
+    [pscustomobject]@{ Author='RiskofThunder'; Name='FixPluginTypesSerialization'; Version='1.0.4';  Url='https://gcdn.thunderstore.io/live/repository/packages/RiskofThunder-FixPluginTypesSerialization-1.0.4.zip'; RequiredBy='frozen game 1.4.1 snapshot' }
+    [pscustomobject]@{ Author='RiskofThunder'; Name='BepInEx_GUI';                 Version='3.0.3';  Url='https://gcdn.thunderstore.io/live/repository/packages/RiskofThunder-BepInEx_GUI-3.0.3.zip'; RequiredBy='frozen game 1.4.1 snapshot' }
+    [pscustomobject]@{ Author='pseudopulse';    Name='SeekersPatcher';              Version='1.4.1';  Url='https://gcdn.thunderstore.io/live/repository/packages/pseudopulse-SeekersPatcher-1.4.1.zip'; RequiredBy='frozen game 1.4.1 snapshot' }
+    [pscustomobject]@{ Author='score';          Name='MiscFixes';                   Version='1.5.9';  Url='https://gcdn.thunderstore.io/live/repository/packages/score-MiscFixes-1.5.9.zip'; RequiredBy='frozen game 1.4.1 snapshot' }
 )
 # Exact package versions of the dependency graph paired with game 1.4.1.
 # These versioned publisher URLs keep the confirmed route reproducible even
@@ -70,6 +65,11 @@ $LEGACY_MODS = @(
     @{ Author="RiskofThunder"; Name="HookGenPatcher";             Version="1.2.3";    Type="patchers" },
     @{ Author="DrBibop";       Name="VRMod";                      Version="2.9.2";    Type="plugins"  }
 )
+$LEGACY_PACKAGE_PINS = @{}
+foreach($legacyPackage in $LEGACY_MODS){
+    $identity=($legacyPackage.Author+'-'+$legacyPackage.Name+'-'+$legacyPackage.Version).ToLowerInvariant()
+    $LEGACY_PACKAGE_PINS[$identity]=@{Url=('https://gcdn.thunderstore.io/live/repository/packages/'+$legacyPackage.Author+'-'+$legacyPackage.Name+'-'+$legacyPackage.Version+'.zip')}
+}
 
 # Steam Depot details
 $DEPOT_APPID    = "632360"
@@ -133,11 +133,12 @@ function Set-InstalledTSVersion {
 function Get-TSPackageInfo {
     param([string]$Author, [string]$Name)
     foreach ($url in @(
-        "https://thunderstore.io/api/experimental/package/$Author/$Name/",
-        "https://web.archive.org/web/0/https://thunderstore.io/api/experimental/package/$Author/$Name/"
+        "https://thunderstore.io/api/experimental/package/$Author/$Name/"
     )) {
         try {
-            $data = (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop).Content | ConvertFrom-Json
+            $oldProgress=$ProgressPreference
+            try {$ProgressPreference='SilentlyContinue';$data=Invoke-RestMethod -Uri $url -TimeoutSec 10 -ErrorAction Stop}
+            finally {$ProgressPreference=$oldProgress}
             if ($data -and $data.latest -and $data.latest.version_number) {
                 return [pscustomobject]@{
                     Author      = $Author
@@ -159,7 +160,7 @@ function ConvertFrom-TSDependency {
     $version = [string]$parts[-1]
     $author  = [string]$parts[0]
     $name    = [string](($parts[1..($parts.Count - 2)]) -join '-')
-    if (-not $author -or -not $name -or -not $version) { return $null }
+    if (-not $author -or -not $name -or $version -notmatch '^\d+\.\d+\.\d+$') { return $null }
     return [pscustomobject]@{ Author=$author; Name=$name; Version=$version; RequiredBy=$RequiredBy }
 }
 
@@ -171,7 +172,7 @@ function Compare-TSVersion {
 }
 
 function Get-TSPackageArchive {
-    param($Requirement, [string]$TempDir, [switch]$MainPackage, [switch]$PinnedSnapshot)
+    param($Requirement, [string]$TempDir, [switch]$MainPackage, [switch]$PinnedSnapshot, [hashtable]$PackagePins=$CONFIRMED_PACKAGE_PINS)
     $author  = [string]$Requirement.Author
     $name    = [string]$Requirement.Name
     $version = [string]$Requirement.Version
@@ -180,21 +181,13 @@ function Get-TSPackageArchive {
     $primary = "https://thunderstore.io/package/download/$author/$name/$version/"
     $urls = @($primary)
     $pinKey = "$author-$name-$version".ToLowerInvariant()
-    if ($PinnedSnapshot -and $CONFIRMED_PACKAGE_PINS.ContainsKey($pinKey)) {
-        $pin = $CONFIRMED_PACKAGE_PINS[$pinKey]
+    if ($PinnedSnapshot -and $PackagePins.ContainsKey($pinKey)) {
+        $pin = $PackagePins[$pinKey]
         # Pinning is provided by the exact package version and its publisher
         # URL. A stored fingerprint must never reject the package.
         $urls += [string]$pin.Url
     }
-    $floor = @($CURRENT_COMPATIBILITY_FLOOR | Where-Object {
-        $_.Author -eq $author -and $_.Name -eq $name -and $_.Version -eq $version
-    } | Select-Object -First 1)
-    if ($floor.Count -gt 0) {
-        # Exact publisher CDN fallback for the compatibility floor documented
-        # by the author's profile. This is a route fallback, never an identity
-        # or fingerprint gate.
-        $urls += [string]$floor[0].Url
-    }
+    $urls += "https://gcdn.thunderstore.io/live/repository/packages/$key-$version.zip"
     if (-not $PinnedSnapshot -and $MainPackage -and $version -eq $CURRENT_FALLBACK_VERSION) {
         # These are two publisher-controlled routes for the same moving Current
         # package. They are ordinary download fallbacks; no reviewed hash, byte
@@ -225,8 +218,26 @@ function Expand-TSPackage {
     try { return (Get-Content -LiteralPath $manifestPath -Raw -ErrorAction Stop | ConvertFrom-Json) } catch { return $null }
 }
 
+function Test-TSPackageGraph {
+    param([hashtable]$Packages)
+    $visiting=@{};$visited=@{}
+    function Visit-PackageNode([string]$Key){
+        if($visiting.ContainsKey($Key)){throw ('Cyclic publisher dependency graph at '+$Key)}
+        if($visited.ContainsKey($Key)){return}
+        if(-not $Packages.ContainsKey($Key)){throw ('Missing publisher dependency '+$Key)}
+        $visiting[$Key]=$true
+        foreach($raw in @($Packages[$Key].Dependencies)){
+            $dependency=ConvertFrom-TSDependency -Dependency $raw
+            if(-not $dependency){throw ('Invalid publisher dependency '+$raw)}
+            Visit-PackageNode ($dependency.Author+'-'+$dependency.Name).ToLowerInvariant()
+        }
+        [void]$visiting.Remove($Key);$visited[$Key]=$true
+    }
+    foreach($key in $Packages.Keys){Visit-PackageNode $key}
+}
+
 function Resolve-CurrentPackageSet {
-    param($MainInfo, [string]$TempDir, [array]$CompatibilityRequirements = @(), [switch]$PinnedSnapshot)
+    param($MainInfo, [string]$TempDir, [array]$CompatibilityRequirements = @(), [switch]$PinnedSnapshot, [hashtable]$PackagePins=$CONFIRMED_PACKAGE_PINS)
     $queue = New-Object 'System.Collections.Generic.Queue[object]'
     $queue.Enqueue([pscustomobject]@{ Author=$MainInfo.Author; Name=$MainInfo.Name; Version=$MainInfo.Version; RequiredBy='Risk of Rain 2 VR'; Main=$true })
     foreach ($compatibilityRequirement in @($CompatibilityRequirements)) {
@@ -240,6 +251,7 @@ function Resolve-CurrentPackageSet {
     }
     $resolved = @{}
     $failed = New-Object Collections.Generic.List[string]
+    $packageSequence = 0
 
     while ($queue.Count -gt 0) {
         $requirement = $queue.Dequeue()
@@ -248,11 +260,37 @@ function Resolve-CurrentPackageSet {
             if ((Compare-TSVersion -Left ([string]$resolved[$key].Version) -Right ([string]$requirement.Version)) -ge 0) { continue }
         }
 
+        if ($PinnedSnapshot) {
+            $pins=@($PackagePins.Keys | Where-Object { $_.StartsWith($key+'-',[StringComparison]::OrdinalIgnoreCase) })
+            if($pins.Count -ne 1){$failed.Add($key+': the frozen Depot has no unique package pin');continue}
+            $pinnedVersion=$pins[0].Substring($key.Length+1)
+            if((Compare-TSVersion $pinnedVersion ([string]$requirement.Version)) -lt 0){$failed.Add($key+': the Depot pin is below its publisher requirement');continue}
+            $requirement.Version=$pinnedVersion
+        }
+
+        if (-not $PinnedSnapshot -and -not $requirement.Main) {
+            $current = Get-TSPackageInfo -Author $requirement.Author -Name $requirement.Name
+            if (-not $current -or -not $current.Version) {
+                Write-Warn "Could not check the current Thunderstore release of $($requirement.Author)-$($requirement.Name). Retry this option when the package service is reachable. No old profile version was substituted."
+                $failed.Add("$($requirement.Author)-$($requirement.Name): current metadata unavailable")
+                continue
+            }
+            if ((Compare-TSVersion -Left ([string]$current.Version) -Right ([string]$requirement.Version)) -lt 0) {
+                Write-Warn "The current $($requirement.Name) release is below the publisher's required minimum $($requirement.Version). No package was copied."
+                $failed.Add("$($requirement.Author)-$($requirement.Name): current release below required minimum")
+                continue
+            }
+            $requirement.Version = [string]$current.Version
+        }
+
         Write-Info "Resolving $($requirement.Author)-$($requirement.Name) $($requirement.Version) (required by $($requirement.RequiredBy))"
-        $zip = Get-TSPackageArchive -Requirement $requirement -TempDir $TempDir -MainPackage:([bool]$requirement.Main) -PinnedSnapshot:$PinnedSnapshot
+        $zip = Get-TSPackageArchive -Requirement $requirement -TempDir $TempDir -MainPackage:([bool]$requirement.Main) -PinnedSnapshot:$PinnedSnapshot -PackagePins $PackagePins
         if ([string]$zip -eq 'quit') { return [pscustomobject]@{ Quit=$true; Packages=@(); Failed=@() } }
         if (-not $zip) { $failed.Add("$($requirement.Author)-$($requirement.Name) $($requirement.Version)"); continue }
-        $extract = Join-Path $TempDir ("extract-" + $key + '-' + $requirement.Version)
+        do {
+            $extract = Join-Path $TempDir ('p' + $packageSequence.ToString('x'))
+            $packageSequence++
+        } while (Test-Path -LiteralPath $extract)
         $manifest = Expand-TSPackage -ArchivePath $zip -Destination $extract -Label "$($requirement.Name) $($requirement.Version)"
         if ([string]$manifest -eq 'quit') { return [pscustomobject]@{ Quit=$true; Packages=@(); Failed=@() } }
         if (-not $manifest) {
@@ -268,7 +306,9 @@ function Resolve-CurrentPackageSet {
             }
         }
 
-        $status = Get-TSPackageInfo -Author $requirement.Author -Name $requirement.Name
+        # Reuse the same live metadata that selected this package. A second
+        # request can drift mid-resolution and needlessly repeats every call.
+        $status = if($PinnedSnapshot){$null}elseif($requirement.Main){$MainInfo}else{$current}
         $resolved[$key] = [pscustomobject]@{
             Key        = "$($requirement.Author)-$($requirement.Name)"
             Author     = [string]$requirement.Author
@@ -278,188 +318,157 @@ function Resolve-CurrentPackageSet {
             Extract    = $extract
             Deprecated = [bool]($status -and $status.Deprecated)
             Main       = [bool]$requirement.Main
+            Dependencies = @($manifest.dependencies)
         }
         foreach ($dependency in @($manifest.dependencies)) {
             $parsed = ConvertFrom-TSDependency -Dependency ([string]$dependency) -RequiredBy ([string]$requirement.Name)
             if ($parsed) { $queue.Enqueue($parsed) }
+            else { $failed.Add($key+': invalid publisher dependency '+[string]$dependency) }
         }
     }
+    if(-not $failed.Count){try{Test-TSPackageGraph -Packages $resolved}catch{$failed.Add($_.Exception.Message)}}
     return [pscustomobject]@{ Quit=$false; Packages=@($resolved.Values); Failed=@($failed) }
 }
 
-function Install-TSResolvedPackage {
-    param($Package, [string]$GamePath)
-    $source = [string]$Package.Extract
-    $metadata = @('manifest.json','README.md','CHANGELOG.md','INSTALL.txt','LICENSE','LICENSE.md','icon.png')
-    $handled = @{}
-
-    $wrapper = Join-Path $source 'BepInExPack'
-    if (Test-Path -LiteralPath $wrapper -PathType Container) {
-        $null = Merge-DirectoryTreeVerified -Source $wrapper -Destination $GamePath -Label "$($Package.Name) loader files" `
-            -KeepExistingRelativePaths @('BepInEx\config')
-        $handled['BepInExPack'] = $true
-    }
-    $bepRoot = Join-Path $source 'BepInEx'
-    if (Test-Path -LiteralPath $bepRoot -PathType Container) {
-        $null = Merge-DirectoryTreeVerified -Source $bepRoot -Destination (Join-Path $GamePath 'BepInEx') `
-            -Label "$($Package.Name) BepInEx files" -KeepExistingRelativePaths @('config')
-        $handled['BepInEx'] = $true
-    }
-    foreach ($route in @('plugins','patchers','core','monomod','config')) {
-        $routeSource = Join-Path $source $route
-        if (Test-Path -LiteralPath $routeSource -PathType Container) {
-            $routeDestination = Join-Path $GamePath "BepInEx\$route"
-            if ($route -eq 'plugins' -and $Package.Name -eq 'RoR2BepInExPack') {
-                # The current BepInEx preloader deliberately deletes the old
-                # bare BepInEx\plugins\RoR2BepInExPack layout during startup.
-                # r2modman installs this package below its package key, so keep
-                # the exact manager layout and the Newtonsoft dependency alive.
-                $routeDestination = Join-Path $routeDestination $Package.Key
-            }
-            if ($route -eq 'config') {
-                # Config is user-owned after first launch. Supply defaults only
-                # where the package has no existing counterpart; never replace
-                # a player's settings while updating the mod or dependencies.
-                foreach ($configFile in @(Get-ChildItem -LiteralPath $routeSource -File -Recurse -Force)) {
-                    $relative = $configFile.FullName.Substring($routeSource.Length).TrimStart([char[]]'\/')
-                    $target = Join-Path $routeDestination $relative
-                    if (Test-Path -LiteralPath $target -PathType Leaf) {
-                        Write-Info "Keeping existing config: BepInEx\config\$relative"
-                        continue
-                    }
-                    $null = Merge-PathItemVerified -Source $configFile.FullName -Destination $target `
-                        -Label "$($Package.Name) config $relative"
-                }
-            } else {
-                $null = Merge-DirectoryTreeVerified -Source $routeSource -Destination $routeDestination `
-                    -Label "$($Package.Name) $route files"
-            }
-            $handled[$route] = $true
+function Get-TSPackageInstallLayout {
+    param($Package)
+    $source=[string]$Package.Extract;$handled=@{}
+    $metadata=@('manifest.json','README.md','CHANGELOG.md','INSTALL.txt','LICENSE','LICENSE.md','icon.png')
+    foreach($root in @(@{Name='BepInExPack';Target='';Kind='Loader'},@{Name='BepInEx';Target='BepInEx';Kind='BepInEx'})){
+        $path=Join-Path $source $root.Name
+        if(Test-Path -LiteralPath $path -PathType Container){
+            [pscustomobject]@{Source=$path;TargetRelative=$root.Target;Kind=$root.Kind;KeepConfig=$true}
+            $handled[$root.Name]=$true
         }
     }
+    foreach($route in @('plugins','patchers','core','monomod','config')){
+        $path=Join-Path $source $route
+        if(-not(Test-Path -LiteralPath $path -PathType Container)){continue}
+        $target='BepInEx\'+$route
+        if($route -eq 'plugins' -and $Package.Name -eq 'RoR2BepInExPack'){$target+='\'+$Package.Key}
+        [pscustomobject]@{Source=$path;TargetRelative=$target;Kind=$(if($route -eq 'config'){'Config'}else{'Runtime'});KeepConfig=($route -eq 'config')}
+        $handled[$route]=$true
+    }
+    foreach($item in @(Get-ChildItem -LiteralPath $source -Force | Where-Object {$_.Name -notin $metadata -and -not $handled.ContainsKey($_.Name)})){
+        [pscustomobject]@{Source=$item.FullName;TargetRelative=('BepInEx\plugins\'+$Package.Key+'\'+$item.Name);Kind='Loose';KeepConfig=$false}
+    }
+}
 
-    $loose = @(Get-ChildItem -LiteralPath $source -Force | Where-Object {
-        $_.Name -notin $metadata -and -not $handled.ContainsKey($_.Name)
-    })
-    if ($loose.Count -gt 0) {
-        $pluginDir = Join-Path $GamePath "BepInEx\plugins\$($Package.Key)"
-        foreach ($item in $loose) {
-            $null = Merge-PathItemVerified -Source $item.FullName -Destination (Join-Path $pluginDir $item.Name) `
-                -Label "$($Package.Name) $($item.Name)"
+function Get-TSPackageRuntimeFiles {
+    param($Package)
+    foreach($mapping in @(Get-TSPackageInstallLayout $Package)){
+        if($mapping.Kind -eq 'Config'){continue}
+        $isFile=[IO.File]::Exists($mapping.Source)
+        $files=if($isFile){@(Get-Item -LiteralPath $mapping.Source)}else{@(Get-ChildItem -LiteralPath $mapping.Source -Recurse -File -Force)}
+        foreach($file in $files){
+            $tail=if($isFile){''}else{$file.FullName.Substring($mapping.Source.TrimEnd('\').Length+1)}
+            $relative=if($tail -and $mapping.TargetRelative){$mapping.TargetRelative+'\'+$tail}elseif($tail){$tail}else{$mapping.TargetRelative}
+            if($relative -like 'BepInEx\config\*'){continue}
+            # Executable assemblies, native components and data read by these
+            # packages come from the selected archives. Personal config remains
+            # independently preserved, and package documentation is not a gate.
+            if($file.Extension -in '.dll','.exe','.so','.dylib','.bundle','.bin','.dat','.json','.config','.ini','.cfg'){$relative}
         }
     }
 }
+
+function Install-TSResolvedPackage {
+    param($Package,[string]$GamePath)
+    foreach($mapping in @(Get-TSPackageInstallLayout $Package)){
+        $destination=if($mapping.TargetRelative){Join-Path $GamePath $mapping.TargetRelative}else{$GamePath}
+        if($mapping.Kind -eq 'Config'){
+            foreach($file in @(Get-ChildItem -LiteralPath $mapping.Source -Recurse -File -Force)){
+                $relative=$file.FullName.Substring($mapping.Source.TrimEnd('\').Length+1)
+                $target=Join-Path $destination $relative
+                if(Test-Path -LiteralPath $target -PathType Leaf){Write-Info ('Keeping existing config: BepInEx\config\'+$relative);continue}
+                [void](Merge-PathItemVerified -Source $file.FullName -Destination $target -Label ($Package.Name+' config '+$relative))
+            }
+        }elseif($mapping.Kind -eq 'Loose'){
+            [void](Merge-PathItemVerified -Source $mapping.Source -Destination $destination -Label ($Package.Name+' '+[IO.Path]::GetFileName($mapping.Source)))
+        }else{
+            $mergeArguments=@{Source=$mapping.Source;Destination=$destination;Label=($Package.Name+' '+$mapping.Kind+' files')}
+            if($mapping.Kind -eq 'Loader'){$mergeArguments.KeepExistingRelativePaths=@('BepInEx\config')}
+            elseif($mapping.Kind -eq 'BepInEx'){$mergeArguments.KeepExistingRelativePaths=@('config')}
+            [void](Merge-DirectoryTreeVerified @mergeArguments)
+        }
+    }
+}
+
 
 function Install-ResolvedModSet {
     param(
-        [string]$GamePath,
-        $MainInfo,
-        [string]$PathFile,
-        [string]$VersionFile,
-        [string]$TempLabel = 'Current',
-        [array]$CompatibilityRequirements = @(),
-        [switch]$PinnedSnapshot
+        [string]$GamePath, $MainInfo, [string]$PathFile, [string]$VersionFile,
+        [string]$TempLabel='Current', [array]$CompatibilityRequirements=@(),
+        [switch]$PinnedSnapshot, [string]$ReceiptRoot=$PSScriptRoot, [hashtable]$PackagePins=$CONFIRMED_PACKAGE_PINS
     )
-    $tempDir = Join-Path $env:TEMP ("RoR2$TempLabel" + [IO.Path]::GetRandomFileName())
-    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
-    $resolution = Resolve-CurrentPackageSet -MainInfo $MainInfo -TempDir $tempDir `
-        -CompatibilityRequirements $CompatibilityRequirements -PinnedSnapshot:$PinnedSnapshot
-    if ($resolution.Quit) {
-        try { Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue } catch {}
-        return [pscustomobject]@{ Quit=$true; Packages=@(); Failed=@() }
-    }
-    $deprecated = @($resolution.Packages | Where-Object Deprecated)
-    if ($deprecated.Count -gt 0) {
-        Write-Warn "Thunderstore currently marks these required packages DEPRECATED:"
-        foreach ($pkg in $deprecated) { Write-Host "      $($pkg.Key) $($pkg.Version)" -ForegroundColor Yellow }
-    } else {
-        Write-OK "The complete resolved package chain is not deprecated."
-    }
-
-    $failed = @($resolution.Failed)
-    $ordered = @($resolution.Packages | Sort-Object @{Expression={ if ($_.Name -eq 'BepInExPack') { 0 } elseif ($_.Main) { 20 } else { 10 } }}, Name)
-    $copiedPackages = @()
-    foreach ($pkg in $ordered) {
-        try {
-            Install-TSResolvedPackage -Package $pkg -GamePath $GamePath
-            $copiedPackages += $pkg
-            Write-OK "$($pkg.Key) $($pkg.Version) files copied."
-        } catch {
-            Write-Fail "$($pkg.Key) failed: $($_.Exception.Message)"
-            $failed += "$($pkg.Key) $($pkg.Version)"
+    $tempDir=Join-Path $env:TEMP ('r2-'+[IO.Path]::GetRandomFileName())
+    [void][IO.Directory]::CreateDirectory($tempDir)
+    try {
+        $resolution=Resolve-CurrentPackageSet -MainInfo $MainInfo -TempDir $tempDir -CompatibilityRequirements $CompatibilityRequirements -PinnedSnapshot:$PinnedSnapshot -PackagePins $PackagePins
+        if($resolution.Quit){return [pscustomobject]@{Quit=$true;Packages=@();Failed=@()}}
+        $failed=@($resolution.Failed)
+        # Resolve and inspect the whole graph before the first game-file write.
+        if($failed.Count){return [pscustomobject]@{Quit=$false;Packages=@($resolution.Packages);Failed=$failed}}
+        if(@(Get-Process -Name 'Risk of Rain 2' -ErrorAction SilentlyContinue).Count){throw 'Risk of Rain 2 is running. Close the game completely, then choose Retry.'}
+        $ordered=@($resolution.Packages|Sort-Object @{Expression={if($_.Name -eq 'BepInExPack'){0}elseif($_.Main){20}else{10}}},Name)
+        $main=@($ordered|Where-Object Main)
+        if($main.Count -ne 1 -or -not $ordered.Count){throw 'The publisher dependency graph has no unique main VR package.'}
+        $proofRelative=@($ordered|ForEach-Object {Get-TSPackageRuntimeFiles $_}|Sort-Object -Unique)
+        if($PinnedSnapshot){$proofRelative+=@('steam_appid.txt')}
+        if(-not $proofRelative.Count){throw 'The selected publisher packages contain no functional runtime files.'}
+        $completionRoute=if($TempLabel -eq 'Confirmed'){'Depot'}else{$TempLabel}
+        $contract=New-PCVRInstallerContract -Id 'risk-of-rain-2' -GameName 'Risk of Rain 2 VR' -Acquisition Thunderstore -Routes @($completionRoute) -RequiredInstalledFileGroups $proofRelative -AntivirusNotice
+        if(@($ordered|Where-Object Deprecated).Count){Write-Warn 'Thunderstore marks a selected dependency deprecated. Review the publisher instructions before playing.'}
+        if(-not(Test-InstallerTargetWritable -TargetPath $GamePath)){throw ('The game folder is not writable: '+$GamePath)}
+        if($PinnedSnapshot){
+            # Steam identity is part of this Depot's executable launch route,
+            # not an optional action after a success receipt has been written.
+            Write-PCVRAtomicText -Path (Join-Path $GamePath 'steam_appid.txt') -Value '632360'
         }
-    }
-    $proofRelative = @(
-        'winhttp.dll',
-        'BepInEx\plugins\VRMod.dll',
-        'BepInEx\patchers\VRPatcher.dll',
-        'BepInEx\patchers\Bepinex.MonoMod.HookGenPatcher\BepInEx.MonoMod.HookGenPatcher.dll',
-        'BepInEx\plugins\RiskofThunder-RoR2BepInExPack\RoR2BepInExPack\RoR2BepInExPack.dll',
-        'BepInEx\plugins\RiskofThunder-RoR2BepInExPack\RoR2BepInExPack\Newtonsoft.Json.dll'
-    )
-    $proofPaths = @($proofRelative | ForEach-Object { Join-Path $GamePath $_ })
-    $missingImmediately = @($proofRelative | Where-Object {
-        -not (Test-Path -LiteralPath (Join-Path $GamePath $_) -PathType Leaf)
-    })
-    if ($missingImmediately.Count -gt 0) {
-        $failed += $missingImmediately
-    } elseif ($failed.Count -eq 0) {
-        # The old installer committed Thunderstore receipts immediately after
-        # copying. A delayed scanner could then remove VRMod.dll while the Hub
-        # continued to treat the orphaned receipt as a complete installation.
-        # Keep all downloaded archives until the survival check has passed and
-        # restore each required file from its owning publisher archive, staged
-        # inside the game folder after the user adds an exclusion.
-        $mainPackage = @($copiedPackages | Where-Object Main | Select-Object -First 1)
-        $loaderPackage = @($copiedPackages | Where-Object Name -eq 'BepInExPack' | Select-Object -First 1)
-        $hookPackage = @($copiedPackages | Where-Object Name -eq 'HookGenPatcher' | Select-Object -First 1)
-        $runtimePackage = @($copiedPackages | Where-Object Name -eq 'RoR2BepInExPack' | Select-Object -First 1)
-        $recover = {
-            if ($loaderPackage) {
-                [void](Restore-FromArchiveInGameFolder -ArchivePath $loaderPackage.Archive -GameDir $GamePath `
-                    -Paths @((Join-Path $GamePath 'winhttp.dll')))
-            }
-            if ($mainPackage) {
-                [void](Restore-FromArchiveInGameFolder -ArchivePath $mainPackage.Archive -GameDir $GamePath `
-                    -Paths @(
-                        (Join-Path $GamePath 'BepInEx\plugins\VRMod.dll'),
-                        (Join-Path $GamePath 'BepInEx\patchers\VRPatcher.dll')
-                    ))
-            }
-            if ($hookPackage) {
-                [void](Restore-FromArchiveInGameFolder -ArchivePath $hookPackage.Archive -GameDir $GamePath `
-                    -Paths @((Join-Path $GamePath 'BepInEx\patchers\Bepinex.MonoMod.HookGenPatcher\BepInEx.MonoMod.HookGenPatcher.dll')))
-            }
-            if ($runtimePackage) {
-                [void](Restore-FromArchiveInGameFolder -ArchivePath $runtimePackage.Archive -GameDir $GamePath `
-                    -Paths @(
-                        (Join-Path $GamePath 'BepInEx\plugins\RiskofThunder-RoR2BepInExPack\RoR2BepInExPack\RoR2BepInExPack.dll'),
-                        (Join-Path $GamePath 'BepInEx\plugins\RiskofThunder-RoR2BepInExPack\RoR2BepInExPack\Newtonsoft.Json.dll')
-                    ))
+        foreach($pkg in $ordered){
+            try {Install-TSResolvedPackage -Package $pkg -GamePath $GamePath;Write-OK ($pkg.Key+' '+$pkg.Version+' files copied.')}
+            catch {Write-Fail ($pkg.Key+' could not be copied: '+$_.Exception.Message);$failed+=($pkg.Key+' '+$pkg.Version)}
+        }
+        $checkFiles={
+            param([string]$Phase)
+            foreach($relative in $proofRelative){
+                $path=Join-Path $GamePath $relative
+                $present=[IO.File]::Exists($path)
+                Write-PCVRFileCheckResult -Path $path -Present $present -Phase $Phase -DisplayName $relative
+                if(-not $present){$relative}
             }
         }
-        if (-not (Confirm-PlacedFilesSurvive -Paths $proofPaths -GameDir $GamePath -Recopy $recover)) {
-            $failed += 'required VR runtime files did not survive the antivirus check'
+        $missing=@(& $checkFiles 'after-copy')
+        if($failed.Count){return [pscustomobject]@{Quit=$false;Packages=$ordered;Failed=@($failed+$missing|Select-Object -Unique)}}
+        $proofPaths=@($proofRelative|ForEach-Object {Join-Path $GamePath $_})
+        $recover={
+            $null=@(& $checkFiles 'before-retry')
+            foreach($pkg in $ordered){Install-TSResolvedPackage -Package $pkg -GamePath $GamePath}
+            $null=@(& $checkFiles 'after-retry')
         }
-    }
-    $failed = @($failed | Select-Object -Unique)
-    if ($failed.Count -eq 0) {
-        # Receipts are completion evidence, not copy-attempt evidence. Commit
-        # them only after every package, runtime proof and delayed AV check has
-        # succeeded.
-        foreach ($pkg in $copiedPackages) {
-            Set-InstalledTSVersion -Key $pkg.Key -Version $pkg.Version -GamePath $GamePath
+        # The survival helper invokes this synchronously while the installation
+        # scope is alive. Keep its script session state: GetNewClosure creates
+        # a separate module which cannot resolve these local package functions.
+        if(-not(Confirm-PlacedFilesSurvive -Paths $proofPaths -GameDir $GamePath -Recopy $recover)){
+            return [pscustomobject]@{Quit=$false;Packages=$ordered;Failed=@('Required runtime files are missing. Check the copy result, target path, permissions and security history, then retry.')}
         }
-        try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot $PathFile), $GamePath, (New-Object Text.UTF8Encoding $false)) } catch {}
-        try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot $VersionFile), ([string]$MainInfo.Version), (New-Object Text.UTF8Encoding $false)) } catch {}
-        Save-InstalledStamp -GameDir $GamePath -Version $MainInfo.Version -HubDir $PSScriptRoot
+        $missing=@(& $checkFiles 'after-observation')
+        if($missing.Count){return [pscustomobject]@{Quit=$false;Packages=$ordered;Failed=$missing}}
+        # The runtime record describes this resolved package set, not historical
+        # bytes or a fixed publisher inventory. User configuration is not a gate.
+        $runtime=[ordered]@{schema=1;route=$TempLabel;version=[string]$main[0].Version;files=$proofRelative;packages=@($ordered|ForEach-Object {[ordered]@{key=$_.Key;version=$_.Version}})}
+        Write-PCVRAtomicText -Path (Join-Path $GamePath '.pcvrhub_ror2_runtime.json') -Value ($runtime|ConvertTo-Json -Depth 6 -Compress)
+        foreach($pkg in @($ordered|Where-Object {-not $_.Main})){Set-InstalledTSVersion -Key $pkg.Key -Version $pkg.Version -GamePath $GamePath}
+        [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $GamePath -Version ([string]$main[0].Version) -Route $completionRoute -InstalledPathReceiptPaths @((Join-Path $ReceiptRoot $PathFile)) -InstalledVersionReceiptPaths @((Join-Path $ReceiptRoot $VersionFile)) -AdditionalVersionReceiptPaths @((Join-Path $GamePath ('BepInEx\.ts_versions\'+$main[0].Key))))
+        return [pscustomobject]@{Quit=$false;Packages=$ordered;Failed=@()}
+    } finally {
+        if([IO.Directory]::Exists($tempDir)){try{Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction Stop}catch{Write-Warn ('Could not remove installer temporary files: '+$tempDir)}}
     }
-    try { Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue } catch {}
-    return [pscustomobject]@{ Quit=$false; Packages=@($resolution.Packages); Failed=@($failed) }
 }
 
+
 function Show-CurrentFinish {
-    param([string]$GamePath, [string]$Version, [array]$Packages, [array]$Failed, [switch]$SeparateDepot)
+    param([string]$GamePath, [string]$Version, [array]$Packages, [array]$Failed, [switch]$SeparateDepot, [switch]$LegacyDepot)
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Magenta
     Write-Host " Installation Summary" -ForegroundColor Cyan
@@ -473,7 +482,11 @@ function Show-CurrentFinish {
     foreach ($name in $Failed) { Write-Host " [ ] $name -- FAILED" -ForegroundColor Red }
     Write-Host ""
     if ($Failed.Count -eq 0) {
-        if ($SeparateDepot) {
+        if ($LegacyDepot) {
+            Write-Host ' Start with Start Legacy in the Hub or the dedicated desktop shortcut.' -ForegroundColor White
+            Write-Host ' Do not launch this depot through Steam; Steam opens the current copy.' -ForegroundColor Gray
+            Write-Host ' This legacy route uses SteamVR. Disable Steam Desktop Game Theatre.' -ForegroundColor Gray
+        } elseif ($SeparateDepot) {
             Write-Host " Start with" -NoNewline -ForegroundColor White
             Write-Host " Start 1.4.1 " -NoNewline -ForegroundColor Black -BackgroundColor Yellow
             Write-Host "in the Hub, or its dedicated desktop shortcut." -ForegroundColor White
@@ -483,10 +496,13 @@ function Show-CurrentFinish {
             Write-Host " Start in VR " -NoNewline -ForegroundColor Black -BackgroundColor Yellow
             Write-Host "in the Hub, or launch normally through Steam." -ForegroundColor White
         }
-        Write-Host " The first launch places the OpenXR native files. If the" -ForegroundColor Gray
-        Write-Host " headset stays black that first time, close it and launch again." -ForegroundColor Gray
+        if(-not $LegacyDepot){
+            Write-Host " The first launch places the OpenXR native files. If the" -ForegroundColor Gray
+            Write-Host " headset stays black that first time, close it and launch again." -ForegroundColor Gray
+        }
     } else {
-        Write-Warn "This installation is incomplete. Run the same installer option again to retry only the missing packages."
+        Write-Warn "This installation is incomplete. Use Retry below to resolve and install the complete package set again."
+        return
     }
     Write-Host ""
     Write-Host " Seek and destroy. It's raining again!" -ForegroundColor Magenta
@@ -497,8 +513,14 @@ function Show-CurrentFinish {
 # -------------------------------------------------------
 # OPTION SELECTION
 # -------------------------------------------------------
+while($true){
+try {
 Write-Header
 Show-AntivirusNotice -Compact
+Write-Host ' Close Risk of Rain 2 before continuing.' -ForegroundColor Gray
+Write-Host ' Current installs Resurrected VRMod and its current Thunderstore dependencies.' -ForegroundColor Gray
+Write-Host ' Current uses OpenXR. Disable Steam Desktop Game Theatre for this game.' -ForegroundColor Gray
+Write-Host ' Do not load a second VRMod copy from a mod-manager profile.' -ForegroundColor Gray
 Write-Step 1 4 "Select installation mode"
 Write-Host "  [1] Current game version - Resurrected VRMod by Blowntobytes" -ForegroundColor White
 $currentInfo = Get-TSPackageInfo -Author $CURRENT_AUTHOR -Name $CURRENT_PACKAGE
@@ -515,7 +537,7 @@ if (-not $currentInfo) {
     Write-Host "      [current Steam build / Thunderstore $($currentInfo.Version) / not deprecated]" -ForegroundColor Green
 }
 Write-Host ""
-Write-Host "  [2] Last confirmed working version - recommended fallback" -ForegroundColor White
+Write-Host "  [2] Last confirmed working game version (never update) - recommended fallback" -ForegroundColor White
 Write-Host "      [game $CONFIRMED_GAME_VERSION / build $CONFIRMED_GAME_BUILD / Resurrected VRMod $CONFIRMED_MOD_VERSION]" -ForegroundColor Gray
 Write-Host "      Default game folder: $CONFIRMED_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 if (Test-Path -LiteralPath (Join-Path $CONFIRMED_DEFAULT_PATH $GAME_EXE) -PathType Leaf) {
@@ -524,7 +546,7 @@ if (Test-Path -LiteralPath (Join-Path $CONFIRMED_DEFAULT_PATH $GAME_EXE) -PathTy
     Write-Host "      [separate pinned build / not installed]" -ForegroundColor Gray
 }
 Write-Host ""
-Write-Host "  [3] Original legacy depot - VRMod 2.9.2 by DrBibop" -ForegroundColor White
+Write-Host "  [3] Original legacy depot (never update) - VRMod 2.9.2 by DrBibop" -ForegroundColor White
 Write-Host "      Default game folder: $LEGACY_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 if (Test-Path -LiteralPath (Join-Path $LEGACY_DEFAULT_PATH $GAME_EXE) -PathType Leaf) {
     Write-Host "      [installed at $LEGACY_DEFAULT_PATH]" -ForegroundColor Green
@@ -552,10 +574,11 @@ if ($mode -eq '1') {
     }
     Write-OK "Found: $gamePath"
 
+    [void](Wait-PCVRExplicitEnter -Message 'Press Enter to download and install the current VR package and its dependencies...')
+
     Write-Step 3 4 "Resolving and installing Thunderstore requirements"
     $result = Install-ResolvedModSet -GamePath $gamePath -MainInfo $currentInfo `
-        -PathFile '.installed_path' -VersionFile '.installed_version' -TempLabel 'Current' `
-        -CompatibilityRequirements $CURRENT_COMPATIBILITY_FLOOR
+        -PathFile '.installed_path' -VersionFile '.installed_version' -TempLabel 'Current'
     if ($result.Quit) {
         Write-Warn "Installer stopped by request; nothing was installed."
         Pause-User "Press Enter to exit."
@@ -563,6 +586,7 @@ if ($mode -eq '1') {
     }
     Write-Step 4 4 "Verifying the current-version package set"
     Show-CurrentFinish -GamePath $gamePath -Version $currentInfo.Version -Packages $result.Packages -Failed $result.Failed
+    if($result.Failed.Count){throw ('The Current package set is incomplete: '+($result.Failed -join ', '))}
     exit 0
 }
 
@@ -711,13 +735,12 @@ if ($depotRoute -eq 'Confirmed') {
     Write-Step 4 4 "Installing the confirmed package snapshot"
     $result = Install-ResolvedModSet -GamePath $gamePath -MainInfo $CONFIRMED_MAIN_INFO `
         -PathFile '.installed_path_depot' -VersionFile '.installed_version_depot' -TempLabel 'Confirmed' `
-        -CompatibilityRequirements $CURRENT_COMPATIBILITY_FLOOR -PinnedSnapshot
+        -CompatibilityRequirements $CONFIRMED_COMPATIBILITY_REQUIREMENTS -PinnedSnapshot
     if ($result.Quit) {
         Write-Warn "Installer stopped by request; the depot game files remain available at $gamePath."
         Pause-User "Press Enter to exit."
         exit 0
     }
-    try { Set-Content -Path (Join-Path $gamePath 'steam_appid.txt') -Value '632360' -Encoding ASCII -NoNewline -Force } catch {}
     $confirmedExe = Join-Path $gamePath $GAME_EXE
     if ($result.Failed.Count -eq 0 -and (Test-Path -LiteralPath $confirmedExe -PathType Leaf)) {
         try {
@@ -728,182 +751,36 @@ if ($depotRoute -eq 'Confirmed') {
     }
     Show-CurrentFinish -GamePath $gamePath -Version $CONFIRMED_MAIN_INFO.Version `
         -Packages $result.Packages -Failed $result.Failed -SeparateDepot
+    if($result.Failed.Count){throw ('The confirmed Depot package set is incomplete: '+($result.Failed -join ', '))}
     exit 0
 }
 
-$MODS = $LEGACY_MODS
-
-# -------------------------------------------------------
-# STEP 2: Download and install mods into the stable folder
-# -------------------------------------------------------
-Write-Step 4 4 "Installing the depot VR mod"
-
-$tempDir = Join-Path $env:TEMP "RoR2VRInstaller_$([System.IO.Path]::GetRandomFileName())"
-New-Item -ItemType Directory -Path $tempDir | Out-Null
-
-$failed = @()
-
-foreach ($mod in $MODS) {
-    $author  = $mod.Author
-    $name    = $mod.Name
-    $version = $mod.Version
-    $type    = $mod.Type
-
-    Write-Host "  Downloading $name $version ... " -NoNewline -ForegroundColor White
-
-    $url        = "https://thunderstore.io/package/download/$author/$name/$version/"
-    $zipFile    = Join-Path $tempDir "$name-$version.zip"
-    $extractDir = Join-Path $tempDir "$name-$version"
-
-    $r = Invoke-DownloadOrFallback -Url $url -Destination $zipFile `
-            -Label "$name $version" `
-            -ManualUrl "https://thunderstore.io/c/risk-of-rain-2/p/$author/$name/" `
-            -Instructions "Find '$name' version $version on the Thunderstore page, download the ZIP, place it at '$zipFile', then choose Retry." `
-            -SkipMessage "Skipped - $name $version was not downloaded (questionable result)."
-    if ([string]$r -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
-    if (-not ($r -is [bool] -and $r)) {
-        $failed += $name
-        continue
-    }
-
-    if (Test-Path $extractDir) { Remove-Item $extractDir -Recurse -Force }
-    $efb = Expand-ArchiveOrFallback -ArchivePath $zipFile -DestinationFolder $extractDir -Label "$name $version" `
-            -SkipMessage "Skipped - $name was not extracted (questionable result)."
-    if ([string]$efb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
-    if ([string]$efb -ne "ok" -and [string]$efb -ne "manual") {
-        $failed += $name
-        continue
-    }
-
-    $ignore = @("manifest.json", "README.md", "icon.png", "CHANGELOG.md", "changelog.txt")
-
-    try {
-        switch ($type) {
-
-            "bepinex" {
-                # BepInExPack has an extra BepInExPack/ wrapper folder - copy its contents to game root
-                $packSubdir = Join-Path $extractDir "BepInExPack"
-                if (Test-Path $packSubdir) {
-                    $null = Merge-DirectoryTreeVerified -Source $packSubdir -Destination $gamePath -Label "$name files" `
-                        -KeepExistingRelativePaths @("BepInEx\config")
-                } else {
-                    # Other bepinex type mods (RoR2BepInExPack) - copy straight to game root
-                    Get-ChildItem -Path $extractDir | Where-Object { $_.Name -notin $ignore } | ForEach-Object {
-                        $target = Join-Path $gamePath $_.Name
-                        $keep = if ($_.Name -ieq "BepInEx") { @("config") } else { @() }
-                        $null = Merge-PathItemVerified -Source $_.FullName -Destination $target -Label "$($_.Name) files" `
-                            -KeepExistingRelativePaths $keep
-                    }
-                }
-            }
-
-            { $_ -in "plugins", "patchers" } {
-                $bepinexInZip = Join-Path $extractDir "BepInEx"
-                if (Test-Path $bepinexInZip) {
-                    # Mod ships with BepInEx/ folder structure - merge into game root
-                    $null = Merge-DirectoryTreeVerified -Source $bepinexInZip -Destination (Join-Path $gamePath "BepInEx") `
-                        -Label "$name BepInEx files" -KeepExistingRelativePaths @("config")
-                } else {
-                    # Mod ships plugins/ and patchers/ folders directly (e.g. VRMod)
-                    # Copy their contents straight into BepInEx/plugins/ and BepInEx/patchers/
-                    foreach ($subfolder in @("plugins", "patchers")) {
-                        $src = Join-Path $extractDir $subfolder
-                        if (Test-Path $src) {
-                            $dst = Join-Path $gamePath "BepInEx\$subfolder"
-                            if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Path $dst | Out-Null }
-                            Get-ChildItem -Path $src | ForEach-Object {
-                                Copy-Item -Path $_.FullName -Destination $dst -Recurse -Force
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Write-Host "OK" -ForegroundColor Green
-    } catch {
-        Write-Host "INSTALL FAILED" -ForegroundColor Red
-        Write-Host "    $_" -ForegroundColor Gray
-        $failed += $name
-    }
+Write-Step 4 4 "Installing the frozen original legacy package set"
+$legacyMain=[pscustomobject]@{Author='DrBibop';Name='VRMod';Version='2.9.2';Deprecated=$false}
+$result=Install-ResolvedModSet -GamePath $gamePath -MainInfo $legacyMain `
+    -PathFile '.installed_path_legacy_depot' -VersionFile '.installed_version_legacy_depot' `
+    -TempLabel Legacy -PinnedSnapshot -PackagePins $LEGACY_PACKAGE_PINS
+if($result.Quit){
+    Write-Warn "Installer stopped by request; the depot game files remain available at $gamePath."
+    Pause-User 'Press Enter to exit.'
+    exit 0
 }
-
-try { Remove-Item $tempDir -Recurse -Force } catch {}
-
-if ($failed.Count -gt 0) {
-    Write-Host ""
-    Write-Warn "The following mods failed and need manual installation from thunderstore.io:"
-    foreach ($f in $failed) { Write-Host "    - $f" -ForegroundColor Red }
+if($result.Failed.Count){
+    Show-CurrentFinish -GamePath $gamePath -Version '2.9.2' -Packages $result.Packages -Failed $result.Failed -LegacyDepot
+    throw ('The original Legacy package set is incomplete: '+($result.Failed -join ', '))
 }
-
-# -------------------------------------------------------
-# STEP 3: Done
-# -------------------------------------------------------
-Write-Host ""
-Write-Host "============================================================" -ForegroundColor Magenta
-Write-Host " Installation Summary" -ForegroundColor Cyan
-Write-Host "============================================================" -ForegroundColor Magenta
-Write-Host ""
-
-Write-Host "  Your complete RoR2 VR installation is ready at:" -ForegroundColor White
-Write-Host "  $gamePath" -ForegroundColor Yellow
-Write-Host ""
-Write-Host "  Installed mods:" -ForegroundColor White
-foreach ($mod in $MODS) {
-    if ($mod.Name -notin $failed) {
-        Write-Host "    [x] $($mod.Name) $($mod.Version)" -ForegroundColor Green
-    } else {
-        Write-Host "    [ ] $($mod.Name) $($mod.Version)  <-- FAILED, install manually" -ForegroundColor Red
-    }
-}
-Write-Host ""
-Write-Host "--- Disable Theatre Mode ---" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "  In SteamVR Settings -> Dashboard:" -ForegroundColor White
-Write-Host "  Set 'Present Non-VR Applications on Theater Screen Upon Launch' -> OFF" -ForegroundColor Gray
-Write-Host ""
-Pause-User "Press Enter to confirm you are aware of this setting..."
-
-Write-Host ""
-Write-Host "=============================================" -ForegroundColor Magenta
-Write-Host "  Next steps:" -ForegroundColor White
-Write-Host ""
-Write-Host "  Game installed at: $gamePath" -ForegroundColor Gray
-Write-Host ""
-Write-Host "  IMPORTANT: Do NOT launch via Steam!" -ForegroundColor Yellow
-Write-Host "  Use the desktop shortcut 'Risk of Rain 2 Legacy VR'." -ForegroundColor Yellow
-Write-Host "  (Launching via Steam would run your retail flat version)" -ForegroundColor Gray
-Write-Host ""
-Write-Host "  BepInEx and VRMod load automatically." -ForegroundColor Gray
-Write-Host "  SteamVR will launch alongside the game." -ForegroundColor Gray
-Write-Host "=============================================" -ForegroundColor Magenta
-Write-Host ""
-
-# Create desktop shortcut to RoR2 exe
-$ror2Exe = Join-Path $gamePath $GAME_EXE
-try { Set-Content -Path (Join-Path $gamePath "steam_appid.txt") -Value "632360" -Encoding ASCII -NoNewline -Force } catch {}
-
-$legacyProof = Join-Path $gamePath "BepInEx\plugins\VRMod.dll"
-if ((Test-Path -LiteralPath $legacyProof -PathType Leaf) -and ('VRMod' -notin $failed)) {
-    try { Set-Content -Path (Join-Path $PSScriptRoot ".installed_path_legacy_depot") -Value $gamePath -Encoding UTF8 -Force } catch {}
-    try { Set-Content -LiteralPath (Join-Path $PSScriptRoot ".installed_version_legacy_depot") -Value "2.9.2" -Encoding UTF8 -Force } catch {}
-    Save-InstalledStamp -GameDir $gamePath -Version "2.9.2" -HubDir $PSScriptRoot
-}
-
-if (Test-Path $ror2Exe) {
-    try {
-        $sc = New-DesktopShortcut -LnkPath "$env:USERPROFILE\Desktop\Risk of Rain 2 Legacy VR.lnk" -TargetPath $ror2Exe -WorkingDir $gamePath -IconPath "$ror2Exe,0"
+$legacyExe=Join-Path $gamePath $GAME_EXE
+if([IO.File]::Exists($legacyExe)){
+    try{
+        $null=New-DesktopShortcut -LnkPath "$env:USERPROFILE\Desktop\Risk of Rain 2 Legacy VR.lnk" -TargetPath $legacyExe -WorkingDir $gamePath -IconPath "$legacyExe,0"
         Write-OK "Desktop shortcut 'Risk of Rain 2 Legacy VR' created."
-    } catch {
-        Write-Warn "Could not create shortcut: $_"
-    }
-} else {
-    Write-Info "$GAME_EXE not found - create a shortcut manually."
+    }catch{Write-Warn "Could not create the legacy shortcut: $($_.Exception.Message)"}
 }
-
-Write-Host ""
-Write-Host "  Opening installation folder..." -ForegroundColor Gray
-try { Start-Process explorer.exe "`"$gamePath`"" } catch {}
-
-Write-Host "  Seek and destroy. It's raining again!" -ForegroundColor Magenta
-  Write-Host ""
-  Pause-User "Press Enter to exit."
+Show-CurrentFinish -GamePath $gamePath -Version '2.9.2' -Packages $result.Packages -Failed $result.Failed -LegacyDepot
+exit 0
+} catch {
+    Write-Fail $_.Exception.Message
+    $recovery=Invoke-PCVRUniversalRecovery -FailureMessage $_.Exception.Message -InstallerFolder $PSScriptRoot -GameId 'risk-of-rain-2' -RecoveryPageUrl 'https://thunderstore.io/c/riskofrain2/p/Blowntobytes/Resurrected_VRMod/' -LogPath $env:PCVR_HUB_INSTALL_LOG_PATH
+    if($recovery.Action -ne 'retry'){throw 'Installer recovery did not request a retry.'}
+}
+}

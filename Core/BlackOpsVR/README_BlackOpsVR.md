@@ -3,6 +3,8 @@
 ## About the Game
 Enter the Cold War as Alex Mason, fight through covert operations and uncover the meaning of the numbers. Survive the Zombies maps with physical weapons, manual reloads, tracked hands and roomscale movement.
 
+Beta 2.0 adds full campaign play in VR and expands weapon interactions and loadout options. Campaign and Zombies share the single-player installation. [Publisher release notes](https://github.com/BigManLucaVR/BO1VR/releases/tag/Beta2.0)
+
 ## Requirements
 The fully updated Steam single-player version of Call of Duty: Black Ops (2010) is required, including Steam DVD copies. Xbox / Microsoft Store and multiplayer-only installations are not supported by the publisher. Choose Campaign or Zombies; do not use this mod for competitive multiplayer.
 
@@ -33,7 +35,7 @@ Flat / VR parks the graphics proxy for ordinary flat play through Steam. Close b
 The BO1VR launcher's Help page covers each controller layout, reloading, pouches and calibration. Calibrate standing height under Comfort; use Body & loadout to position holsters and pouches. Roomscale collision, gunstock support and Zombies hit count are adjustable.
 
 ## Help
-If the headset stays black or VR closes, start again: Beta 1.2 tries the other renderer automatically after a failed VR start. If needed, try SteamVR with Steam Link and share the BO1VR log. For missing Index controllers, verify the default SteamVR binding. For damaged mod files, click the beta version at the bottom right of the publisher launcher and choose Repair.
+If the headset stays black or VR closes, note the runtime message from the current launcher and share the BO1VR log. Beta 2.0 improves startup handling with Virtual Desktop, SteamVR and Quest Link. Full-game single-pass rendering is experimental and defaults to off. [Beta 2.0 notes](https://github.com/BigManLucaVR/BO1VR/releases/tag/Beta2.0) For missing Index controllers, verify the default SteamVR binding. For damaged mod files, click the beta version at the bottom right of the publisher launcher and choose Repair.
 
 Missing files alone do not prove antivirus removal. Check the setup log, selected game folder and Windows protection history for a matching event. Retry can reopen the official release page and accept a manually downloaded publisher ZIP.
 

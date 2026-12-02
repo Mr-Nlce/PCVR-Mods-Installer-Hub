@@ -43,8 +43,7 @@ Write-Header
 Write-Host " NomaiVR by Raicuparta & artumino - the whole of Outer Wilds playable" -ForegroundColor White
 Write-Host " in VR with 6DOF tracking and motion controls." -ForegroundColor White
 Write-Host ""
-Write-Host " Unsigned mod files can trigger antivirus warnings. If a required file" -ForegroundColor Gray
-Write-Host " is missing, review the installer log and use its retry/manual recovery." -ForegroundColor Gray
+Show-AntivirusNotice
 Write-Host ""
 Pause-User "Press Enter to start..."
 Write-Step 1 4 "Locating Outer Wilds"

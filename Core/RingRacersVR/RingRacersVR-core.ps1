@@ -101,5 +101,7 @@ if (-not $mvrhExe) { throw 'Multiverse VR Hub setup did not complete. Retry to d
         Write-Host ""
         try { Start-Process -FilePath $mvrhExe -WorkingDirectory (Split-Path $mvrhExe -Parent) } catch {}
     }
+Write-Host ''
+Write-Host '  Lights out - drift the rings and leave Eggman in the dust.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."
     exit 0

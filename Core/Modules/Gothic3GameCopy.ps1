@@ -112,6 +112,14 @@ function Select-Gothic3PublisherFolder($Game) {
         } catch { }
     }
 
+    $knownExisting=@($prepared,$saved|Where-Object {$_ -and $existing -and ([IO.Path]::GetFullPath($_).TrimEnd('\') -ieq [IO.Path]::GetFullPath($existing).TrimEnd('\'))}).Count -gt 0
+    if($existing -and ($gameHandover -or $knownExisting -or (Get-PCVRGothic3Version $existing))){
+        Write-Host "  Using existing Gothic 3 VR copy: $existing" -ForegroundColor Green
+        if($gameHandover){[void](Set-PCVRRecoveryInput '')}
+        [void](Save-HubRememberedGameFolder -GameId $Game.Id -Title $Game.Title -GameDir $existing -ProbeFiles $Game.Base -StateName 'gothic_copy_path')
+        return $existing
+    }
+
     :chooseFolder while ($true) {
         if ($original) { Write-Host "  Original Gothic 3 found: $original" -ForegroundColor Cyan }
         Write-Host '  [1] Copy the original game into a separate VR folder'

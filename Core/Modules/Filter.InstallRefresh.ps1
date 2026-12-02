@@ -97,7 +97,7 @@ function global:Get-PostInstallDetectionSnapshot {
     if (-not $RecheckOnly -and $okMk -and (Test-Path -LiteralPath $okMk -PathType Leaf)) {
         $status=$null
         try { $status=Get-Content -LiteralPath $okMk -Raw -ErrorAction Stop | ConvertFrom-Json } catch {}
-        $confirmedSuccess=[bool]($status -and ([string]$status.outcome -eq 'success'))
+        $confirmedSuccess=Test-PCVRFreshInstallerCompletion -Status $status
         if ($confirmedSuccess) { $confirmedInstallerSuccess=$true }
         $primaryWritten=[bool]($confirmedSuccess -and $status.versionWritten)
         $secondaryWritten=[bool]($confirmedSuccess -and $status.versionBWritten)
@@ -187,6 +187,10 @@ function global:Get-PostInstallDetectionSnapshot {
     if ($Game.ExternalVrStartApp) {
         $modPresent=Test-ExternalVrReady -Game $Game -BaseInstalled ([bool]($recordedPath -and $baseGamePresent))
     }
+    if (-not $baseGamePresent -and $Game.Id -eq 'grand-theft-auto-v-vr' -and $postTwoProbe.APresent -and $postTwoProbe.ARoot) {
+        $recordedPath = $postTwoProbe.ARoot
+        $baseGamePresent = $true
+    }
     if ($Game.TwoModsSeparateBaseGame) {
         # A publisher launcher is in its own folder. It never proves that the
         # licensed retail executable still exists, including immediately
@@ -273,10 +277,10 @@ function global:Get-PostInstallDetectionSnapshot {
     }
     $result.RecordedPath='' + $recordedPath
     $result.ConfirmedInstallerSuccess=$confirmedInstallerSuccess
-    if (($confirmedInstallerSuccess -and $Game.GithubRepo -eq 'GameOrDie007/RazeXR-PCVR' -or $Game.Id -in @('call-of-duty-2003-vr','call-of-duty-united-offensive-vr')) -and @($RelatedGames).Count -gt 0) {
+    if (($confirmedInstallerSuccess -and $Game.GithubRepo -eq 'GameOrDie007/RazeXR-PCVR' -or $Game.PostInstallRefreshIds -or $Game.Id -in @('call-of-duty-2003-vr','call-of-duty-united-offensive-vr')) -and @($RelatedGames).Count -gt 0) {
         $result.RelatedSnapshots=@(foreach ($related in $RelatedGames) {
             Get-PostInstallDetectionSnapshot -Game $related.Game -Title ([string]$related.Title) `
-                -PreviousState $related.PreviousState -SharedInstallerSuccess $confirmedInstallerSuccess -RecheckOnly $RecheckOnly -IgnorePreviousPath $IgnorePreviousPath
+                -PreviousState $related.PreviousState -SharedInstallerSuccess $(if($Game.DarkProjectGame){$false}else{$confirmedInstallerSuccess}) -RecheckOnly $RecheckOnly -IgnorePreviousPath $IgnorePreviousPath
         })
     }
     return [pscustomobject]$result
@@ -327,6 +331,13 @@ function global:Invoke-PostInstallRefresh {
 
 function global:Get-RelatedRazePostInstallGames {
     param($Game)
+    if ($Game.PostInstallRefreshIds) {
+        return @(foreach($candidate in @($ownGames+$ownGamesGP)){
+            if($candidate.Id -eq $Game.Id -or $candidate.Id -notin @($Game.PostInstallRefreshIds)){continue}
+            $prior=$null;try{$prior=$global:gameStateMap[$candidate.Title]}catch{}
+            [pscustomobject]@{Game=$candidate;Title=[string]$candidate.Title;PreviousState=$prior}
+        })
+    }
     # Original CoD and UO can intentionally share one retail runtime. Reuse
     # the existing related-snapshot contract; independent roots never join it.
     if ($Game.Id -in @('call-of-duty-2003-vr','call-of-duty-united-offensive-vr')) {
@@ -495,7 +506,7 @@ function global:Start-PostInstallDetectionAsync {
             $allowedLeaves=@('HubState.ps1','VRModHub.ps1','InstalledState.ps1','Helpers.ps1','SomaLauncherProof.ps1','FfxivPluginProof.ps1','TeardownProof.ps1','Filter.ps1','Filter.Banners.ps1','Filter.ScanSources.ps1','Filter.InstallRefresh.ps1')
             $explicitNames=@(
                 'Get-PostInstallDetectionSnapshot','Resolve-PostInstallRefreshState','Get-PostInstallLocalTrackedVersion',
-                'Test-IsTrackableInstalledVersion','Get-InstalledVersionPath','Get-InstalledPathFile','Read-InstalledPath',
+                'Test-IsTrackableInstalledVersion','Test-PCVRFreshInstallerCompletion','Test-PCVRLibertyRuntime','Get-InstalledVersionPath','Get-InstalledPathFile','Read-InstalledPath',
                 'Get-LaunchOverrideFile','Read-LaunchOverride','Get-GameStampPath','Read-VersionStampFile',
                 'Import-PendingInstallerVersion','Read-InstalledVersionProof','Read-InstalledVersion','Write-InstalledVersion',
                 'Get-InstalledVersionPathB','Read-InstalledVersionB','Write-InstalledVersionB','Invalidate-SupersededInstalledVersion',

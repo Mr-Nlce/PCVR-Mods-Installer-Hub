@@ -20,11 +20,12 @@ $MANIFEST_NAME = '.pcvrhub-blackmesavr-install.tsv'
 $BACKUP_NAME = '.pcvrhub-blackmesavr-backup'
 $SHORTCUT_STATE = '.pcvrhub-blackmesavr-shortcuts.tsv'
 $AUTOEXEC_REL = 'bms\cfg\autoexec.cfg'
-$LOADERS = @('d3d9.dll','bin\d3d9.dll','bin\thirdparty\dxvk-windows-x86\d3d9.dll')
 $LAUNCH_ARGS = '-heapsize 524288 -processheap -high -novid -windowed -oldgameui'
 $QUIP = 'The resonance cascade was an accident. The crowbar swings are entirely deliberate.'
 $contract=New-PCVRInstallerContract -Id 'black-mesa-vr' -GameName 'Black Mesa VR' -Acquisition GitHub -ReleasePageUrl $RELEASES_URL -AntivirusNotice `
-    -RequiredInstalledFileGroups @('bms.exe','d3d9.dll|d3d9.dll.pcvrhub-off','bin\d3d9.dll|bin\d3d9.dll.pcvrhub-off','bin\thirdparty\dxvk-windows-x86\d3d9.dll|bin\thirdparty\dxvk-windows-x86\d3d9.dll.pcvrhub-off','VR\openxr_helper64\OpenXRHelper64.exe','VR\config.txt','bms\cfg\bmvr.cfg','VRLaunch\Black Mesa VR.lnk','VRLaunch\Black Mesa Blue Shift VR.lnk')
+    -FileContractId 'black-mesa-vr'
+$fileContract=$contract.FileContract
+$LOADERS=@($fileContract.Rules|Where-Object Role -eq 'VR loader'|ForEach-Object {$_.PackagePaths})
 
 function Write-Header {
     Clear-Host
@@ -43,6 +44,7 @@ function Pause-User { param([string]$Text='Press Enter to continue...') [void](W
 function Get-BlackMesaDesktopRoot { return [Environment]::GetFolderPath('Desktop') }
 
 function Get-SteamInstall {
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT)) { return $env:PCVR_STEAM_ROOT } # Linux Hub only
     foreach ($reg in @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam','HKLM:\SOFTWARE\Valve\Steam','HKCU:\SOFTWARE\Valve\Steam')) {
         try {
             if (-not (Test-Path -LiteralPath $reg)) { continue }
@@ -101,6 +103,9 @@ function Get-ArchiveInputFolders {
 }
 
 function Get-LatestRelease {
+    # Metadata requests have no useful progress. PS5 repaint can obscure the
+    # instructions in the embedded console. The payload keeps its own progress.
+    $ProgressPreference = 'SilentlyContinue'
     $release=Resolve-GitHubReleaseAsset -Repo $REPO -AssetPatterns @('(?i)^Black[- ]Mesa[- ]VR.*\.zip$') -SkipReleasesWithoutMatchingAsset
     if(-not $release -or -not $release.Resolved){throw 'The current stable Black Mesa VR release could not be resolved. Retry or supply its official ZIP; no older release was selected.'}
     $version=Get-PCVRGitHubSelectedAssetTimestamp -Release $release
@@ -139,7 +144,7 @@ function Install-Component([string]$Name,[string]$PayloadRoot,[string]$GameRoot,
     $newPaths = New-Object 'System.Collections.Generic.List[string]'
     $prefix = $PayloadRoot.TrimEnd('\')
     foreach ($file in @(Get-ChildItem -LiteralPath $PayloadRoot -Recurse -File)) {
-        $relative = $file.FullName.Substring($prefix.Length).TrimStart('\')
+        $relative = $file.FullName.Substring($prefix.Length).TrimStart('\','/')
         [void]$newPaths.Add($relative)
         $destination = Join-Path $GameRoot $relative
         $parent = Split-Path -Parent $destination
@@ -308,10 +313,8 @@ try {
     Write-Info 'Extracting the publisher files. This may take a moment...'
     $result = Expand-ArchiveOrFallback -ArchivePath $archive -DestinationFolder $extract -Label 'Black Mesa VR archive' -AllowSkip $false -QuietProgress
     if ([string]$result -notin @('ok','manual','retry')) { throw 'The VR archive was not extracted.' }
-    $payload = Get-ExtractedPayloadRoot -ExtractDir $extract -RelModFile 'BMVR_README.txt'
-    foreach ($required in @('BMVR_README.txt','d3d9.dll','bin\d3d9.dll','bin\thirdparty\dxvk-windows-x86\d3d9.dll','VR\openxr_helper64\OpenXRHelper64.exe','VR\config.txt','bms\cfg\bmvr.cfg')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $payload $required))) { throw "Release is incomplete: missing $required" }
-    }
+    $payload = Find-PCVRFileContractPayloadRoot -ExtractDir $extract -Contract $fileContract -GameDir $gamePath
+    Assert-PCVRFileContract -Contract $fileContract -Root $payload -Stage Package -GameDir $gamePath -Phase 'before-copy'
     $fileCount = @(Get-ChildItem -LiteralPath $payload -Recurse -File).Count
     Write-OK "$fileCount release files validated."
 
@@ -326,7 +329,7 @@ try {
     if(-not $desktop -or -not [IO.Directory]::Exists($desktop)){throw 'The Desktop folder is unavailable. No game files were changed.'}
     $snapshots+=@{GameRoot=$desktop;Snapshot=(Save-PCVRPublisherZipSnapshot -GameRoot $desktop -Stage $empty -Identity blackmesavrdesktop -SnapshotRoot (Join-Path $work 'before-desktop') -ExtraPaths @('Black Mesa VR.lnk','Black Mesa Blue Shift VR.lnk'))}
     $restoreFlat = Enable-LoadersForUpdate $gamePath
-    Install-Component -Name 'VR' -PayloadRoot $payload -GameRoot $gamePath -Rows $rows -KeepFiles @('VR\config.txt','VR\viewmodel_offsets.txt')
+    Install-Component -Name 'VR' -PayloadRoot $payload -GameRoot $gamePath -Rows $rows -KeepFiles @(Get-PCVRFileContractPreservedPaths -Contract $fileContract)
     Ensure-Autoexec -GameRoot $gamePath -Rows $rows
     $launchStage = Join-Path $work 'launch-tools'
     New-Item -ItemType Directory -Path $launchStage -Force | Out-Null
@@ -334,10 +337,8 @@ try {
     Save-Manifest -Path $manifestPath -Rows $rows
 
     Write-Step 5 5 'Verifying the installed files'
-    foreach ($required in @('VR\openxr_helper64\OpenXRHelper64.exe','bms\cfg\bmvr.cfg','VRLaunch\Black Mesa VR.lnk','VRLaunch\Black Mesa Blue Shift VR.lnk')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $gamePath $required) -PathType Leaf)) { throw "Installation verification failed: $required is missing." }
-    }
-    $binaryRelatives = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($payload.TrimEnd('\').Length).TrimStart('\') })
+    Assert-PCVRFileContract -Contract $fileContract -Root $gamePath -Stage Installed -Phase 'after-copy'
+    $binaryRelatives = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Where-Object Extension -in @('.dll','.exe') | ForEach-Object { $_.FullName.Substring($payload.TrimEnd('\').Length).TrimStart('\','/') })
     $watchPaths = @($binaryRelatives | ForEach-Object { Join-Path $gamePath $_ })
     $archiveForRecovery = $archive
     $gameForRecovery = $gamePath
@@ -347,7 +348,7 @@ try {
         try {
             New-Item -ItemType Directory -Path $recoveryRoot -Force | Out-Null
             Expand-Archive -LiteralPath $archiveForRecovery -DestinationPath $recoveryRoot -Force
-            $recoveryPayload = Get-ExtractedPayloadRoot -ExtractDir $recoveryRoot -RelModFile 'BMVR_README.txt'
+            $recoveryPayload = Find-PCVRFileContractPayloadRoot -ExtractDir $recoveryRoot -Contract $fileContract -GameDir $gameForRecovery
             foreach ($relative in $binaryRelativesForRecovery) {
                 $source = Join-Path $recoveryPayload $relative
                 $target = Join-Path $gameForRecovery $relative
@@ -361,8 +362,9 @@ try {
             if (Test-Path -LiteralPath $recoveryRoot) { Remove-Item -LiteralPath $recoveryRoot -Recurse -Force -ErrorAction SilentlyContinue }
         }
     }.GetNewClosure()
-    if (-not (Confirm-PlacedFilesSurvive -Paths $watchPaths -GameDir $gamePath -Recopy $recoverBinaries)) { throw 'One or more required VR binaries did not survive the antivirus check.' }
+    if (-not (Confirm-PlacedFilesSurvive -Paths $watchPaths -GameDir $gamePath -Recopy $recoverBinaries)) { throw 'Required VR files are missing after installation. Review the file-check details and recovery options.' }
     if ($restoreFlat) { Disable-Loaders $gamePath; $restoreFlat = $false; Write-Info 'Your previous Flat mode was preserved.' }
+    Assert-PCVRFileContract -Contract $fileContract -Root $gamePath -Stage Installed -Phase 'after-mode-change'
     [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $gamePath -Version ([string]$release.Version) -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path')) -InstalledVersionReceiptPaths @((Join-Path $PSScriptRoot '.installed_version')))
     $committed=$true
     if (Test-Path -LiteralPath (Join-Path $gamePath 'bshift\gameinfo.txt') -PathType Leaf) { Write-OK 'Black Mesa: Blue Shift detected; its start option is ready.' }

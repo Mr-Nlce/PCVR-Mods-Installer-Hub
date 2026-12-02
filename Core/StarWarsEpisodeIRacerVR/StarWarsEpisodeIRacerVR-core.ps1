@@ -9,7 +9,7 @@ $MOD_VERSION = "v1.5"
 $MOD_AUTHOR = "GameOrDie007"
 $GAME_EXE = "SWEP1RCR.EXE"
 $GAME_APPID = "808910"
-$REPO = "GameOrDie007/Star-Wars-Episode-I-Racer-PCVR"
+$REPO = "GameOrDie007/Star-Wars-Episode-I-Racer-PC"
 $RELEASES_URL = "https://github.com/$REPO/releases"
 $MANIFEST_NAME = ".pcvrhub-starwars-racer-install.tsv"
 $BACKUP_NAME = ".pcvrhub-starwars-racer-backup"
@@ -92,7 +92,7 @@ function Install-RacerPayload([string]$PayloadRoot,[string]$GameRoot) {
 
     $newRows = New-Object 'System.Collections.Generic.List[object]'
     foreach ($file in $sources) {
-        $relative = $file.FullName.Substring($PayloadRoot.TrimEnd('\').Length).TrimStart('\')
+        $relative = $file.FullName.Substring($PayloadRoot.TrimEnd('\').Length).TrimStart('\','/')
         $destination = Join-Path $GameRoot $relative
         $destParent = Split-Path -Parent $destination
         if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }

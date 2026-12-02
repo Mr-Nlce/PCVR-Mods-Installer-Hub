@@ -76,6 +76,7 @@ function global:Fail-InstalledScan {
 }
 
 function global:Invoke-CheckInstalledScan {
+    param([hashtable]$ClassicStoreHints)
     if (-not $global:HubStartupScanCacheOnly) { $global:UserRanFullScan = $true }
     # Re-entrancy guard. The scan now hands the UI thread back between
     # games (see the pump inside the loop), so a timer tick or a queued
@@ -551,6 +552,7 @@ function global:Invoke-CheckInstalledScan {
     foreach ($phaseName in $scanPhaseNames) { $scanPhaseTicks[$phaseName] = 0L; $scanPhaseGames[$phaseName] = New-Object System.Collections.ArrayList }
     $script:scanPumpTicks = 0L
     $scanCards = $global:cardGameMap.Clone()
+    $classicPlayniteHints = (Get-HubStateEnvelope).Data.settings['playniteLibrary']
     # Integrated installer variants have detail pages and independent state,
     # but no separate library card. Feed them through normal lazy detection.
     foreach ($variant in @($global:CatalogGameById.Values | Where-Object InstallerParentId)) {
@@ -609,7 +611,12 @@ function global:Invoke-CheckInstalledScan {
         $locatedGate = $null
         try { $locatedGate = Read-InstalledPath -Game $game } catch {}
         $hasLocated = [bool]$locatedGate
-        if (-not (Test-ScanGameEligible -Game $game -IsFreeGame $isFreeGame -HasLocated $hasLocated)) { continue }
+        $gameId = [string]$game.Id
+        $discoveryHints = @(if ($gameId) {
+            if ($classicPlayniteHints -and $classicPlayniteHints[$gameId]) { $classicPlayniteHints[$gameId] }
+            if ($ClassicStoreHints -and $ClassicStoreHints[$gameId]) { $ClassicStoreHints[$gameId] }
+        })
+        if (-not $discoveryHints.Count -and -not (Test-ScanGameEligible -Game $game -IsFreeGame $isFreeGame -HasLocated $hasLocated)) { continue }
         $installed = $false
         $gameDir   = $null
 
@@ -620,10 +627,10 @@ function global:Invoke-CheckInstalledScan {
         # discovery, then the later base proof rejected it, leaving both
         # Installed and VR Ready false. Keep the path for the VR proof below,
         # but do not let a typed mod root impersonate the base game.
-        if ($locatedGate -and (Test-Path -LiteralPath $locatedGate -PathType Container) -and
-            (Test-BaseGameInstallProof -Game $game -Root $locatedGate)) {
+        $locatedRoot = Resolve-ProvenGameRoot -Game $game -Root $locatedGate
+        if ($locatedRoot) {
             $installed = $true
-            $gameDir   = $locatedGate
+            $gameDir   = $locatedRoot
         }
 
         # A stale legacy receipt still needs cleanup when no valid canonical
@@ -641,10 +648,10 @@ function global:Invoke-CheckInstalledScan {
         # contract as every canonical, Steam and fallback candidate. Without
         # this guard a surviving mod folder can impersonate an uninstalled
         # game and block the real store discovery that follows.
-        if (-not $installed -and $rawRecordedPath -and (Test-Path -LiteralPath $rawRecordedPath) -and
-            (Test-BaseGameInstallProof -Game $game -Root $rawRecordedPath)) {
+        $recordedRoot = if (-not $installed) { Resolve-ProvenGameRoot -Game $game -Root $rawRecordedPath }
+        if ($recordedRoot) {
             $installed = $true
-            $gameDir   = $rawRecordedPath
+            $gameDir   = $recordedRoot
         } elseif (-not $installed -and $rawRecordedPath -and -not (Test-Path -LiteralPath $rawRecordedPath)) {
             # Recorded path no longer exists on disk - clear the
             # stale .installed_path AND .installed_version files so
@@ -682,8 +689,8 @@ function global:Invoke-CheckInstalledScan {
                             $mm = [regex]::Match((Get-Content -LiteralPath $acf -Raw), '"installdir"\s+"([^"]+)"')
                             if ($mm.Success) {
                                 $cand = Join-Path $lib "steamapps\common\$($mm.Groups[1].Value)"
-                                if ($game.OriginalGameSteamSubdir) { $cand = Join-Path $cand ([string]$game.OriginalGameSteamSubdir) }
-                                if ((Test-Path -LiteralPath $cand -PathType Container) -and (Test-BaseGameInstallProof -Game $game -Root $cand)) { $installed = $true; $gameDir = $cand; break }
+                                $root = Resolve-ProvenGameRoot -Game $game -Root $cand
+                                if ($root) { $installed = $true; $gameDir = $root; break }
                             }
                         } catch {}
                     }
@@ -702,9 +709,27 @@ function global:Invoke-CheckInstalledScan {
                 $libEntry = if ($steamLibIndex) { $steamLibIndex[[string]$lib] } else { $null }
                 if ($libEntry -and $null -ne $libEntry.Common -and $steamFolderFirst -and $steamFolderFirst -ne '.' -and $steamFolderFirst -ne '..' -and -not $libEntry.Common.Contains($steamFolderFirst)) { continue }
                 $candidate = Join-Path $lib "steamapps\common\$($game.SteamFolder)"
+                $root = Resolve-ProvenGameRoot -Game $game -Root $candidate
+                if ($root) {
+                    $installed = $true
+                    $gameDir   = $root
+                    break
+                }
+            }
+        }
+
+        # Imported locations, exact store records and manual-scan shortcuts
+        # are treated as hints and must pass the same base-game proof.
+        if (-not $installed -and ($game.GameExe -or $game.BaseGameProofFiles -or $game.OriginalGameProofSets)) {
+            foreach ($candidate in $discoveryHints) {
+                if ($candidate -notmatch '^[A-Za-z]:[\\/][^:\x00]+$' -or $candidate -match '(^|[\\/])\.\.([\\/]|$)') { continue }
+                if ($global:HubFileSystemLabRoot) {
+                    $labPrefix = [IO.Path]::GetFullPath([string]$global:HubFileSystemLabRoot).TrimEnd('\') + '\'
+                    if (-not [IO.Path]::GetFullPath($candidate).StartsWith($labPrefix,[StringComparison]::OrdinalIgnoreCase)) { continue }
+                }
                 if ((Test-Path -LiteralPath $candidate -PathType Container) -and (Test-BaseGameInstallProof -Game $game -Root $candidate)) {
                     $installed = $true
-                    $gameDir   = $candidate
+                    $gameDir = $candidate
                     break
                 }
             }
@@ -783,17 +808,11 @@ function global:Invoke-CheckInstalledScan {
                     foreach ($root in $ubisoftRoots) {
                         $candidates += (Join-Path $root $folderName)
                     }
-                } elseif ($fp -like "APPDATA:*") {
-                    # APPDATA: expands the tail against %APPDATA% for
-                    # launcher-managed installs outside Steam (e.g.
-                    # Hytale). A tail ending in .exe is an existence
-                    # PROBE: the game only counts as installed when
-                    # that exe is really on disk, and its parent
-                    # folder becomes the candidate - a bare folder
-                    # left behind by a partial download never
-                    # lights the tile.
-                    $tail = $fp.Substring("APPDATA:".Length)
-                    $apRoot = [Environment]::GetFolderPath("ApplicationData")
+                } elseif ($fp -like "APPDATA:*" -or $fp -like "LOCALAPPDATA:*") {
+                    # Launcher-managed installs can live under roaming or local app data.
+                    # An executable tail identifies the game folder by its parent.
+                    $tail = $fp.Substring($fp.IndexOf(':') + 1)
+                    $apRoot = if ($fp -like "LOCALAPPDATA:*") { $env:LOCALAPPDATA } else { [Environment]::GetFolderPath("ApplicationData") }
                     if ($apRoot -and $tail) {
                         $apPath = Join-Path $apRoot $tail
                         if ($tail -match '\.exe$') {
@@ -951,7 +970,7 @@ function global:Invoke-CheckInstalledScan {
                     $vrInstalled = $true
                 } elseif ($game.ModFileAlt -and (Test-Path -LiteralPath (Join-Path $gameDir $game.ModFileAlt))) {
                     $vrInstalled = $true
-                } elseif ($game.ModFileAlt2 -and (Test-Path -LiteralPath (Join-Path $gameDir $game.ModFileAlt2))) {
+                } elseif ($game.ModFileAlt2 -and (Test-RelativePathMarker -Root $gameDir -Values @($game.ModFileAlt2))) {
                     $vrInstalled = $true
                 } elseif (Test-AbsoluteModMarker -Game $game) {
                     $vrInstalled = $true
@@ -990,7 +1009,7 @@ function global:Invoke-CheckInstalledScan {
                         # Alternate marker - e.g. Anomaly is VR-ready via the
                         # new AoeVrLauncher.exe OR the old JSGME.exe.
                         $vrInstalled = $true
-                    } elseif ($recordedEvidenceOk -and $game.ModFileAlt2 -and (Test-Path -LiteralPath (Join-Path $recordedPath $game.ModFileAlt2))) {
+                    } elseif ($recordedEvidenceOk -and $game.ModFileAlt2 -and (Test-RelativePathMarker -Root $recordedPath -Values @($game.ModFileAlt2))) {
                         $vrInstalled = $true
                     } elseif ($recordedEvidenceOk -and $game.DoorstopTargetModFile -and (Test-DoorstopTargetModMarker -GameRoot $recordedPath -TargetMarker $game.DoorstopTargetModFile -LoaderFile $game.DoorstopLoaderFile)) {
                         $vrInstalled = $true
@@ -1041,7 +1060,7 @@ function global:Invoke-CheckInstalledScan {
             # Anything without it behaves exactly as before - this cannot
             # affect the other 241 games.
             if (-not $modPathFound -and $game.ModFileAlt2) {
-                $modPathFound = Test-Path -LiteralPath (Join-Path $gameDir $game.ModFileAlt2)
+                $modPathFound = Test-RelativePathMarker -Root $gameDir -Values @($game.ModFileAlt2)
             }
             if (-not $modPathFound -and $game.DoorstopTargetModFile) {
                 $modPathFound = Test-DoorstopTargetModMarker -GameRoot $gameDir -TargetMarker $game.DoorstopTargetModFile -LoaderFile $game.DoorstopLoaderFile
@@ -1281,6 +1300,18 @@ function global:Invoke-CheckInstalledScan {
             # single alternative. Neither a stale generic marker nor an
             # incomplete shared loader can establish readiness on its own.
             $vrInstalled = [bool]$twoModsRuntimePresent
+        }
+        if (-not $installed -and $game.Id -eq 'grand-theft-auto-v-vr' -and $tmAPresent -and $tmProbe.ARoot) {
+            $gameDir = $tmProbe.ARoot
+            $installed = $true
+        }
+        if (-not $installed -and $game.DoomVrLaunchers -and $tmBPresent -and $tmProbe.BRoot) {
+            $gameDir = Join-Path $tmProbe.BRoot 'game'
+            $installed = $true
+        }
+        if (-not $installed -and $game.Id -eq 'echo-generation-2-vr') {
+            $gameDir = if ($tmBPresent) { $tmProbe.BRoot } elseif ($tmAPresent) { $tmProbe.ARoot }
+            $installed = [bool]$gameDir
         }
 
         # VR Ready and Update are strict subsets of "base game installed".
@@ -1770,6 +1801,10 @@ function global:Invoke-CheckInstalledScan {
                     # ONLY when online is GENUINELY NEWER - an installed
                     # build that is AHEAD must not raise an update badge
                     # (see Test-OnlineVersionIsNewer).
+                    } elseif ($game.GithubRepoRollingUpdate -and $installedVer -in @($game.GithubRollingLegacyVersions) -and
+                        $ghVer -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$') {
+                        $needsUpdate = $true
+                        $updateEvidence = "Current GitHub release is available; historical installed label $installedVer needs the selected-file version receipt"
                     } elseif (Test-GithubReleaseIsNewer -Repo $repoToCheck -TagOrder ([string]$game.GithubTagOrder) -Installed $installedVer -Online $ghVer `
                         -SupersededInstalledVersions @($game.GithubSupersededVersions) `
                         -ResetMinimumVersion ([string]$game.GithubResetMinimumVersion)) {
@@ -1881,8 +1916,9 @@ function global:Invoke-CheckInstalledScan {
                     (Get-PCVRTrilexReceipt -Root $trilexRoot -Game $game.TrilexGame -Runtime $game.TrilexHashProof).version
                 } else { $installedVer }
                 if ($trilexInstalled) {
-                    $trilexOnline=Get-WebVersionCached -Url 'https://github.com/trilex07/TrilexModInstaller/releases/latest/download/catalog.signed.json' -Title $game.Title -TrilexGame $game.TrilexGame
-                    if ($trilexOnline -and (Test-OnlineVersionIsNewer -Installed $trilexInstalled -Online $trilexOnline)) {
+                    $trilexBuildProfile=if($game.TrilexGame -eq 'borderlands3'){if($trilexInstalled -match '(?i)epic'){'epic'}else{'steam'}}else{''}
+                    $trilexOnline=Get-WebVersionCached -Url 'https://github.com/trilex07/TrilexModInstaller/releases/latest/download/catalog.signed.json' -Title $game.Title -TrilexGame $game.TrilexGame -BuildProfile $trilexBuildProfile
+                    if ($trilexOnline -and (Test-PCVRTrilexVersionIsNewer -Installed $trilexInstalled -Online $trilexOnline)) {
                         $updateTargetSlot = if ($game.TwoMods -and -not $needsUpdate) { 'B' } else { $null }
                         $needsUpdate = $true
                         $updateEvidence = @($updateEvidence,"Trilex VR $trilexOnline is newer than $trilexInstalled" | Where-Object { $_ }) -join '; '
@@ -1999,7 +2035,7 @@ function global:Invoke-CheckInstalledScan {
             if (-not $needsUpdate -and $game.ModRequiredFile -and $game.ModFile -and $gameDir) {
                 try {
                     if ((Test-Path -LiteralPath (Join-Path $gameDir $game.ModFile)) -and
-                        -not (Test-Path -LiteralPath (Join-Path $gameDir $game.ModRequiredFile))) {
+                        -not (Test-RelativePathMarker -Root $gameDir -Values @($game.ModRequiredFile))) {
                         $needsUpdate = $true
                         $updateEvidence = "installed mod is missing required release file: $($game.ModRequiredFile)"
                     }
@@ -2805,14 +2841,21 @@ $checkInstalledBtn.Add_PreviewMouseLeftButtonDown({
     # this one is lit.
     try { if (Get-Command Start-ScanSpinner -ErrorAction SilentlyContinue) { Start-ScanSpinner } } catch {}
     $global:ScanQueued = $true
-    [void]$global:window.Dispatcher.BeginInvoke(
-        [System.Windows.Threading.DispatcherPriority]::Input,
-        [action]{
-            try { Invoke-CheckInstalledScan }
-            catch {
-                $scanFailure = $_
-                Fail-InstalledScan -ErrorRecord $scanFailure
-            }
-            finally { $global:ScanQueued = $false }
-        })
+    Start-ClassicLibraryRequest -Action 'scan-hints' -TimeoutSeconds 12 -Completed {
+        param($report, $failure)
+        $hints = @{}
+        if ($report.paths) {
+            foreach ($entry in $report.paths.PSObject.Properties) { $hints[$entry.Name] = $entry.Value }
+        }
+        [void]$global:window.Dispatcher.BeginInvoke(
+            [System.Windows.Threading.DispatcherPriority]::Input,
+            [action]{
+                try {
+                    Invoke-CheckInstalledScan -ClassicStoreHints $hints
+                    Update-ClassicOwnedTiles
+                } catch {
+                    Fail-InstalledScan -ErrorRecord $_
+                } finally { $global:ScanQueued = $false }
+            }.GetNewClosure())
+    }
 }.GetNewClosure())

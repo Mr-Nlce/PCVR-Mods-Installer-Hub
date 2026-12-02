@@ -20,6 +20,7 @@ param(
     [string]$GameExe    = "",
     [string]$GameId     = "",
     [string]$LogsDir    = "",
+    [string]$LogPath    = "",
     [string]$StatusPath = "",
     [string]$VersionPath = "",
     [string]$VersionPathB = "",
@@ -33,6 +34,127 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+$wrapperDir = Split-Path -Parent $PSCommandPath
+if (-not $LogsDir) { $LogsDir = Join-Path $wrapperDir 'Logs' }
+$script:logsDir = $LogsDir
+
+function Get-InstallerLogHeader {
+    return @(
+        '=== PCVR Mods Installer Hub - Installer Log ===',
+        "Title:      $Title",
+        "Installer ID: $GameId",
+        "Date:       $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+        "Windows:    $([Environment]::OSVersion.VersionString)",
+        "PowerShell: $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))",
+        '================================================'
+    )
+}
+
+function ConvertTo-PrivacySafeInstallerLogText {
+    param([string]$Text)
+    if ($null -eq $Text) { return '' }
+    $safeText = [string]$Text
+    # Installer paths are useful, but a Windows profile name and machine name
+    # are not. Replace only known local identity roots; game and mod paths
+    # outside the profile remain visible for diagnosis.
+    $replacements = @(
+        # GitHub token from Options & help > Accounts: never in a log.
+        @($env:PCVR_GITHUB_TOKEN, '%PCVR_GITHUB_TOKEN%'),
+        @($env:LOCALAPPDATA, '%LOCALAPPDATA%'),
+        @($env:APPDATA, '%APPDATA%'),
+        @($env:TEMP, '%TEMP%'),
+        @($env:USERPROFILE, '%USERPROFILE%'),
+        @($env:COMPUTERNAME, '%COMPUTERNAME%')
+    )
+    foreach ($pair in $replacements) {
+        $value = [string]$pair[0]
+        if ([string]::IsNullOrWhiteSpace($value)) { continue }
+        $safeText = [regex]::Replace($safeText, [regex]::Escape($value), [string]$pair[1], [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    }
+    return $safeText
+}
+
+
+function New-InstallerLog {
+    param([int]$Attempt)
+    $safe = ($Title -replace '[\\/:*?"<>|\x00-\x1F]', '').Trim()
+    if (-not $safe) { $safe = 'Installer' }
+    if ($safe.Length -gt 100) { $safe = $safe.Substring(0,100) }
+    $stamp = (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss-fff') + "-try$Attempt"
+    $name = "$safe-$stamp.log"
+    $fallback = [IO.Path]::Combine([IO.Path]::GetTempPath(),'PCVR Mods Installer Hub','Logs')
+    $preferred = if ($LogPath) { $LogPath } else { Join-Path $script:logsDir $name }
+    foreach ($candidate in @($preferred,(Join-Path $fallback $name)) | Select-Object -Unique) {
+        try {
+            $file = [IO.Path]::GetFullPath($candidate)
+            $parent = [IO.Path]::GetDirectoryName($file)
+            [void][IO.Directory]::CreateDirectory($parent)
+            $header = (Get-InstallerLogHeader) -join [Environment]::NewLine
+            [IO.File]::WriteAllText($file,$header + [Environment]::NewLine,[Text.UTF8Encoding]::new($true))
+            $script:logsDir = $parent
+            return $file
+        } catch {}
+    }
+    Write-Warning "Could not create an installer log in '$LogsDir' or '$fallback'. You can still copy the installer output."
+    return ''
+}
+
+function Write-InstallerLogLine {
+    param([string]$Text)
+    if (-not $log) { return }
+    try {
+        [IO.File]::AppendAllText($log,(ConvertTo-PrivacySafeInstallerLogText $Text) + [Environment]::NewLine,[Text.UTF8Encoding]::new($false))
+    } catch {
+        Write-Warning "Could not write to the installer log: $log"
+    }
+}
+
+$log = New-InstallerLog -Attempt 1
+$installerStarted = [DateTime]::UtcNow
+$oldReportRun = $env:PCVR_HUB_REPORT_RUN
+$oldReportWritten = $env:PCVR_HUB_REPORT_WRITTEN
+$env:PCVR_HUB_REPORT_RUN = [Guid]::NewGuid().ToString('N')
+$env:PCVR_HUB_REPORT_WRITTEN = ''
+$sessionFailure = ''
+$exitForReport = 1
+$testReportModule = Join-Path $wrapperDir 'Modules\InstallerTestReport.ps1'
+
+function Save-WrapperTestReport {
+    param([string]$Outcome,[string]$Message)
+    if (-not $log -or -not $GameId -or $env:PCVR_HUB_REPORT_WRITTEN -or
+        -not [IO.File]::Exists($testReportModule)) { return }
+    try {
+        . $testReportModule
+        if (-not (Test-PCVRUntestedInstaller -InstallerId $GameId)) { return }
+        $receipt = if ($publishedStatusPath -and [IO.File]::Exists($publishedStatusPath)) {
+            [IO.File]::ReadAllText($publishedStatusPath) | ConvertFrom-Json
+        }
+        $version = @($receipt.versionValue,$receipt.versionBValue,$receipt.versionCValue | Where-Object { $_ } | Select-Object -First 1)
+        $destination = Join-Path ([IO.Path]::GetDirectoryName($log)) 'Untested'
+        $hubVersion = try { [IO.File]::ReadAllText((Join-Path $wrapperDir 'version.txt')).Trim() } catch { 'unknown' }
+        $session = [pscustomobject]@{
+            InstallerId=$GameId; GameTitle=$Title; ModName=''; FileStem=''
+            GameDir=[string]$receipt.installedPath; Route=[string]$receipt.route; ModVersion=''
+            HubVersion=$hubVersion; StartedUtc=$installerStarted; Targets=@()
+            TranscriptPath=$log; OwnTranscript=$false; KeepTranscript=$true
+            Completed=$false; ReportPath=''; LogNotice=''; ReportFolder=$destination
+        }
+        $report = Complete-PCVRInstallerTestReport -Session $session -Outcome $Outcome -FailureMessage $Message -ModVersion ($version -join '')
+        Write-InstallerLogLine ("[WRAPPER] Test result: $report")
+    } catch {
+        Write-InstallerLogLine ("[WRAPPER] Could not save the test result: " + $_.Exception.Message)
+    }
+}
+if ($log) {
+    try {
+        Get-ChildItem -LiteralPath $logsDir -Filter '*.log' -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -Skip 30 |
+            Where-Object { $_.FullName -ne $log } | ForEach-Object {
+                Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+            }
+    } catch {}
+}
+
 $installerLockKey = if ([IO.Path]::DirectorySeparatorChar -eq '/') { 'user_' + [Environment]::UserName } else { [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
 if ($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_HUB_TEST_LOCALAPPDATA) {
     $testRoot = [IO.Path]::GetFullPath($env:PCVR_HUB_TEST_LOCALAPPDATA).TrimEnd('\','/').ToUpperInvariant()
@@ -40,13 +162,34 @@ if ($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_HUB_TEST_LOCALAPPDATA) {
     try { $installerLockKey += '_' + [BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($testRoot))) }
     finally { $hash.Dispose() }
 }
+if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) {
+    # Linux only: dot-file markers are hidden to Get-Item/Get-ChildItem/Remove-Item
+    # unless -Force is given. Windows PowerShell 5.1 does not define $IsLinux.
+    foreach ($cmdlet in @('Get-Item', 'Get-ChildItem', 'Remove-Item')) {
+        $global:PSDefaultParameterValues["${cmdlet}:Force"] = $true
+    }
+}
 $installerLock = [Threading.Mutex]::new($false, ('Local\PCVRModsHub_Installer_' + $installerLockKey))
 $installerLockHeld = $false
+function ConvertTo-PCVRInstallerIOPath {
+    param([string]$Path)
+    if(-not $Path){return $Path}
+    $absolute=[IO.Path]::GetFullPath($Path)
+    if([IO.Path]::DirectorySeparatorChar -eq '\' -and -not $absolute.StartsWith('\\?\')){
+        if($absolute.StartsWith('\\')){return '\\?\UNC\'+$absolute.Substring(2)}
+        return '\\?\'+$absolute
+    }
+    return $absolute
+}
+
 $privateStatusPath = ''
 try {
     try { $installerLockHeld = $installerLock.WaitOne(0) }
     catch [Threading.AbandonedMutexException] { $installerLockHeld = $true }
     if (-not $installerLockHeld) {
+        $exitForReport = 73
+        $sessionFailure = 'Another Hub installer is running.'
+        Write-InstallerLogLine '[WRAPPER] Another Hub installer is running (exit 73).'
         Write-Host 'Another Hub installer is running. Finish or close it before starting this one.' -ForegroundColor Yellow
         if (-not $NoProcessExit) { exit 73 }
         $global:LASTEXITCODE = 73
@@ -57,13 +200,16 @@ try {
 # read the normal path after the child returns from its last prompt.
 $publishedStatusPath = $StatusPath
 if ($publishedStatusPath) {
-    $publishedStatusPath = [IO.Path]::GetFullPath($publishedStatusPath)
-    $privateStatusPath = [IO.Path]::Combine([IO.Path]::GetDirectoryName($publishedStatusPath), ('install_.active-' + [Guid]::NewGuid().ToString('N') + '.json'))
+    $publishedStatusPath = ConvertTo-PCVRInstallerIOPath $publishedStatusPath
+    $privateStatusPath = ConvertTo-PCVRInstallerIOPath ([IO.Path]::Combine([IO.Path]::GetDirectoryName($publishedStatusPath), ('install_.active-' + [Guid]::NewGuid().ToString('N') + '.json')))
     $StatusPath = $privateStatusPath
     if ([IO.File]::Exists($publishedStatusPath)) { [IO.File]::Delete($publishedStatusPath) }
 }
 $recoveryModule = Join-Path (Split-Path -Parent $PSCommandPath) 'Modules\InstallerRecovery.ps1'
-if (-not (Test-Path -LiteralPath $recoveryModule -PathType Leaf)) { throw "Universal installer recovery module is missing: $recoveryModule" }
+if (-not (Test-Path -LiteralPath $recoveryModule -PathType Leaf)) {
+    if ($log) { Write-Host "  Installer log: $log" -ForegroundColor Gray }
+    throw "Universal installer recovery module is missing: $recoveryModule"
+}
 . $recoveryModule
 
 # The wrapper is its own process. Redirect only this installer's scratch files
@@ -141,63 +287,17 @@ try {
 if ($installerTempNote) {
     Write-Host ('  ' + $tempChoice.Reason) -ForegroundColor Yellow
     Write-Host $installerTempNote -ForegroundColor Cyan
+    Write-InstallerLogLine $installerTempNote
     Write-Host '  The installer may need more free space for large downloads and extraction.' -ForegroundColor Gray
     Write-Host ''
 }
 
-$wrapperDir = Split-Path -Parent $PSCommandPath  # Core
-if ([string]::IsNullOrWhiteSpace($LogsDir)) {
-    $LogsDir = [IO.Path]::Combine($wrapperDir, 'Logs')
+if ($installerAttempt -gt 1 -and -not $LogPath) {
+    $log = New-InstallerLog -Attempt $installerAttempt
 }
-$logsDir = $LogsDir
-try { if (-not (Test-Path $logsDir)) { New-Item -ItemType Directory -Path $logsDir -Force | Out-Null } } catch {}
-
-# Keep the folder tidy: most recent 30 logs only.
-try {
-    Get-ChildItem $logsDir -Filter *.log -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -Skip 30 |
-        Remove-Item -Force -ErrorAction SilentlyContinue
-} catch {}
-
-$safe = ($Title -replace '[\\/:*?"<>|]', '').Trim()
-if ([string]::IsNullOrWhiteSpace($safe)) { $safe = "Installer" }
-$stamp = (Get-Date -Format "yyyy-MM-dd_HH-mm-ss-fff") + ("-try{0}" -f $installerAttempt)
-$log = Join-Path $logsDir ("{0}-{1}.log" -f $safe, $stamp)
-
-function Get-InstallerLogHeader {
-    return @(
-        '=== PCVR Mods Installer Hub - Installer Log ===',
-        "Title:      $Title",
-        "Date:       $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
-        "Windows:    $([Environment]::OSVersion.VersionString)",
-        "PowerShell: $($PSVersionTable.PSVersion) ($($PSVersionTable.PSEdition))",
-        '================================================'
-    )
-}
-
-function ConvertTo-PrivacySafeInstallerLogText {
-    param([string]$Text)
-    if ($null -eq $Text) { return '' }
-    $safeText = [string]$Text
-    # Installer paths are useful, but a Windows profile name and machine name
-    # are not. Replace only known local identity roots; game and mod paths
-    # outside the profile remain visible for diagnosis.
-    $replacements = @(
-        @($env:LOCALAPPDATA, '%LOCALAPPDATA%'),
-        @($env:APPDATA, '%APPDATA%'),
-        @($env:TEMP, '%TEMP%'),
-        @($env:USERPROFILE, '%USERPROFILE%'),
-        @($env:COMPUTERNAME, '%COMPUTERNAME%')
-    )
-    foreach ($pair in $replacements) {
-        $value = [string]$pair[0]
-        if ([string]::IsNullOrWhiteSpace($value)) { continue }
-        $safeText = [regex]::Replace($safeText, [regex]::Escape($value), [string]$pair[1], [Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    }
-    return $safeText
-}
-
-Get-InstallerLogHeader | Out-File -FilePath $log -Encoding utf8
+if ($log) { Write-Host "  Installer log: $log" -ForegroundColor Gray }
+Write-InstallerLogLine "[WRAPPER] Attempt $installerAttempt"
+$logPrefix = if ($log) { try { [IO.File]::ReadAllText($log) } catch { '' } } else { '' }
 
 # Resolve the installer's core .ps1 so we can run it IN-PROCESS, in this
 # wrapper's own console. This is what brings the text colors back: piping a
@@ -227,7 +327,7 @@ if (-not [string]::IsNullOrWhiteSpace($InstallerScript)) {
         # would just print "needs admin". Such elevated installs can't be
         # transcript-logged across the UAC boundary anyway, so nothing is lost.
         try {
-            $batText = Get-Content -LiteralPath $BatPath -Raw -ErrorAction Stop
+            $batText = Get-Content -LiteralPath $BatPath -Raw -Encoding UTF8 -ErrorAction Stop
             $selfElevates = ($batText -match '(?i)net session|RunAs')
             # Pull the core .ps1 and run it in-process (keeps colors + a full
             # transcript). For a self-elevating bat (e.g. Alien Isolation) only
@@ -288,13 +388,14 @@ $entryReplacementMode = [bool]$bootstrapFailure
 function Get-MarkerSnapshot {
     param([string]$Path)
     $o = [ordered]@{ Path = $Path; Exists = $false; Ticks = 0; Length = 0; Value = '' }
-    if ([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return [pscustomobject]$o }
+    $pathIo=ConvertTo-PCVRInstallerIOPath $Path
+    if (-not $pathIo -or -not [IO.File]::Exists($pathIo)) { return [pscustomobject]$o }
     try {
-        $i = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+        $i = Get-Item -LiteralPath $pathIo -Force -ErrorAction Stop
         $o.Exists = $true
         $o.Ticks = $i.LastWriteTimeUtc.Ticks
         $o.Length = $i.Length
-        $o.Value = "" + (Get-Content -LiteralPath $Path -Raw -ErrorAction SilentlyContinue)
+        $o.Value = "" + (Get-Content -LiteralPath $pathIo -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)
     } catch {}
     return [pscustomobject]$o
 }
@@ -306,12 +407,24 @@ function Test-MarkerChanged {
             ($Before.Length -ne $After.Length) -or ($Before.Value -cne $After.Value))
 }
 
+function ConvertTo-InstallerReceiptVersion {
+    param([string]$Value)
+    # Set-Content writes a terminal newline on Windows. A text-file delimiter
+    # is not part of the version transported to either Hub edition.
+    $version = $Value.Trim()
+    if (-not $version -or $version.Length -gt 128 -or $version -match '[\r\n{}]' -or $version -notmatch '\d') {
+        throw 'The installer wrote an unusable version value. Setup was not marked complete. Check the log and Retry.'
+    }
+    return $version
+}
+
 function Get-RecordedInstallRoot {
     param([string]$Path)
-    if ([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    $pathIo=ConvertTo-PCVRInstallerIOPath $Path
+    if (-not $pathIo -or -not [IO.File]::Exists($pathIo)) { return $null }
     try {
-        $v = ("" + (Get-Content -LiteralPath $Path -Raw -ErrorAction Stop)).Trim()
-        if ($v -and (Test-Path -LiteralPath $v -PathType Container)) { return $v }
+        $v = ("" + (Get-Content -LiteralPath $pathIo -Raw -Encoding UTF8 -ErrorAction Stop)).Trim()
+        if ($v -and [IO.Directory]::Exists((ConvertTo-PCVRInstallerIOPath $v))) { return $v }
     } catch {}
     return $null
 }
@@ -343,7 +456,7 @@ function Write-FreshInstallerSuccessResult {
         # still names Current. Its fresh typed transaction identifies the
         # selected root; do not infer that route from the primary marker.
         if ($StatusPath -and (Test-Path -LiteralPath $StatusPath -PathType Leaf)) {
-            $governed = Get-Content -LiteralPath $StatusPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            $governed = Get-Content -LiteralPath $StatusPath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
             if ($governed.contractId) {
                 $version = if ($governed.versionWritten) { [string]$governed.versionValue }
                            elseif ($governed.versionBWritten) { [string]$governed.versionBValue }
@@ -352,16 +465,26 @@ function Write-FreshInstallerSuccessResult {
                 $stamp = if ($governed.versionWritten) { '.pcvrhub_version' } elseif ($governed.versionBWritten) { '.pcvrhub_version_b' } else { '.pcvrhub_version_c' }
                 $root = [string]$governed.installedPath
                 if ($governed.outcome -ne 'success' -or
-                    -not (@($governed.evidence) -contains 'payload') -or
+                    (-not (@($governed.evidence) -contains 'payload') -and -not (@($governed.evidence) -contains 'publisher_process' -and $governed.publisherManaged -eq $true -and $null -ne $governed.publisherExitCode -and $governed.publisherExitCode -eq 0)) -or
                     -not $governed.route -or -not $governed.installedPathWritten -or
                     -not $governed.runId -or $governed.runId -ne $env:PCVR_HUB_INSTALL_RUN_ID -or
                     -not $root -or -not $version -or
                     -not (Test-Path -LiteralPath $root -PathType Container)) {
                     throw 'The governed installer receipt does not match this completed run and installed route.'
                 }
-                $stampPath = [IO.Path]::Combine($root,$stamp)
-                if (-not (Test-Path -LiteralPath $stampPath -PathType Leaf) -or
-                    [IO.File]::ReadAllText($stampPath).Trim() -cne $version.Trim()) {
+                $relativeStamp = if ($governed.PSObject.Properties['gameVersionReceipt'] -and $governed.gameVersionReceipt) {
+                    [string]$governed.gameVersionReceipt
+                } else { $stamp }
+                if ([IO.Path]::IsPathRooted($relativeStamp) -or [IO.Path]::GetFileName($relativeStamp) -ne $stamp) {
+                    throw 'The governed installer receipt names an invalid version marker.'
+                }
+                $rootPrefix = [IO.Path]::GetFullPath($root).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+                $stampPath = [IO.Path]::GetFullPath([IO.Path]::Combine($rootPrefix,$relativeStamp))
+                if (-not $stampPath.StartsWith($rootPrefix,[StringComparison]::OrdinalIgnoreCase)) {
+                    throw 'The governed installer version marker escapes the selected game folder.'
+                }
+                if (-not [IO.File]::Exists((ConvertTo-PCVRInstallerIOPath $stampPath)) -or
+                    [IO.File]::ReadAllText((ConvertTo-PCVRInstallerIOPath $stampPath)).Trim() -cne $version.Trim()) {
                     throw 'The governed installer receipt has no matching exact version in its selected game folder.'
                 }
                 return
@@ -419,10 +542,10 @@ function Write-FreshInstallerSuccessResult {
             # for legacy installers only; replacing the governed receipt
             # would discard the stronger installation proof.
             if ($StatusPath -and (Test-Path -LiteralPath $StatusPath -PathType Leaf)) {
-                $governed = Get-Content -LiteralPath $StatusPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+                $governed = Get-Content -LiteralPath $StatusPath -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
                 if ($governed.contractId) {
                     if ($governed.outcome -ne 'success' -or
-                        -not (@($governed.evidence) -contains 'payload') -or
+                        (-not (@($governed.evidence) -contains 'payload') -and -not (@($governed.evidence) -contains 'publisher_process' -and $governed.publisherManaged -eq $true -and $null -ne $governed.publisherExitCode -and $governed.publisherExitCode -eq 0)) -or
                         -not $governed.route -or
                         -not $governed.installedPathWritten -or
                         -not $governed.runId -or
@@ -446,21 +569,22 @@ function Write-FreshInstallerSuccessResult {
                 versionBWritten = [bool]$secondaryWritten
                 versionCWritten = [bool]$thirdWritten
                 installedPathWritten = [bool]$installPathWritten
+                installedPathConfirmed = $false
                 installedPath = [string]$afterRoot
                 versionValue = if ($primaryWritten) {
-                    if ($pinnedVersionReceipt) { [string]$ExpectedInstalledVersion }
-                    elseif ((Test-MarkerChanged -Before $beforeVersion -After $afterVersion) -and $afterVersion.Value) { [string]$afterVersion.Value }
-                    elseif ($afterGameVersion.Value) { [string]$afterGameVersion.Value }
+                    if ($pinnedVersionReceipt) { ConvertTo-InstallerReceiptVersion $ExpectedInstalledVersion }
+                    elseif ((Test-MarkerChanged -Before $beforeVersion -After $afterVersion) -and $afterVersion.Value) { ConvertTo-InstallerReceiptVersion $afterVersion.Value }
+                    elseif ($afterGameVersion.Value) { ConvertTo-InstallerReceiptVersion $afterGameVersion.Value }
                     else { '' }
                 } else { '' }
                 versionBValue = if ($secondaryWritten) {
-                    if ((Test-MarkerChanged -Before $beforeVersionB -After $afterVersionB) -and $afterVersionB.Value) { [string]$afterVersionB.Value }
-                    elseif ($afterGameVersionB.Value) { [string]$afterGameVersionB.Value }
+                    if ((Test-MarkerChanged -Before $beforeVersionB -After $afterVersionB) -and $afterVersionB.Value) { ConvertTo-InstallerReceiptVersion $afterVersionB.Value }
+                    elseif ($afterGameVersionB.Value) { ConvertTo-InstallerReceiptVersion $afterGameVersionB.Value }
                     else { '' }
                 } else { '' }
                 versionCValue = if ($thirdWritten) {
-                    if ((Test-MarkerChanged -Before $beforeVersionC -After $afterVersionC) -and $afterVersionC.Value) { ([string]$afterVersionC.Value).Trim() }
-                    elseif ($afterGameVersionC.Value) { ([string]$afterGameVersionC.Value).Trim() }
+                    if ((Test-MarkerChanged -Before $beforeVersionC -After $afterVersionC) -and $afterVersionC.Value) { ConvertTo-InstallerReceiptVersion $afterVersionC.Value }
+                    elseif ($afterGameVersionC.Value) { ConvertTo-InstallerReceiptVersion $afterGameVersionC.Value }
                     else { '' }
                 } else { '' }
             }
@@ -503,11 +627,19 @@ function Invoke-InstallerCoreRunspace {
                 }
                 Enable-PCVRReadHostPathGuard
                 if ($LiveTranscriptPath) {
-                    Start-Transcript -LiteralPath $LiveTranscriptPath -Append -ErrorAction Stop | Out-Null
-                    $liveTranscript = $true
-                    $global:PCVRInstallerLiveLogPath = $LiveTranscriptPath
+                    try {
+                        Start-Transcript -LiteralPath $LiveTranscriptPath -Append -ErrorAction Stop | Out-Null
+                        $liveTranscript = $true
+                        $global:PCVRInstallerLiveLogPath = $LiveTranscriptPath
+                    } catch { Write-Warning "Live transcript could not start for $LiveTranscriptPath. The Hub will still capture the final installer output." }
                 }
+                $global:PCVRInstallerCoreCallSucceeded = $false
+                $global:LASTEXITCODE = $null
                 & $InstallerPath @InstallerArguments
+                # This is the script invocation result, before transcript or
+                # logging commands can change it. A handled native status
+                # (notably robocopy 1..7) is not the script's exit status.
+                $global:PCVRInstallerCoreCallSucceeded = $?
             } finally {
                 if ($liveTranscript) { try { Stop-Transcript | Out-Null } catch {} }
             }
@@ -522,6 +654,7 @@ function Invoke-InstallerCoreRunspace {
         $output = @()
         try { $output = @($pipeline.Invoke()) } catch { $invokeFailure = $_ }
         $exitCode = $runspace.SessionStateProxy.GetVariable('LASTEXITCODE')
+        $callSucceeded = $runspace.SessionStateProxy.GetVariable('PCVRInstallerCoreCallSucceeded') -eq $true
         $state = $pipeline.InvocationStateInfo.State
         $reason = $pipeline.InvocationStateInfo.Reason
 
@@ -550,13 +683,12 @@ function Invoke-InstallerCoreRunspace {
 
         $numericExit = 0
         $hasNumericExit = ($null -ne $exitCode -and [int]::TryParse(('' + $exitCode),[ref]$numericExit))
-        $success = (-not $invokeFailure) -and (-not $pipeline.HadErrors) -and
-                   ($state -eq [Management.Automation.PSInvocationState]::Completed) -and
-                   ((-not $hasNumericExit) -or $numericExit -eq 0)
-        [void]$capture.Add(('[WRAPPER] Core state={0}; exit={1}; hadErrors={2}' -f $state,$(if($hasNumericExit){$numericExit}else{'none'}),$pipeline.HadErrors))
+        $success = (-not $invokeFailure) -and $callSucceeded -and
+                   ($state -eq [Management.Automation.PSInvocationState]::Completed)
+        [void]$capture.Add(('[WRAPPER] Core state={0}; exit={1}; hadErrors={2}; invocationSucceeded={3}' -f $state,$(if($hasNumericExit){$numericExit}else{'none'}),$pipeline.HadErrors,$callSucceeded))
         return [pscustomobject]@{
             Success = $success
-            ExitCode = $(if ($hasNumericExit) { $numericExit } else { $null })
+            ExitCode = $(if ($hasNumericExit -and (-not $callSucceeded -or $numericExit -eq 0)) { $numericExit } else { $null })
             State = $state
             Failure = $(if ($invokeFailure) { $invokeFailure } elseif ($pipeline.Streams.Error.Count) { $pipeline.Streams.Error[$pipeline.Streams.Error.Count - 1] })
             Reason = $reason
@@ -588,7 +720,7 @@ function Save-InstallerCoreCapture {
     # diagnostic record as soon as the core returns.
     try {
         $lines = New-Object 'System.Collections.Generic.List[string]'
-        foreach ($line in @(Get-InstallerLogHeader)) { [void]$lines.Add([string]$line) }
+        [void]$lines.Add($logPrefix.TrimEnd())
         [void]$lines.Add('')
         [void]$lines.Add('=== Installer output ===')
         foreach ($line in @($Result.Capture)) {
@@ -597,7 +729,7 @@ function Save-InstallerCoreCapture {
         [void]$lines.Add('=== End installer output ===')
         [void]$lines.Add('')
         [IO.File]::WriteAllLines($log, [string[]]$lines, (New-Object Text.UTF8Encoding($false)))
-    } catch {}
+    } catch { Write-Warning "Could not save the final installer output to $log" }
 }
 
 function Publish-InstallerReceipt {
@@ -609,7 +741,7 @@ function Publish-InstallerReceipt {
 $reviewCompletion = $false
 try {
     if ($bootstrapFailure) { throw $bootstrapFailure }
-    if ($coreScript -and (Test-Path $coreScript)) {
+    if ($coreScript -and (Test-Path -LiteralPath $coreScript -PathType Leaf)) {
         $coreResult = Invoke-InstallerCoreRunspace -Path $coreScript -Arguments $coreArgs -TranscriptPath $log
         Save-InstallerCoreCapture -Result $coreResult
         if ($coreResult.ExitCode -eq 75) {
@@ -632,7 +764,19 @@ try {
     } else {
         # Could not resolve a core .ps1: run the bat the old way. No pipe, so
         # colors still work; the bat's nested powershell just isn't captured.
-        & cmd.exe /c $BatPath
+        if ([IO.Path]::DirectorySeparatorChar -eq '\') {
+            $cmd = Join-Path ([Environment]::SystemDirectory) 'cmd.exe'
+            $start = [Diagnostics.ProcessStartInfo]::new($cmd, '/d /v:off /s /c ""%PCVR_HUB_INSTALLER_BATCH%""')
+            $start.UseShellExecute = $false
+            $start.EnvironmentVariables['PCVR_HUB_INSTALLER_BATCH'] = [IO.Path]::GetFullPath($BatPath)
+            $process = [Diagnostics.Process]::Start($start)
+            try {
+                $process.WaitForExit()
+                $LASTEXITCODE = $process.ExitCode
+            } finally { $process.Dispose() }
+        } else {
+            & cmd.exe /c $BatPath
+        }
         if ($LASTEXITCODE -eq 75) {
             $wrapperExitCode = 75
             break InstallerRun
@@ -645,10 +789,13 @@ try {
     break InstallerRun
 } catch {
     $wrapperExitCode = 1
-    try {
-        Add-Content -LiteralPath $log -Value ("[WRAPPER] Failure: " + (ConvertTo-PrivacySafeInstallerLogText ([string]$_.Exception.Message))) -Encoding UTF8 -ErrorAction SilentlyContinue
-    } catch {}
+    Write-InstallerLogLine ('[WRAPPER] Failure: ' + $_.Exception.Message)
     $failureMessage=$_.Exception.Message
+    $sessionFailure=$failureMessage
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $failureMessage -match "A drive with the name '[A-Za-z]' does not exist") {
+        # Linux only: name the real cause of this common stop (Windows drive letters such as C:\Games).
+        $failureMessage = 'This installer expects a Windows drive letter (for example C:\Games) and is not ready for Linux yet. ' + $failureMessage
+    }
     if ($reviewCompletion) {
         $wrapperExitCode = 74
         while (Read-PCVRInstallerCompletionReview -FailureMessage $failureMessage -LogPath $log) {
@@ -659,7 +806,7 @@ try {
                 break InstallerRun
             } catch {
                 $failureMessage = $_.Exception.Message
-                Add-Content -LiteralPath $log -Value ('[WRAPPER] Completion recheck: ' + (ConvertTo-PrivacySafeInstallerLogText $failureMessage)) -Encoding UTF8 -ErrorAction SilentlyContinue
+                Write-InstallerLogLine ('[WRAPPER] Completion recheck: ' + $failureMessage)
             }
         }
         break InstallerRun
@@ -699,10 +846,8 @@ try {
 }
 }
 
-try {
-    $transaction = if ($wrapperExitCode -eq 0 -and $publishedStatusPath -and [IO.File]::Exists($publishedStatusPath)) { 'confirmed' } else { 'not confirmed' }
-    Add-Content -LiteralPath $log -Value ("[WRAPPER] Finished with exit code {0}; installation transaction: {1}." -f $wrapperExitCode,$transaction) -Encoding UTF8 -ErrorAction SilentlyContinue
-} catch {}
+$transaction = if ($wrapperExitCode -eq 0 -and $publishedStatusPath -and [IO.File]::Exists($publishedStatusPath)) { 'confirmed' } else { 'not confirmed' }
+Write-InstallerLogLine ("[WRAPPER] Finished with exit code {0}; installation transaction: {1}." -f $wrapperExitCode,$transaction)
 if ($null -eq $oldInstallStatusPath) { Remove-Item Env:PCVR_HUB_INSTALL_STATUS_PATH -ErrorAction SilentlyContinue } else { $env:PCVR_HUB_INSTALL_STATUS_PATH = $oldInstallStatusPath }
 if ($null -eq $oldInstallRunId) { Remove-Item Env:PCVR_HUB_INSTALL_RUN_ID -ErrorAction SilentlyContinue } else { $env:PCVR_HUB_INSTALL_RUN_ID = $oldInstallRunId }
 if ($null -eq $oldHubGameId) { Remove-Item Env:PCVR_HUB_GAME_ID -ErrorAction SilentlyContinue } else { $env:PCVR_HUB_GAME_ID = $oldHubGameId }
@@ -714,8 +859,17 @@ if ($installerTempSession -and $wrapperExitCode -eq 0) {
 }
 if ($null -eq $oldInstallerTemp) { Remove-Item Env:TEMP -ErrorAction SilentlyContinue } else { $env:TEMP = $oldInstallerTemp }
 if ($null -eq $oldInstallerTmp) { Remove-Item Env:TMP -ErrorAction SilentlyContinue } else { $env:TMP = $oldInstallerTmp }
+$exitForReport = $wrapperExitCode
 if (-not $NoProcessExit) { exit $wrapperExitCode }
+} catch {
+    $sessionFailure = $_.Exception.Message
+    Write-InstallerLogLine ('[WRAPPER] Failure: ' + $_.Exception.Message)
+    throw
 } finally {
+    $outcome = if ($exitForReport -eq 0) { 'Success' } elseif ($exitForReport -eq 75 -or $exitForReport -eq 73) { 'Cancelled' } else { 'Failed' }
+    Save-WrapperTestReport -Outcome $outcome -Message $(if ($exitForReport -ne 0) { $sessionFailure })
+    $env:PCVR_HUB_REPORT_RUN = $oldReportRun
+    $env:PCVR_HUB_REPORT_WRITTEN = $oldReportWritten
     if ($privateStatusPath) {
         try { [IO.File]::Delete($privateStatusPath) } catch {}
     }

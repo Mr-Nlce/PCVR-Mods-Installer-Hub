@@ -88,8 +88,6 @@ function global:Invoke-MirrorsEdgeVRInstaller {
         Write-Host '  This alpha currently supports Virtual Desktop with VDXR only.' -ForegroundColor Yellow
         Write-Host '  SteamVR and Meta Link / Air Link are not supported.' -ForegroundColor Yellow
         Write-Host '  Microsoft Visual C++ 2015-2022 Redistributable x86 is required.' -ForegroundColor White
-        Write-Host '  Antivirus software may inspect the runtime. Setup checks required' -ForegroundColor Yellow
-        Write-Host '  files without assuming why a missing file disappeared.' -ForegroundColor Yellow
         Show-AntivirusNotice -Compact
         [void](Wait-PCVRExplicitEnter -Message 'After reading these requirements, press Enter to proceed...')
 

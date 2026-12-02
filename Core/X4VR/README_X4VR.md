@@ -18,6 +18,12 @@ Start headset software, Steam and SteamVR before using Start in VR. The Hub open
 
 In X4, set Options > Controls > Head Tracking Support > OpenTrack Support to On, and both FreeTrack head rotation and position factors to 100%. For best image clarity, use fullscreen and a higher render resolution such as NVIDIA DSR 4.00x at 1080p or 2.25x at 1440p, if your GPU can sustain it. Set FOV to 120°, disable Temporal AA, FSR and frame generation, and keep VSync and frame-rate limits off. The launcher can check/fix most graphics settings after backing up `config.xml`, but set the head-tracking factors in game.
 
+## Launcher 0.6.3
+
+The launcher now finds GOG's settings directly in `Documents/Egosoft/X4/config.xml` and fits smaller or scaled Windows displays. GOG gameplay remains unverified by the publisher; this launcher fix does not establish full store compatibility.
+
+If supplying custom arguments through `X4VR_GAME_ARGS`, keep `-nocputhrottle`: your value replaces the defaults, and leaving it out can limit the unfocused game to roughly 12 FPS. [0.6.3 notes](https://github.com/ToffelsKater/X4_VR/releases/tag/v0.6.3).
+
 ## Controls
 
 These are the two VR-specific keys documented by the publisher. X4's ordinary flight, movement and menu controls remain in the game settings.

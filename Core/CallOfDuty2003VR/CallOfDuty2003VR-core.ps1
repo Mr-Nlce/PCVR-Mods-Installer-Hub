@@ -153,7 +153,7 @@ function Set-Cod1Shortcut([string]$Game){
 }
 
 function Get-Cod1Missing([string]$Game,[string]$Phase){
-    $missing=@();foreach($rel in $script:Cod1Files){$path=Join-Path $Game $rel;$present=Test-Path -LiteralPath $path -PathType Leaf;if($rel -eq 'opengl32.dll' -and -not $present){$present=Test-Path -LiteralPath ($path+'.pcvrhub_off') -PathType Leaf};Write-PCVRFileCheckResult -Path $path -Present $present -Phase $Phase -DisplayName $rel;if(-not $present){$missing+=$path}};return $missing
+    $missing=@();foreach($rel in @($script:Cod1Files|Where-Object {$_ -ne 'cod_vr_weapons.ini'})){$path=Join-Path $Game $rel;$present=Test-Path -LiteralPath $path -PathType Leaf;if($rel -eq 'opengl32.dll' -and -not $present){$present=Test-Path -LiteralPath ($path+'.pcvrhub_off') -PathType Leaf};Write-PCVRFileCheckResult -Path $path -Present $present -Phase $Phase -DisplayName $rel;if(-not $present){$missing+=$path}};return $missing
 }
 function Invoke-Cod1Installer{
     $work=$null;$snapshot=$null;$changed=$false;$game=$null;$shortcutMade=$false
@@ -191,10 +191,7 @@ function Invoke-Cod1Installer{
             if($script:Cod1PublisherFiles -notcontains 'cod_vr_weapons.ini'){
                 $script:Cod1PublisherFiles+='cod_vr_weapons.ini'
                 $script:Cod1Files+='cod_vr_weapons.ini'
-                $script:Cod1Contract.RequiredInstalledFileGroups+='cod_vr_weapons.ini'
             }
-        }elseif($releaseNumber -ge [version]'1.8.0'){
-            throw 'Publisher package lacks cod_vr_weapons.ini weapon defaults.'
         }
         foreach($name in $script:Cod1PublisherFiles){
             $file=Join-Path $stage $name
@@ -213,7 +210,7 @@ function Invoke-Cod1Installer{
         if($parked){Move-Item -LiteralPath (Join-Path $game 'opengl32.dll') -Destination (Join-Path $game 'opengl32.dll.pcvrhub_off') -ErrorAction Stop}
         $missing=@(Get-Cod1Missing $game 'after-copy');if($missing.Count){throw 'Required files were not copied. Check the target path, permissions and log; no antivirus cause has been established.'}
         [void](Get-Cod1Missing $game 'after-mode-preservation')
-        $required=@($script:Cod1Files)+@($script:Cod1Manifest)|ForEach-Object{if($_ -eq 'opengl32.dll' -and $parked){Join-Path $game 'opengl32.dll.pcvrhub_off'}else{Join-Path $game $_}}
+        $required=@($script:Cod1Files|Where-Object {$_ -ne 'cod_vr_weapons.ini'})+@($script:Cod1Manifest)|ForEach-Object{if($_ -eq 'opengl32.dll' -and $parked){Join-Path $game 'opengl32.dll.pcvrhub_off'}else{Join-Path $game $_}}
         if(-not(Confirm-PlacedFilesSurvive -Paths $required -GameDir $game -NoClear)){throw 'Required Call of Duty VR files are missing after copy.'}
         if(@(Get-Cod1Missing $game 'after-observation').Count){throw 'Required VR files are missing after observation.'}
         $shortcutMade=Set-Cod1Shortcut $game

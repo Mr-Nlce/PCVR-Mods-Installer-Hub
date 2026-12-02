@@ -5,7 +5,7 @@ $script:Id='fallout-3-vr';$script:Repo='THEwill2002/Fallout3VR';$script:Page='ht
 $script:FO3ReviewedTag='v0.1.0-alpha.6-rc.25'
 $script:FO3ReviewedAsset='Fallout3VR-v0.1.0-alpha.6-rc.25-final-win64.zip'
 $script:FO3DeclinedPath=''
-$script:Proof=@('THEwill_Fallout3_VR.exe','Launch-HD.cmd','Launch.ps1','Launcher.Core.ps1','settings.json','payload-manifest.json','payload\HD\loader\dinput8.dll','payload\HD\loader\Fallout3VR-Bootstrap.dll','payload\HD\scene\Fallout3VR-Scene-Menu.exe','payload\HD\scene\openxr_loader.dll','.pcvrhub_fo3vr_ownership.csv')
+$script:Proof=@('THEwill_Fallout3_VR.exe','payload\HD\loader\Fallout3VR-Bootstrap.dll')
 $script:Contract=New-PCVRInstallerContract -Id $script:Id -GameName 'Fallout 3 VR' -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $script:Page -RequiredInstalledFileGroups $script:Proof
 function Test-FO3Game([string]$Root){
     if (-not (Test-PCVRGameInstallProof -GameId 'fallout-3-vr' -Root $Root)) { return $false }
@@ -137,13 +137,21 @@ function New-FO3Stage([string]$Archive,[string]$Work,[string]$Game){
     $expanded=Join-Path $Work 'publisher';$status=Expand-ArchiveOrFallback -ArchivePath $Archive -DestinationFolder $expanded -Label 'Fallout 3 VR publisher ZIP' -AllowSkip $false -QuietProgress
     if([string]$status -notin @('ok','manual','retry')){throw 'The Fallout 3 VR ZIP could not be opened.'}
     $source=Join-Path $expanded 'Fallout3VR-Alpha'
-    foreach($name in @('THEwill_Fallout3_VR.exe','Launch-HD.cmd','Launch.ps1','Launcher.Core.ps1','Profile.Ini.ps1','payload-manifest.json','settings.json','payload\HD\loader\dinput8.dll','payload\HD\loader\Fallout3VR-Bootstrap.dll','payload\HD\scene\Fallout3VR-Scene-Menu.exe','payload\HD\scene\openxr_loader.dll')){if(-not(Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf)){throw "The publisher ZIP lacks $name."}}
+    foreach($name in $script:Proof){if(-not(Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf)){throw "The publisher ZIP lacks $name."}}
     $stage=Join-Path $Work 'stage';Copy-Item -LiteralPath $source -Destination $stage -Recurse -Force -ErrorAction Stop
     $settings=Join-Path $stage 'settings.json';$target=Get-FO3Target;$existing=Join-Path $target 'settings.json'
     $cfg=if(Test-Path -LiteralPath $existing -PathType Leaf){Get-Content -LiteralPath $existing -Raw | ConvertFrom-Json -ErrorAction Stop}else{Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json -ErrorAction Stop}
     $cfg.GamePath=$Game
     if($cfg.Profile -eq 'UHD'){Write-Host ' Existing UHD profile is currently broken; Start in VR forces HD.' -ForegroundColor Yellow}
     $cfg|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $settings -Encoding UTF8
+    # This file is intentionally personalized above and by the launcher UI.
+    # The publisher's runtime verifier must not compare it with ZIP defaults.
+    $manifestPath=Join-Path $stage 'payload-manifest.json'
+    if([IO.File]::Exists($manifestPath)){
+        $entries=@(Get-Content -LiteralPath $manifestPath -Raw|ConvertFrom-Json)
+        $entries=@($entries|Where-Object {([string]$_.path).Replace('\','/').TrimStart('./') -ine 'settings.json'})
+        ConvertTo-Json -InputObject $entries -Depth 10|Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    }
     return $stage
 }
 function Save-FO3Snapshot([string]$Root,[string]$Stage,[string]$Backup){

@@ -1389,7 +1389,7 @@ function global:New-OvGenreRow {
     $countBubble.VerticalAlignment = [System.Windows.VerticalAlignment]::Center
 
     $hdrCount = New-Object System.Windows.Controls.TextBlock
-    $hdrCount.Text = "$($Games.Count) games"
+    $hdrCount.Text = if ($Games.Count -eq 1) { '1 game' } else { "$($Games.Count) games" }
     $hdrCount.FontSize = 10
     $hdrCount.FontWeight = [System.Windows.FontWeights]::SemiBold
     $hdrCount.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#9a9aae")

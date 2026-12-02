@@ -73,7 +73,7 @@ function Get-SteamPath {
  )) {
  try {
  $p = (Get-ItemProperty -Path $reg -ErrorAction Stop).InstallPath
- if ($p -and (Test-Path $p)) { return $p }
+ if ($p -and (Test-Path -LiteralPath $p)) { return $p }
  } catch {}
  }
  return $null
@@ -85,10 +85,10 @@ function Get-SteamLibraries {
  if (-not $SteamPath) { return $libs }
  $libs += $SteamPath
  $vdf = Join-Path $SteamPath "steamapps\libraryfolders.vdf"
- if (Test-Path $vdf) {
- [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
+ if (Test-Path -LiteralPath $vdf) {
+ [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
  $l = $_.Groups[1].Value -replace '\\\\', '\'
- if (Test-Path $l) { $libs += $l }
+ if (Test-Path -LiteralPath $l) { $libs += $l }
  }
  }
  return ($libs | Select-Object -Unique)
@@ -208,21 +208,18 @@ if (-not (Test-Path -LiteralPath (Join-Path $gamePath $GAME_EXE))) {
 $tempExtract = Join-Path $env:TEMP "DinkumVR_$([System.IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tempExtract | Out-Null
 
-try {
- Write-Host " Extracting archive..." -ForegroundColor Gray
- Expand-Archive -LiteralPath $modZip -DestinationPath $tempExtract -Force
-} catch {
- Write-Fail "Extract failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$modZip' with 7-Zip or Windows Explorer, and extract its contents into '$tempExtract'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder (Split-Path "$modZip" -Parent) `
- -DestFolder "$tempExtract" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+$extracted=$false
+while(-not $extracted){
+ try {
+  Write-Host " Extracting archive..." -ForegroundColor Gray
+  Expand-Archive -LiteralPath $modZip -DestinationPath $tempExtract -Force -ErrorAction Stop
+  $extracted=$true
+ } catch {
+  Write-Fail "Extract failed: $_"
+  $__fb=Invoke-InstallerFallback -Action 'mod archive extraction' `
+   -Instructions "Correct the extraction problem, then choose Retry. The selected archive is '$modZip'." `
+   -SourceFolder (Split-Path -Parent $modZip) -DestFolder $tempExtract -AllowSkip $false
+  if([string]$__fb -ne 'retry'){throw 'Mod archive extraction was cancelled.'}
  }
 }
 
@@ -280,13 +277,13 @@ try { Remove-Item $tempExtract -Recurse -Force -ErrorAction SilentlyContinue } c
 $bepinexDir = Join-Path $gamePath "BepInEx"
 $winhttp    = Join-Path $gamePath "winhttp.dll"
 $modDll     = Join-Path $gamePath "BepInEx\plugins\DinkumVR\DinkumVR.dll"
-if (-not (Test-Path $bepinexDir)) {
+if (-not (Test-Path -LiteralPath $bepinexDir)) {
  Write-Fail "BepInEx folder not found in $gamePath after copy."
  Pause-User "Press Enter to exit..."; exit 1
-} elseif (-not (Test-Path $winhttp)) {
+} elseif (-not (Test-Path -LiteralPath $winhttp)) {
  Write-Fail "winhttp.dll is missing after copy."
  Pause-User "Press Enter to exit..."; exit 1
-} elseif (-not (Test-Path $modDll)) {
+} elseif (-not (Test-Path -LiteralPath $modDll)) {
  Write-Fail "DinkumVR.dll is missing after copy."
  Pause-User "Press Enter to exit..."; exit 1
 } else {
@@ -299,7 +296,7 @@ if (-not (Test-Path $bepinexDir)) {
 # -------------------------------------------------------
 try {
  $pathFile = Join-Path $PSScriptRoot ".installed_path"
- Set-Content -Path $pathFile -Value $gamePath -Encoding UTF8 -Force
+ Set-Content -LiteralPath $pathFile -Value $gamePath -Encoding UTF8 -Force
 } catch {}
 
 # -------------------------------------------------------
@@ -335,4 +332,6 @@ Write-Host " Menu size and placement are all in the config file:" -ForegroundCol
 Write-Host " $(Join-Path $gamePath 'BepInEx\config\dinkumvr.dinkumvr.cfg')" -ForegroundColor DarkGray
 Write-Host " Delete it to restore the defaults." -ForegroundColor Gray
 Write-Host ""
+Write-Host ''
+Write-Host '  Farm, fish and mine your patch of the Aussie outback, now in stereoscopic VR.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."

@@ -8,10 +8,7 @@ $script:EVRId='enshrouded-vr'
 $script:EVRRepo='momotori01/ENSHROUDED-VR-MOD'
 $script:EVRPage='https://github.com/momotori01/ENSHROUDED-VR-MOD/releases'
 $script:EVRIdentity='enshroudedvr'
-$script:EVRRequired=@('enshrouded.exe','dinput8.dll','Enshrouded VR setting.exe',
-    'EnshroudedVR\bin\evr_hooks.dll','EnshroudedVR\bin\openxr_loader.dll',
-    'EnshroudedVR\version.txt','EnshroudedVR\EnshroudedVR.ini',
-    '.pcvrhub_enshroudedvr_ownership.csv')
+$script:EVRRequired=@('dinput8.dll','EnshroudedVR\bin\evr_hooks.dll')
 $script:EVRContract=New-PCVRInstallerContract -Id $script:EVRId -GameName 'Enshrouded VR' `
     -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $script:EVRPage -Routes @('Steam') `
     -RequiredInstalledFileGroups $script:EVRRequired
@@ -229,17 +226,16 @@ function Invoke-EVRInstaller {
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to check and download the current Enshrouded VR ZIP...')
         $info=Get-EVRArchive $archive
         if (-not $info) { throw 'The Enshrouded VR archive could not be validated.' }
-        if ($env:PCVR_HUB_TEST_MODE -ne '1') {
-            if (-not(Test-EVRGameBuild -Game $game -ExpectedHash $info.GameHash)) {
-                $actual=(Get-FileHash -LiteralPath (Join-Path $game 'enshrouded.exe') -Algorithm SHA256).Hash
-                throw "This VR package targets a different Enshrouded build. Update the game and mod together. Game SHA256: $actual; publisher target: $($info.GameHash)."
+        try {
+            if ($info.GameHash -and -not(Test-EVRGameBuild -Game $game -ExpectedHash $info.GameHash)) {
+                Write-Host '  [!!] The game build differs from the publisher target. VR may stay off until Steam updates the game. The mod files will still be installed.' -ForegroundColor Yellow
             }
-        }
+        } catch { Write-Information ('Game-build observation unavailable: '+$_.Exception.Message) -InformationAction SilentlyContinue }
         $stage=Join-Path $work 'stage'
         if ((Expand-ArchiveOrFallback -ArchivePath $archive -DestinationFolder $stage -Label 'Enshrouded VR' -AllowSkip:$false) -ne 'ok') {
             throw 'The publisher ZIP could not be extracted.'
         }
-        foreach($name in @('dinput8.dll','Enshrouded VR setting.exe','EnshroudedVR\bin\evr_hooks.dll','EnshroudedVR\bin\openxr_loader.dll')) {
+        foreach($name in $script:EVRRequired) {
             if (-not(Test-Path -LiteralPath (Join-Path $stage $name) -PathType Leaf)) { throw "Publisher package lacks $name." }
         }
         $snapshot=Save-PCVRPublisherZipSnapshot -GameRoot $game -Stage $stage -Identity $script:EVRIdentity -SnapshotRoot (Join-Path $work 'rollback') -ExtraPaths @('EnshroudedVR\EnshroudedVR.ini')
@@ -250,8 +246,7 @@ function Invoke-EVRInstaller {
             -ReplaceChangedOwnedRelativePaths $publisherUpdated `
             -KeepExistingRelativePaths @('EnshroudedVR\EnshroudedVR.ini') -AdoptIdenticalExisting)
         if (-not(Test-EVRMode $game)) { Enable-EVRMode $game }
-        $required=@('dinput8.dll','Enshrouded VR setting.exe','EnshroudedVR\bin\evr_hooks.dll',
-            'EnshroudedVR\bin\openxr_loader.dll','.pcvrhub_enshroudedvr_ownership.csv') | ForEach-Object { Join-Path $game $_ }
+        $required=@($script:EVRRequired) | ForEach-Object { Join-Path $game $_ }
         if (-not(Confirm-PlacedFilesSurvive -Paths $required -GameDir $game -NoClear)) { throw 'Required Enshrouded VR files did not survive installation.' }
         $receipt=if($env:PCVR_EVR_TEST_RECEIPT){$env:PCVR_EVR_TEST_RECEIPT}else{Join-Path $PSScriptRoot '.installed_path'}
         [void](Complete-PCVRInstallTransaction -Contract $script:EVRContract -GameDir $game -Version $info.Version `

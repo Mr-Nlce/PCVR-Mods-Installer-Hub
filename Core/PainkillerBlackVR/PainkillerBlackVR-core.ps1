@@ -325,6 +325,6 @@ Write-Host ""
 Write-Host " To go back to flat: restore PainKiller.exe.vrbak and Engine.dll" -ForegroundColor Gray
 Write-Host " .vrbak in \Bin (or set Cfg.VideoVR = false in config.ini)." -ForegroundColor Gray
 Write-Host ""
-Write-Host " Welcome to Purgatory - now in stereo." -ForegroundColor Cyan
+Write-Host " Welcome to Purgatory - now in stereo." -ForegroundColor Magenta
 Write-Host ""
 Pause-User "Press Enter to exit."

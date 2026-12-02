@@ -1,5 +1,7 @@
 # Paperklay VR
 
+## About the Game
+
 A cute 3D platformer made by a single developer, inspired by Banjo-Kazooie and old-school 3D platformers. The VR mod adds full motion-controller support with proper VR gestures: hands-above-head to glide, punch forward to attack, quick downward swing in the air to stomp.
 
 **Mod**: Paperklay_VR v1.0.0 (bHaptics) - by Astienth, distributed by Astienth via Discord  
@@ -84,6 +86,10 @@ vrApi = OpenXR
 ```
 
 (Default is `OpenVR`. Both runtimes are supported.)
+
+## Gamepad play without floating hands
+
+For a regular gamepad, set `VR_Interactions = false` and `UseGestures = false` in `BepInEx\config\Paperklay_VR.cfg`. Also set `vrControllersSupport = false`, `showHandsModels = false` and `createHands = false` in `BepInEx\config\UnityVR_Bepinex.cfg`. The author supplied these settings and the player confirmed that they hide the detached hands. Close the game before editing. Source: [publisher support thread](https://discord.com/channels/1001138422972432597/1380447945215836261).
 
 ## Discord
 

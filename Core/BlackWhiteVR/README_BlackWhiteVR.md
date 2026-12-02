@@ -17,6 +17,8 @@ Use a 32-bit OpenXR runtime. Virtual Desktop: VDXR selected and SSW disabled. St
 
 Skip the mouse-focused tutorial: choose Skip straight to the Creature select for a new game. Lower Resolution scale in the launcher if performance is poor.
 
+The 1.3.0 release adds an in-headset VR Settings panel, configurable bindings and a spell book. Start at the new welcome page, then use the ring menu to reach settings during play. [Publisher release notes](https://github.com/BW-VR/BW1-VR/releases/tag/v1.3.0-20261121-76d046a)
+
 ## Controls
 | Button | Action |
 |---|---|
@@ -46,8 +48,8 @@ The publisher adds ddraw.dll, openxr_loader.dll, Black & White VR Mod.exe, the d
 [Support Buck on Ko-fi](https://ko-fi.com/buckzor)
 
 ## Links
-[Source and installation guide](https://github.com/BW1-VR/BW1-VR)
-[Publisher releases](https://github.com/BW1-VR/BW1-VR/releases)
+[Source and installation guide](https://github.com/BW-VR/BW1-VR)
+[Publisher releases](https://github.com/BW-VR/BW1-VR/releases)
 [VR gameplay](https://youtu.be/fT-J_DspllY?t=155)
 
 >>> Please do not teach the Creature to eat the villagers.

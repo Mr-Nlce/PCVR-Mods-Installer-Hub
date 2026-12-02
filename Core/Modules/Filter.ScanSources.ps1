@@ -1,4 +1,28 @@
 ﻿. (Join-Path $PSScriptRoot 'GitHubTransport.ps1')
+. (Join-Path $PSScriptRoot 'DoomVRGameOrDie.ps1')
+
+function global:Get-RepoRecordedRuntimeFiles {
+    param([string]$Root)
+    $path=[IO.Path]::Combine($Root,'.pcvrhub_repo_runtime.json')
+    if(-not [IO.File]::Exists($path)){return @()}
+    try{
+        $record=[IO.File]::ReadAllText($path)|ConvertFrom-Json
+        if($record.schema -ne 1 -or $record.route -ne 'Current' -or -not @($record.packages).Count){throw 'Invalid Current runtime record'}
+        $main=@($record.packages|Where-Object key -eq 'DaXcess-RepoXR')
+        if($main.Count -ne 1 -or $main[0].version -ne $record.version){throw 'Missing main package version'}
+        foreach($package in $record.packages){
+            if([string]$package.key -notmatch '^[A-Za-z0-9_]+-[A-Za-z0-9_]+$'){throw 'Invalid package identity'}
+            $stamp=[IO.Path]::Combine($Root,'BepInEx','.ts_versions',[string]$package.key)
+            if([IO.File]::ReadAllText($stamp).Trim() -cne [string]$package.version){throw 'Package version disagrees'}
+        }
+        $files=@($record.files)
+        if($files -notcontains 'winhttp.dll' -or $files -notcontains 'BepInEx\plugins\RepoXR\RepoXR.dll'){throw 'Incomplete runtime record'}
+        foreach($file in $files){
+            if(-not $file -or [string]$file -match '[:\x00-\x1f]' -or @([string]$file -split '[\\/]'|Where-Object {$_ -in @('','.','..')}).Count -or $file -like 'BepInEx\config\*'){throw 'Invalid runtime path'}
+        }
+        return $files
+    }catch{return @('.missing-repo-runtime-evidence')}
+}
 
 # The old Luke Ross fallback walked a complete game tree once per marker.
 # A literal, streaming walk checks the binary without following junctions.
@@ -254,6 +278,18 @@ function global:Get-CatalogSteamAppIds {
     return @($ids)
 }
 
+function global:Resolve-ProvenGameRoot {
+    param($Game, [string]$Root)
+    if (-not $Root) { return }
+    if ($Game.OriginalGameSteamSubdir) {
+        $nested = Join-Path $Root ([string]$Game.OriginalGameSteamSubdir)
+        if ((Test-Path -LiteralPath $nested -PathType Container) -and
+            (Test-BaseGameInstallProof -Game $Game -Root $nested)) { return $nested }
+    }
+    if ((Test-Path -LiteralPath $Root -PathType Container) -and
+        (Test-BaseGameInstallProof -Game $Game -Root $Root)) { return $Root }
+}
+
 function global:Test-BaseGameInstallProof {
     param($Game, [string]$Root, [switch]$Uncached)
     if(-not $Uncached -and $Game -and $Root -and $global:HubScanEvidenceCache){
@@ -269,43 +305,6 @@ function global:Test-BaseGameInstallProof {
     # licensed title. Their executable or an arbitrary selected directory
     # must never establish that any original game is installed.
     if ($Game.OriginalProofKind -eq 'ExternalTool') { return $false }
-    if ($Game.TtwvrRequiresFallout3) {
-        $labBoundary = if ($global:HubFileSystemLabRoot) {
-            [IO.Path]::GetFullPath($global:HubFileSystemLabRoot).TrimEnd('\') + '\'
-        }
-        if ($labBoundary -and (-not $Root -or
-            -not [IO.Path]::GetFullPath($Root).StartsWith($labBoundary,[StringComparison]::OrdinalIgnoreCase))) { return $false }
-        if (Get-PCVRTTWVRState -Root $Root -Mode Wastelands) { return $true }
-        $core = if ($global:HubHelpersCoreRoot) { [string]$global:HubHelpersCoreRoot } elseif ($script:scriptDir) { [string]$script:scriptDir }
-        if (-not $core) { return $false }
-        . (Join-Path $core 'TTWVR\TTWVR-State.ps1')
-        if (-not (Test-TTWFiles $Root $script:TTWRequirements.NewVegas)) { return $false }
-        $candidates = @(
-            foreach ($library in @(Get-HubSteamLibraries)) {
-                foreach ($name in @('Fallout 3 goty','Fallout 3')) { Join-Path $library "steamapps\common\$name" }
-            }
-            if (-not $labBoundary) {
-                foreach ($key in @('HKLM:\SOFTWARE\WOW6432Node\Bethesda Softworks\Fallout3','HKLM:\SOFTWARE\Bethesda Softworks\Fallout3')) {
-                    (Get-ItemProperty -LiteralPath $key -Name 'Installed Path' -ErrorAction SilentlyContinue).'Installed Path'
-                }
-            }
-            $receipt = Join-Path $env:LOCALAPPDATA 'PCVR Mods Installer Hub\TTWVR\Wastelands\ttwvr-install.json'
-            if ([IO.File]::Exists($receipt)) {
-                try { (Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json).fallout3 } catch {}
-            }
-            if (Get-Command Read-PersistentGameStateValue -ErrorAction SilentlyContinue) {
-                foreach ($key in @('user_located','base_game_path')) {
-                    Read-PersistentGameStateValue -Game @{Id='fallout-3-vr';Title='Fallout 3 VR';Bat='Fallout3VR\START_INSTALLER.bat'} -Name $key
-                }
-            }
-        )
-        foreach ($path in $candidates) {
-            if ($labBoundary -and (-not $path -or
-                -not [IO.Path]::GetFullPath($path).StartsWith($labBoundary,[StringComparison]::OrdinalIgnoreCase))) { continue }
-            if (Test-TTWFiles $path $script:TTWRequirements.Fallout3) { return $true }
-        }
-        return $false
-    }
     if ($Game.OriginalGameProofSets) {
         return Test-PCVRGameInstallProof -Root $Root -FileSets $Game.OriginalGameProofSets -MinimumBytes ([long]$Game.BaseGameProofMinBytes)
     }
@@ -615,7 +614,7 @@ function global:Get-OriginalGameImportAction {
 
 function global:New-OriginalGameImportState {
     param($Action)
-    return @{Tag='vrimport';State='import';BtnText='Import game';GameDir=[string]$Action.Root;OriginalImportPending=$true;BaseGamePresent=$false;ImportMode=[string]$Action.Mode}
+    return @{Tag='vrimport';State='import';BtnText='Install';GameDir=[string]$Action.Root;OriginalImportPending=$true;BaseGamePresent=$false;ImportMode=[string]$Action.Mode}
 }
 
 function global:Get-RememberedStagedBaseGameRoot {
@@ -626,6 +625,15 @@ function global:Get-RememberedStagedBaseGameRoot {
             $candidate = Read-PersistentGameStateValue -Game $Game -Name $name
             if ($candidate -and (Test-BaseGameInstallProof -Game $Game -Root ([string]$candidate))) { return [string]$candidate }
         } catch {}
+    }
+    foreach($legacyId in @($Game.LegacyGameIds)){
+        if(-not $legacyId){continue}
+        $legacyGame=$Game.Clone();$legacyGame.Id=[string]$legacyId
+        foreach($name in @('base_game_path','user_located')){
+            try{$candidate=Read-PersistentGameStateValue -Game $legacyGame -Name $name
+                if($candidate -and (Test-BaseGameInstallProof -Game $Game -Root ([string]$candidate))){return [string]$candidate}
+            }catch{}
+        }
     }
     if (Get-Command Get-PCVRConfiguredOriginalGameRoot -ErrorAction SilentlyContinue) {
         $configured=Get-PCVRConfiguredOriginalGameRoot -GameId $Game.Id -RuntimeRoot $RuntimeRoot
@@ -739,6 +747,13 @@ function global:Get-RouteModMatrixPresence {
         try { $Libs = @(Get-HubSteamLibraries) } catch { $Libs = @() }
     }
     $currentCandidates = New-Object System.Collections.Generic.List[string]
+    # Prefer the explicitly saved Current root without weakening file proof.
+    # An incomplete saved copy still falls through to normal store discovery.
+    $rememberedCurrent = $null
+    try { $rememberedCurrent = Read-PersistentGameStateValue -Game $Game -Name 'installed_path_current' } catch {}
+    if ($rememberedCurrent -and (& $baseValid ([string]$rememberedCurrent)) -and -not (& $samePath ([string]$rememberedCurrent) $res.DepotRoot)) {
+        [void]$currentCandidates.Add([IO.Path]::GetFullPath([string]$rememberedCurrent))
+    }
     if ($Game.SteamFolder) {
         foreach ($lib in @($Libs)) {
             if ([string]::IsNullOrWhiteSpace([string]$lib)) { continue }
@@ -892,17 +907,6 @@ function global:Get-TwoModsPresence {
     # Two independent mods may intentionally live in two independent roots.
     # Their dedicated records survive whichever installer happened to write
     # the shared legacy .installed_path last.
-    $markerDir = if ($ipf) { Split-Path -Parent $ipf } else { $null }
-    foreach ($definition in $definitions) {
-        if (-not $definition.InstalledPathFile -or -not $markerDir) { continue }
-        try {
-            $recordFile = if ([IO.Path]::IsPathRooted([string]$definition.InstalledPathFile)) { [string]$definition.InstalledPathFile } else { Join-Path $markerDir ([string]$definition.InstalledPathFile) }
-            if (-not (Test-Path -LiteralPath $recordFile -PathType Leaf)) { continue }
-            $recorded = ([string](Get-Content -LiteralPath $recordFile -Raw -ErrorAction Stop)).Trim()
-            $scope = if ($definition.ProbeScope) { [string]$definition.ProbeScope } else { [string]$definition.Slot }
-            & $addRoot $recorded $scope
-        } catch {}
-    }
     # External dual launchers can be installed independently of the retail
     # game and of each other. Their canonical per-slot locations survive a
     # replacement of the Hub folder; the adjacent receipts remain recovery.
@@ -915,9 +919,25 @@ function global:Get-TwoModsPresence {
             } catch {}
         }
     }
+    $markerDir = if ($ipf) { Split-Path -Parent $ipf } else { $null }
+    foreach ($definition in $definitions) {
+        if (-not $definition.InstalledPathFile -or -not $markerDir) { continue }
+        try {
+            $recordFile = if ([IO.Path]::IsPathRooted([string]$definition.InstalledPathFile)) { [string]$definition.InstalledPathFile } else { Join-Path $markerDir ([string]$definition.InstalledPathFile) }
+            if (-not (Test-Path -LiteralPath $recordFile -PathType Leaf)) { continue }
+            $recorded = ([string](Get-Content -LiteralPath $recordFile -Raw -ErrorAction Stop)).Trim()
+            $scope = if ($definition.ProbeScope) { [string]$definition.ProbeScope } else { [string]$definition.Slot }
+            & $addRoot $recorded $scope
+        } catch {}
+    }
     # Canonical associations remain valid without a legacy adjacent receipt.
     try { & $addRoot (Read-InstalledPath -Game $Game) } catch {}
     & $addRoot $FallbackRoot
+    if ($Game.DoomVrLaunchers) {
+        $gameRoots = @($BaseGamePath, $FallbackRoot)
+        try { $gameRoots += Find-SteamGameFolder -AppId '2280' -SteamFolderNames @('Ultimate Doom') } catch {}
+        foreach ($root in (Get-PCVRDoomVRRoots $gameRoots)) { & $addRoot $root 'B' }
+    }
     if ($Game.VrInstallRoot) {
         try {
             $stageRoot = if (Get-Command Resolve-VrInstallRoot -ErrorAction SilentlyContinue) { Resolve-VrInstallRoot -Root ([string]$Game.VrInstallRoot) } else { [Environment]::ExpandEnvironmentVariables([string]$Game.VrInstallRoot) }
@@ -965,8 +985,8 @@ function global:Get-TwoModsPresence {
             $configuredOriginal=Get-RememberedStagedBaseGameRoot -Game $Game -RuntimeRoot ([string]$root)
             $originalPresent=[bool]$configuredOriginal
         }
-        $ttwvrReady = $Game.Id -eq 'fallout-new-vegas-vr' -and [bool](Get-PCVRTTWVRState -Root $root -Mode NewVegas)
-        if (-not $originalPresent -and -not $ttwvrReady -and -not ($Game.TwoModsSeparateBaseGame -and $separateBaseValid)) { continue }
+        $doomLauncher = if ($Game.DoomVrLaunchers) { Get-PCVRDoomVRLaunchTarget -Game $Game -Root $root }
+        if (-not $originalPresent -and -not $doomLauncher -and -not ($Game.TwoModsSeparateBaseGame -and $separateBaseValid)) { continue }
         $rootKey = & $normaliseRoot ([string]$root)
         $scope = if ($rootScopes.ContainsKey($rootKey)) { [string]$rootScopes[$rootKey] } else { $null }
         $rootDefinitions=$definitions
@@ -1000,6 +1020,7 @@ function global:Get-TwoModsPresence {
             if ($definition.ProbeScope -and $scope -and $scope -ine [string]$definition.ProbeScope) { $relPresent = $false }
             $probeDeclared = ($absDeclared -or [bool]$definition.ProbeFile)
             $presentHere = if ($probeDeclared) { ($absPresent -or $relPresent) } else { [bool]$hit }
+            if ($Game.Id -eq 'f-e-a-r-vr' -and $prefix -eq 'ModB' -and [IO.File]::Exists((Join-Path $root 'fearvr-installation.json'))) { $presentHere=$false }
             # Pragmata's old Hub and publisher/manual packages predate the
             # separate stores. Identify their active runtime independently;
             # a new HUD package must not masquerade as legacy just because
@@ -1024,11 +1045,20 @@ function global:Get-TwoModsPresence {
                     }
                 }
             }
-            if ($presentHere -and $Game.Id -eq 'mass-effect-1-le-vr' -and $definition.Slot -eq 'A') {
+            if ($presentHere -and $definition.Slot -eq 'A' -and $Game.Id -match '^mass-effect-([123])-le-vr$') {
                 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'MassEffect1VR\MEVR-State.ps1')
-                $presentHere = [bool](Get-MEVRInstalledVersion $root)
+                $presentHere = [bool](Get-MEVRInstalledVersion $root ([int]$Matches[1]))
             }
-            if ($presentHere -and $Game.Id -eq 'fallout-new-vegas-vr' -and $definition.Slot -eq 'B') { $presentHere = $ttwvrReady }
+            if ($presentHere -and $Game.Id -eq 'grand-theft-auto-v-vr' -and $definition.Slot -eq 'A') {
+                try {
+                    $coreRoot = if ($script:scriptDir) { [string]$script:scriptDir } else { Split-Path $PSScriptRoot -Parent }
+                    . (Join-Path $coreRoot 'GTAVR/GTAVXR-state.ps1')
+                    $version = [IO.File]::ReadAllText((Join-Path $root '.pcvrhub_gtavxr_version')).Trim()
+                    $suite = Get-GTAVXRInstalledSuite -BaseFiles @('GTA5.exe','x64a.rpf','common.rpf','update/update.rpf','update/update2.rpf') `
+                        -PatchedGame 'GTAVXR_SourceBaseline.exe' -ExpectedVersion $version
+                    $presentHere = $suite.Game -ieq $root.TrimEnd('\','/')
+                } catch { $presentHere = $false }
+            }
             if ($presentHere -and $Game.TrilexGame -eq 'singularity') {
                 $presentHere = if ($definition.Slot -eq 'B') {
                     [bool](Get-PCVRTrilexReceipt -Root $root -Game $Game.TrilexGame -Runtime $Game.TrilexHashProof)
@@ -1079,6 +1109,13 @@ function global:Get-TwoModsPresence {
             if($Game.TeardownDualLaunch){
                 $presentHere=Test-PCVRTeardownProfile -GameRoot $root -Slot ([string]$definition.Slot)
             }
+            if ($Game.DoomVrLaunchers -and $definition.Slot -eq 'B') {
+                $presentHere = [bool]$doomLauncher
+                if ($presentHere) { $hit = Get-Item -LiteralPath $doomLauncher }
+            }
+            if ($Game.Id -eq 'echo-generation-2-vr' -and
+                [IO.File]::Exists((Join-Path $root 'BepInEx/plugins/EchoGeneration2_VR.dll')) -and
+                [IO.File]::Exists((Join-Path $root 'BepInEx/plugins/Echo2VR/Echo2VR.dll'))) { $presentHere = $false }
             if ($presentHere) {
                 $res["${prefix}Present"] = $true
                 if (-not $res["${prefix}Root"]) { $res["${prefix}Root"] = [string]$root }
@@ -1293,7 +1330,7 @@ function global:Get-DualModePresence {
     # Not just the catalog path: the user may pick the depot folder
     # freely, and the installer recorded the one that was chosen.
     $rootHasVr = {
-        param([string]$Root, [string[]]$Markers, [string[]]$RequiredFiles, [string[]]$RouteBaseProofFiles, [bool]$CurrentRoute=$false)
+        param([string]$Root, [string[]]$Markers, [string[]]$RequiredFiles, [string[]]$RouteBaseProofFiles, [bool]$CurrentRoute=$false, [string]$RecordedRoute='')
         $driveCache = if ($global:ScanInProgress) { $global:ScanFallbackDriveReadyCache } else { @{} }
         $driveReady = $true
         if ($Root) {
@@ -1303,10 +1340,38 @@ function global:Get-DualModePresence {
         }
         if (-not $Root -or -not $driveReady -or
             -not (Test-Path -LiteralPath $Root -PathType Container)) { return $false }
+        if($Game.Id -eq 'risk-of-rain-2'){
+            if(-not $CurrentRoute){
+                try{if([IO.File]::ReadAllText((Join-Path $Root 'steam_appid.txt')).Trim() -ne '632360'){return $false}}catch{return $false}
+            }
+            if(-not(Get-Command Get-RoR2RecordedRuntimeFiles -ErrorAction SilentlyContinue)){. (Join-Path $PSScriptRoot 'RoR2Runtime.ps1')}
+            $recorded=@(Get-RoR2RecordedRuntimeFiles -Root $Root -Route $(if($CurrentRoute){'Current'}else{$RecordedRoute}))
+            if($recorded.Count){$RequiredFiles=$recorded}
+        }
+        if(-not $CurrentRoute -and $Game.Id -eq 'r-e-p-o-vr'){
+            try{
+                if([IO.File]::Exists((Join-Path $Root '.pcvrhub_repo_runtime.json')) -or [IO.File]::ReadAllText((Join-Path $Root 'steam_appid.txt')).Trim() -ne '3241660' -or [IO.File]::ReadAllText((Join-Path $Root '.pcvrhub_version')).Trim() -ne '1.1.2'){return $false}
+            }catch{return $false}
+        }
         # A depot/current marker can outlive the base game just like an ordinary
         # ModFile. Route presence therefore uses the same base-game contract as
         # the main scan instead of allowing a dual-mode probe to resurrect a
         # stale folder after the general check rejected it.
+        if($CurrentRoute -and $Game.Id -eq 'cyberpunk-2077'){
+            . (Join-Path $PSScriptRoot 'CyberpunkStartupCompatibility.ps1')
+            if(Test-CyberpunkSelfContainedRoot $Root){
+                if(-not(Test-BaseGameInstallProof -Game $Game -Root $Root)){return $false}
+                $plugin='cyberpunkvrport\cyberpunkvrport.dll'
+                try{$runtime=@(Get-CyberpunkRecordedRuntimeFiles $Root)}catch{return $false}
+                try{$nativeRequired=@(Get-CyberpunkSelfContainedRequiredFiles -Root $Root)}catch{return $false}
+                foreach($rel in ($nativeRequired+$runtime+@('bin\x64\cyberpunk2077_addresses.json') | Select-Object -Unique)){
+                    $path=Join-OwnedRelativePath $Root $rel
+                    if($rel -eq $plugin -and -not [IO.File]::Exists($path)){$path+='.pcvrhub_off'}
+                    if(-not [IO.File]::Exists($path) -or ([IO.FileInfo]::new($path)).Length -eq 0){return $false}
+                }
+                return $true
+            }
+        }
         if($CurrentRoute){
             # Standalone scan callers need not load the optional Locate adapter.
             # Without it, retain the original strict marker/required-file contract.
@@ -1315,6 +1380,20 @@ function global:Get-DualModePresence {
                 $RequiredFiles=@($externalCurrent.CurrentRequiredFile)
                 $Markers=if($externalCurrent.CurrentModFile){@([string]$externalCurrent.CurrentModFile)}else{@($externalCurrent.ModFile,$externalCurrent.ModFileAlt,$externalCurrent.ModFileAlt2|Where-Object {$_})}
                 if(-not(Test-VrInstallEvidenceContract -Game $externalCurrent -Root $Root -Strict)){return $false}
+            }
+            if($Game.Id -eq 'r-e-p-o-vr'){
+                $recorded=@(Get-RepoRecordedRuntimeFiles -Root $Root)
+                if($recorded.Count){$RequiredFiles=$recorded}
+                elseif([IO.File]::Exists((Join-Path $Root 'steam_appid.txt')) -and [IO.File]::Exists((Join-Path $Root '.pcvrhub_version')) -and [IO.File]::ReadAllText((Join-Path $Root '.pcvrhub_version')).Trim() -eq '1.1.2'){return $false}
+            }
+            if($Game.Id -eq 'cyberpunk-2077'){
+                if(-not(Get-Command Get-CyberpunkRecordedRuntimeFiles -ErrorAction SilentlyContinue)){
+                    . (Join-Path $PSScriptRoot 'CyberpunkStartupCompatibility.ps1')
+                }
+                try{$recorded=@(Get-CyberpunkRecordedRuntimeFiles $Root)}catch{return $false}
+                if($recorded.Count){
+                    $RequiredFiles=@($RequiredFiles | Where-Object {$_ -notlike 'red4ext\plugins\cyberpunkvrport\*'})+@($recorded | Where-Object {$_ -ne $Game.ModFile})
+                }
             }
         }
         $originalValid=Test-BaseGameInstallProof -Game $Game -Root $Root
@@ -1342,6 +1421,7 @@ function global:Get-DualModePresence {
             if (-not $bMarker -and $Game.ModBProbeFile) { $bMarker = Test-RelativePathMarker -Root $Root -Values $Game.ModBProbeFile }
             if ($aMarker -and $Game.ModARequiredFile) { $aMarker = Test-RelativePathMarker -Root $Root -Values $Game.ModARequiredFile }
             if ($bMarker -and $Game.ModBRequiredFile) { $bMarker = Test-RelativePathMarker -Root $Root -Values $Game.ModBRequiredFile }
+            if ($Game.Id -eq 'f-e-a-r-vr' -and [IO.File]::Exists((Join-Path $Root 'fearvr-installation.json'))) { $bMarker=$false }
             $common = ($Game.LaunchExe -and (Test-Path -LiteralPath (Join-Path $Root $Game.LaunchExe)))
             $aLaunch = ($Game.ModASub -and $Game.ModALaunch -and (Test-Path -LiteralPath (Join-Path $Root (Join-Path $Game.ModASub $Game.ModALaunch))))
             $bLaunch = ($Game.ModBSub -and $Game.ModBLaunch -and (Test-Path -LiteralPath (Join-Path $Root (Join-Path $Game.ModBSub $Game.ModBLaunch))))
@@ -1349,12 +1429,19 @@ function global:Get-DualModePresence {
             return (($aMarker -and ($aLaunch -or $common)) -or ($bMarker -and ($bLaunch -or $common)))
         }
         $markerFound = $false
-        foreach ($rel in $Markers) {
-            if (Test-Path -LiteralPath (Join-Path $Root $rel)) { $markerFound = $true; break }
+        foreach ($group in $Markers) {
+            foreach ($rel in (([string]$group) -split '\|')) {
+                if ($rel -and [IO.File]::Exists((Join-Path $Root $rel))) { $markerFound = $true; break }
+            }
+            if ($markerFound) { break }
         }
         if (-not $markerFound) { return $false }
         foreach ($required in @($RequiredFiles | Where-Object { $_ })) {
-            if (-not (Test-Path -LiteralPath (Join-Path $Root $required) -PathType Leaf)) { return $false }
+            $requiredFound = $false
+            foreach ($rel in (([string]$required) -split '\|')) {
+                if ($rel -and [IO.File]::Exists((Join-Path $Root $rel))) { $requiredFound = $true; break }
+            }
+            if (-not $requiredFound) { return $false }
         }
         if ($Game.VrInstallPythonRuntimeDir -and
             -not (Test-VrInstallEvidenceContract -Game $Game -Root $Root)) { return $false }
@@ -1365,7 +1452,7 @@ function global:Get-DualModePresence {
     if ($Game.DepotPath) {
         foreach ($cand in (Get-DepotCandidatePaths -Game $Game)) {
             if (@($Game.DepotForbiddenFiles | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $cand ([string]$_)) -PathType Leaf) }).Count) { continue }
-            if ((& $rootHasVr $cand $depotRelList $depotRequiredList @($Game.DepotBaseGameProofFiles)) -and
+            if ((& $rootHasVr $cand $depotRelList $depotRequiredList @($Game.DepotBaseGameProofFiles) $false 'Confirmed') -and
                 (Test-DepotPinnedReceiptContract -Game $Game -Root $cand)) { $depotDir = $cand }
             if ($depotDir) { break }
         }
@@ -1383,7 +1470,7 @@ function global:Get-DualModePresence {
     if ($Game.LegacyDepotPath -and $Game.LegacyDepotModFile -and
         (Get-Command Get-LegacyDepotCandidatePaths -ErrorAction SilentlyContinue)) {
         foreach ($cand in (Get-LegacyDepotCandidatePaths -Game $Game)) {
-            if (-not $cand -or -not (& $rootHasVr $cand @([string]$Game.LegacyDepotModFile) $legacyRequiredList @($Game.LegacyDepotBaseGameProofFiles))) { continue }
+            if (-not $cand -or -not (& $rootHasVr $cand @([string]$Game.LegacyDepotModFile) $legacyRequiredList @($Game.LegacyDepotBaseGameProofFiles) $false 'Legacy')) { continue }
             if (-not (Test-LegacyDepotRouteReady -Game $Game -Root $cand)) { continue }
             $res.LegacyPresent = $true
             $res.LegacyDir = $cand
@@ -1860,6 +1947,10 @@ function global:Select-GithubReleaseTagWithAsset {
 function global:Test-GithubReleaseIsNewer {
     param([string]$Repo,[string]$Installed,[string]$Online,[string]$TagOrder='',
         [string[]]$SupersededInstalledVersions=@(),[string]$ResetMinimumVersion='')
+    if($TagOrder -eq 'published' -and $Repo -ieq 'bymodify-ux/Dying-Light-VR'){
+        $Installed='v'+$Installed.Trim().TrimStart([char[]]'vV')
+        $Online='v'+$Online.Trim().TrimStart([char[]]'vV')
+    }
     if($TagOrder -ne 'published'){
         return Test-OnlineVersionIsNewer -Installed $Installed -Online $Online -SupersededInstalledVersions $SupersededInstalledVersions -ResetMinimumVersion $ResetMinimumVersion
     }
@@ -2122,7 +2213,7 @@ function global:Get-WebVersionCached {
     # the slowest single online check. No timeout is lowered, so a slow-but-
     # valid page is never cut short. On a fetch failure the last-known cached
     # value is returned, so the update state stays stable.
-    param([string]$Url, [string]$Title, [string]$VersionPattern='', $VersionAliases=$null, [string]$TrilexGame='')
+    param([string]$Url, [string]$Title, [string]$VersionPattern='', $VersionAliases=$null, [string]$TrilexGame='',[string]$BuildProfile='')
     if (-not $Url) { return $null }
     $ttlHours = 6
     if ($null -eq $script:webVerCache) {
@@ -2139,6 +2230,7 @@ function global:Get-WebVersionCached {
         }
     }
     $cacheKey = if ($TrilexGame) { "$Url#$TrilexGame" } else { $Url }
+    if($TrilexGame -eq 'borderlands3' -and $BuildProfile){$cacheKey+='#'+$BuildProfile}
     $entry = $script:webVerCache[$cacheKey]
     $now = [DateTime]::UtcNow
     if ($entry -and $entry.ver -and $entry.checked) {
@@ -2169,6 +2261,7 @@ function global:Get-WebVersionCached {
         # trip the scan-wide breaker, and fall back to the cached version. The
         # full page IS read (cheap), so no version string can ever be cut off.
         try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+        if($TrilexGame -eq 'borderlands3'){$Url=Resolve-PCVRTrilexCatalogUrl -BuildProfile $BuildProfile}
         $fetchBudgetMs = 2000
         $ps = [PowerShell]::Create()
         [void]$ps.AddScript({
@@ -2200,8 +2293,11 @@ function global:Get-WebVersionCached {
             try { $ps.Dispose() } catch {}
             throw [System.TimeoutException]::new("web version fetch exceeded ${fetchBudgetMs}ms budget")
         }
-        if ($TrilexGame) {
-            $wv=Get-PCVRTrilexSignedVersion -Envelope $wHtml -Game $TrilexGame
+        if ($Url -eq 'https://talemann-vr.com/TEW2/download.js') {
+            . (Join-Path $PSScriptRoot 'NumberedPublisherSetup.ps1')
+            $wv=(Resolve-PCVRTEW2Setup).Version
+        } elseif ($TrilexGame) {
+            $wv=Get-PCVRTrilexSignedVersion -Envelope $wHtml -Game $TrilexGame -BuildProfile $BuildProfile
         } elseif ($VersionPattern) {
             $wv=Get-PublisherWebVersionFromText -Text $wHtml -VersionPattern $VersionPattern -VersionAliases $VersionAliases
         } else {

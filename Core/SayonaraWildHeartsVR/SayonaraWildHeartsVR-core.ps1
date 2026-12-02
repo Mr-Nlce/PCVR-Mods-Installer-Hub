@@ -153,8 +153,8 @@ Write-Host ""
 # Heads-up about the depth-only nature + the flat-screen warning.
 Write-Host " IMPORTANT BEFORE INSTALLING:" -ForegroundColor Yellow
 Write-Host " ----------------------------" -ForegroundColor Yellow
-Write-Host " This mod uses OpenVR by default. OpenXR is supported" -ForegroundColor White
-Write-Host " via a config edit if you prefer." -ForegroundColor White
+Write-Host " This mod requires SteamVR/OpenVR. OpenXR does not work" -ForegroundColor White
+Write-Host " with this build, as confirmed by the mod author." -ForegroundColor White
 Write-Host ""
 Write-Host " Sayonara Wild Hearts VR is a DEPTH-ONLY mod - it adds" -ForegroundColor White
 Write-Host " stereoscopic 3D and bHaptics vest support, but no motion" -ForegroundColor White
@@ -489,9 +489,7 @@ Write-Host " Use SteamVR's own recenter function" -ForegroundColor Gray
 Write-Host ""
 Write-Host " Seated experience recommended." -ForegroundColor Gray
 Write-Host ""
-Write-Host " Switch runtime to OpenXR (default is OpenVR):" -ForegroundColor Gray
-Write-Host " Edit BepInEx\config\UnityVR_Bepinex.cfg" -ForegroundColor DarkGray
-Write-Host " vrApi = OpenXR" -ForegroundColor Gray
+Write-Host " Runtime: keep SteamVR/OpenVR active. OpenXR is unsupported." -ForegroundColor Gray
 Write-Host ""
 Write-Host " To deactivate the mod later: rename winhttp.dll in the" -ForegroundColor Gray
 Write-Host " modded game folder to anything else (e.g. winhttp_bak.dll)." -ForegroundColor Gray

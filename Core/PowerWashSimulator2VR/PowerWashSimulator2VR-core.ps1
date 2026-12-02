@@ -252,7 +252,10 @@ function Restore-WRSnapshot([string]$GameRoot,$Snapshot){
 }
 function Install-WROwnedPayload([string]$GameRoot,[string]$Stage,[string]$Version,[string]$Receipt,[string]$Route='Current'){
     if(-not(Test-WRGameRoot $GameRoot)){throw 'The selected folder is not PowerWash Simulator 2.'}
-    [void](Install-OwnedModPayload -SourceRoot $Stage -GameRoot $GameRoot -Identity $IDENTITY -AdoptIdenticalExisting -ProgressLabel 'Installing Wet Reality XR runtime')
+    # New-WRInstallStage already merges the user's settings, changing only
+    # the runtime path and console keys. Place that merge through the narrow
+    # caller-controlled configuration exception, keeping the original backup.
+    [void](Install-OwnedModPayload -SourceRoot $Stage -GameRoot $GameRoot -Identity $IDENTITY -AdoptIdenticalExisting -ReplaceChangedOwnedRelativePaths @('UserData\Loader.cfg') -ProgressLabel 'Installing Wet Reality XR runtime')
     Write-WRInfo 'Copy complete. Verifying the installed runtime files now...'
     foreach($proof in $required){if(-not(Test-Path -LiteralPath (Join-Path $GameRoot $proof) -PathType Leaf)){throw "Installed payload proof is missing: $proof"}}
     Write-WRInfo 'Files verified. Running the short post-copy survival check...'
@@ -271,12 +274,10 @@ function global:Invoke-PowerWashSimulator2VRInstaller {
         Write-Host '  Setup adds MelonLoader, portable .NET 6 and Unity OpenXR' -ForegroundColor White
         Write-Host '  through a recoverable ownership transaction.' -ForegroundColor White;Write-Host ''
         Write-Host '  [1] Current game and newest prerelease mod' -ForegroundColor Cyan
-        Write-Host "  [2] Independent Steam depot build $DEPOT_BUILD and pinned mod $DEPOT_MOD_TAG" -ForegroundColor Cyan
+        Write-Host "  [2] Independent Steam depot build $DEPOT_BUILD (never update) and pinned mod $DEPOT_MOD_TAG" -ForegroundColor Cyan
         Write-Host "      Default game folder: $DEPOT_ROOT (or choose another)." -ForegroundColor Gray
         Write-Host '      The depot copy will not replace your normal Steam installation.' -ForegroundColor Gray
-        Write-Host '  Antivirus software may inspect runtime DLLs. Setup verifies' -ForegroundColor Yellow
-        Write-Host '  required files after copying and reports missing files without' -ForegroundColor Yellow
-        Write-Host '  assuming the cause.' -ForegroundColor Yellow;Show-AntivirusNotice -Compact
+        Show-AntivirusNotice -Compact
         [void](Wait-PCVRExplicitEnter -Message 'After reading this information, press Enter to proceed...')
         do{$modeChoice=([string](Read-Host '  Choose 1 or 2 [1]')).Trim()}while($modeChoice -notin @('','1','2'))
         $mode=if($modeChoice -eq '2'){'Depot'}else{'Current'}

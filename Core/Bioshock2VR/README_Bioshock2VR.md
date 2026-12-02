@@ -9,7 +9,7 @@ Since v0.7.0 one release serves **both** BioShock games - the same two DLLs
 detect which game loaded them. If you also use the Hub's BioShock entry, the
 two installs are independent and do not share settings.
 
-https://github.com/mohamad-balouza/bioshock-vr
+https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr
 
 ## What the installer does
 1. Finds BioShock 2 Remastered on Steam, GOG or Epic - the executable and
@@ -120,7 +120,7 @@ bug report is `bioshockvr.log` in `%LOCALAPPDATA%\BioshockVR\`.
 ## Credits
 - **bioshock-vr** by mohamad-balouza
 
-  https://github.com/mohamad-balouza/bioshock-vr
+  https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr
 
 - **BioShock 2** by 2K Games. This mod is not affiliated with 2K or Take-Two,
   and it distributes no game assets.

@@ -224,7 +224,7 @@ Write-Host '  [1] RECOMMENDED - InkVR, current Steam game (auto-update)' -Foregr
 Write-Host '      Installs the modern OpenXR mod on your current Steam game.'
 Write-Host '      Your separate Team Beef depot is kept.'
 Write-Host ''
-Write-Host '  [2] Team Beef - pinned Depot version' -ForegroundColor Yellow
+Write-Host '  [2] Team Beef - pinned Depot version (never update)' -ForegroundColor Yellow
 Write-Host "      Default game folder: $DEFAULT_PATH (or choose another)."
 Write-Host '      Original BendyVR 1.2.2; SteamVR; fixed game and mod versions.'
 Write-Host ''

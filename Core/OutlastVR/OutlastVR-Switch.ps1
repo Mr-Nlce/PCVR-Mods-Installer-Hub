@@ -18,7 +18,9 @@ function Get-OutlastLayout {
         $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
         if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Linked mod/game directories are not supported: $path" }
     }
-    return @{ Root=$root; Bin="$root\Binaries\Win64"; Stores="$root\_vrmods"; State="$root\_vrmods\.active_mod.json" }
+    # Join-Path keeps every path in the host's separator (Linux Hub: "/"); the
+    # transaction guard compares these against [IO.Path]::GetFullPath results.
+    return @{ Root=$root; Bin=(Join-Path $root 'Binaries\Win64'); Stores=(Join-Path $root '_vrmods'); State=(Join-Path $root '_vrmods\.active_mod.json') }
 }
 
 function Copy-OutlastFile {
@@ -241,14 +243,14 @@ function Switch-OutlastMod {
         Save-OutlastActiveConfig $GameRoot
         $files = @(Get-OutlastModFiles $Name)
         $all = @((Get-OutlastModFiles 'Halcyon') + (Get-OutlastModFiles 'Hammerthis') + (Get-OutlastModFiles 'Insanity') + (Get-OutlastModFiles 'StrikeZone') | Sort-Object -Unique)
-        $targets = @($all | ForEach-Object { Join-Path $layout.Bin $_ }) + @($layout.State, "$($layout.Bin)\d3d9.dll.off")
+        $targets = @($all | ForEach-Object { Join-Path $layout.Bin $_ }) + @($layout.State, (Join-Path $layout.Bin 'd3d9.dll.off'))
         Invoke-OutlastFileTransaction -GameRoot $GameRoot -Targets $targets -Action {
             foreach ($file in $files) { Copy-OutlastFile (Join-Path "$($layout.Stores)\$Name" $file) (Join-Path $layout.Bin $file) }
             foreach ($file in $all) {
                 $path = Join-Path $layout.Bin $file
                 if ($file -notin $files -and (Test-Path -LiteralPath $path -PathType Leaf)) { Remove-Item -LiteralPath $path -Force -ErrorAction Stop }
             }
-            $oldProxy = "$($layout.Bin)\d3d9.dll.off"
+            $oldProxy = Join-Path $layout.Bin 'd3d9.dll.off'
             if (Test-Path -LiteralPath $oldProxy -PathType Leaf) { Remove-Item -LiteralPath $oldProxy -Force -ErrorAction Stop }
             @{ Name=$Name; Hash=(Get-FileHash -LiteralPath "$($layout.Bin)\d3d9.dll").Hash } | ConvertTo-Json | Set-Content -LiteralPath $layout.State -Encoding UTF8 -ErrorAction Stop
             Restore-OutlastGameConfig -GameRoot $GameRoot -Name $Name

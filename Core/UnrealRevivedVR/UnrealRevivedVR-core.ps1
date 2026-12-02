@@ -88,9 +88,7 @@ try {
     Write-Host '  official free OldUnreal full-game installer (usually C:\Unreal).' -ForegroundColor White
     Write-Host '  Unreal Revived normally installs to C:\Games\Unreal Revived.' -ForegroundColor White
     Write-Host '  Windows may ask for administrator approval when Setup runs.' -ForegroundColor Gray
-    Write-Host '  If a required file disappears, check the installer log and path.' -ForegroundColor Gray
-    Write-Host '  If antivirus reported a matching detection, review its history' -ForegroundColor Gray
-    Write-Host '  and use its allow/exclusion guidance before retrying.' -ForegroundColor Gray
+    Show-AntivirusNotice
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to choose the Setup source.')
 
     Write-Host '  [1/4] Check the existing VR installation' -ForegroundColor Cyan

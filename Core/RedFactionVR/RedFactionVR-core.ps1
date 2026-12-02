@@ -227,7 +227,7 @@ if (-not $modDir) {
     $raw = (Read-Host "  Folder or exe").Trim().Trim('"').TrimEnd('\')
     if ($raw) {
         # Pointed at the exe? Then take the folder above it.
-        if ($raw -match '(?i)\.exe$') { $raw = Split-Path -LiteralPath $raw -Parent }
+        if ($raw -match '(?i)\.exe$') { $raw = Split-Path -LiteralPath $raw }
         if ($raw -and (Test-Path -LiteralPath "$raw\$MOD_EXE")) { $modDir = $raw }
         else { Write-Fail "$MOD_EXE is not in that folder either." }
     }

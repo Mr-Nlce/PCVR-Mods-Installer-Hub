@@ -434,10 +434,7 @@ Write-Host ""
 Write-Host "  It creates a BFVR\ subfolder there. Your $GAME_EXE is NOT" -ForegroundColor White
 Write-Host "  replaced and no game file is changed." -ForegroundColor White
 Write-Host ""
-Write-Host "  Windows may say 'Unknown publisher'. The installer is unsigned on" -ForegroundColor DarkGray
-Write-Host "  purpose, and BFVR has to load a DLL into an old game process -" -ForegroundColor DarkGray
-Write-Host "  antivirus tools are wary of that technique. Do not switch your" -ForegroundColor DarkGray
-Write-Host "  antivirus off; allow this one file if you are asked." -ForegroundColor DarkGray
+Write-Host "  Windows may say 'Unknown publisher' when the BFVR installer starts." -ForegroundColor DarkGray
 Pause-User "Press Enter to launch the setup - UAC required..."
 
 $bfvrRequired = @(

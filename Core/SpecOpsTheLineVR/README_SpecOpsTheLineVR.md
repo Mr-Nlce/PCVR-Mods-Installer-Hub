@@ -11,7 +11,7 @@ Spec Ops: The Line is a third-person military story shooter. SpecOpsTheLineVR ad
 - The **Steam PC version only** (Steam app 50300). This Hub route retains its reviewed Steam build check. Version 0.10.1 also adds experimental signature scanning for non-Steam builds in the publisher installer; these remain untested and are not yet offered by this Hub route.
 - Windows 10/11, a connected PC VR headset and two motion controllers. With `runtime auto`, the current mod chooses VDXR when Virtual Desktop Streamer is running, otherwise SteamVR. `runtime openxr` uses your active OpenXR runtime instead; Meta Link support is experimental. Headset coverage has not been verified by the Hub.
 - Choose [[Install]] in the Hub. It downloads the **complete** release ZIP (currently `0-SpecOpsTheLineVR.zip`), installs `d3d9.dll` and `openvr_api.dll` beside `Binaries\Win32\SpecOpsTheLine.exe`, and places `specopsvr.ini` there if absent. A separate DLL asset is not a complete initial installation.
-- After installation, the Hub displays the required Steam launch options `-windowed ResX=2400 ResY=2500` and copies them to the clipboard. Press [[Enter]] to open **Spec Ops: The Line > Properties**, click the **Launch Options** field, and press [[Ctrl]] + [[V]]. If clipboard access fails, copy the displayed line manually. Press [[Enter]] again after pasting. This nearly square desktop window is the publisher's recommended size for headset clarity; the Hub does not change Steam settings itself.
+- **Current 0.10.5 and later:** the mod supplies its `ResX=2400 ResY=2500` window size itself. No manual Steam-properties or clipboard step is needed. For an older publisher package, the Hub still shows the required `-windowed ResX=2400 ResY=2500` options and guides you through pasting them. Existing personal Steam options are not changed automatically.
 - Connect your headset through Virtual Desktop, Link or SteamVR, then choose [[Start in VR]] in the Hub. The Hub starts Steam app 50300. SteamVR is not needed when using VDXR or another supported OpenXR runtime.
 
 The publisher default config uses `viewport full` to avoid 16:9 bars, `postfx off` to disable motion blur and depth of field, and `posscale 50` for approximately 1:1 world scale. You can tune `posscale` in `Binaries\Win32\specopsvr.ini`. In v0.9.4 and later, SteamVR's resolution slider sets sharpness; `dynres on` adjusts scene resolution to protect frame rate. For persistent visual or input issues, the publisher documents opt-outs such as `submitpose off`, `vrinput legacy`, `controllerpose raw`, `offcenter off`, `eyestate off`, `dynres off` and `lowlatency off` in that INI. Current packages always use the publisher self-updater. Fresh Hub installs select `updatechannel stable`; an existing custom INI is preserved. Older packages still use `autoupdate off`. The Rust Hub reads the installed proxy's embedded mod version after publisher updates. The Hub preserves a DLL changed outside its ownership record on removal. Version 0.10.4 also addresses controller focus and other connected gamepads.
@@ -54,6 +54,12 @@ The beta has limited testing of some weapons. The publisher added right-controll
 - [Official source and installation guide](https://github.com/Mavic-Pro/SpecOpsTheLineVR)
 - [Current complete release ZIP](https://github.com/Mavic-Pro/SpecOpsTheLineVR/releases)
 - [Flat2VR discussion](https://discord.com/channels/747967102895390741/1560952647517732976)
-- [Non-VR gameplay video](https://youtu.be/x62UNy3wMns?t=1519) (the supplied clip does not demonstrate the mod)
+- [Gameplay](https://youtu.be/x62UNy3wMns?t=1519)
+
+The line is crossed one step at a time.
+
+## Remaining 0.10.5 reports
+
+The publisher reports major jitter improvements in 0.10.5, but players still report intermittent stutter and a plane-hostage checkpoint where firing fails. No confirmed general fix was posted in the [support thread](https://discord.com/channels/747967102895390741/1560952647517732976). Use `collect_logs.bat` and include the checkpoint, runtime and the session ZIP. The Proton session fix was simulated by the author on Windows; this is not a confirmed Linux headset test.
 
 The line is crossed one step at a time.

@@ -4,22 +4,26 @@
 
 PEAK has three parallel VR install choices. Options 1 and 2 use PeakVR by Andrey04o on different game builds; option 3 is the older PEAK_VR by AstienVR. Each stays in its own location, and the installer asks which one you want.
 
+## About the Game
+
+PEAK is a cooperative climbing game where a group of scouts climbs through changing biomes and manages supplies along the way.
+
 ## OPTION 1 — Current game version — PeakVR by Andrey04o
 
 ### Mod Info
 
-> **SUPPORTED AGAIN:** PeakVR 1.5.0 is tested by the author with the current PEAK 2.4.b game build. This is the primary and currently recommended route.
+> **CURRENT ROUTE:** The author tested PeakVR 2.0.0 with PEAK 3.1.0. The Hub's Current option follows the current publisher package. The two depot options below retain their own pinned versions.
 
 - **Author:** Andrey04o, forked from LCVR by DaXcess
 - **Thunderstore:** https://thunderstore.io/c/peak/p/Andrey04o/PeakVR/
-- **Game build:** current PEAK 2.4.b, in your normal Steam copy
+- **Game build:** the current PEAK build in your normal Steam copy
 - **Updates:** automatic - the Hub checks GitHub and Thunderstore and installs the newer stable release
 
-Full 6DOF VR, built on Unity's OpenXR plugin, so it works with a wide range of headsets and runtimes - Oculus, Virtual Desktop, SteamVR and others. Your head and hands come into VR with motion controls, but there is **no physical hand-over-hand climbing** - you still climb the way the base game does. It is not a climbing simulator. Version 1.5.0 restores current-game support and adds VR keyboard/chat support, F11 flat/VR switching and a **Start In VR** setting.
+PeakVR uses Unity OpenXR. Version 2.0.0 adds hand-over-hand climbing, an immersive backpack and item handling, finger poses and a setup screen on first launch. Other players can see the new tracked poses. [Publisher release notes](https://github.com/Andrey04o/PeakVR/releases/tag/v2.0.0)
 
 ### Requirements
 
-- **PEAK owned on Steam**, current 2.4.b version
+- **PEAK owned on Steam** and installed in your normal library
 - **SteamVR**, the Oculus app, or Virtual Desktop as your OpenXR runtime
 - A headset connected before you start
 
@@ -36,18 +40,7 @@ Each package's installed version is recorded under `BepInEx\.ts_versions\`, so r
 
 ### Controls
 
-![Controls](PEAKVR_controls_PeakVR.jpg)
-
-Motion controllers, with a pointer for the menus:
-
-- [[Left Stick]] Move, [[Left Stick Click]] to sprint, push forward to leap
-- [[Right Stick]] Turn, scroll, [[Right Stick Click]] to ping a location
-- [[X]] Crouch, [[Y]] Pause
-- [[A]] Jump, [[B]] Stash item
-- [[Left Trigger]] Drop, hold to throw
-- [[Left Grip]] Helping hand, alternate item use
-- [[Right Trigger]] Climb, use item
-- [[Right Grip]] Interact
+Follow the first-launch setup and the [current control diagram](https://github.com/Andrey04o/PeakVR#controls). Use alternating hands to climb in 2.0.0. Older versions use the game's standard climb action.
 
 ### Settings
 
@@ -102,14 +95,16 @@ If both the current and 2.1.a installs exist, the game tile shows **Current** an
 
 ![Controls](PEAKVR_controls_PeakVR.jpg)
 
-- [[Left Stick]] Move, click to sprint, push forward to leap
-- [[Right Stick]] Turn, scroll, click to ping a location
-- [[X]] Crouch, [[Y]] Pause
-- [[A]] Jump, [[B]] Stash item
-- [[Left Trigger]] Drop, hold to throw
-- [[Left Grip]] Helping hand, alternate item use
-- [[Right Trigger]] Climb, use item
-- [[Right Grip]] Interact
+| Button | Action |
+|---|---|
+| [[Left Stick]] / [[Left Stick Click]] | Move / sprint. Push forward to leap. |
+| [[Right Stick]] / [[Right Stick Click]] | Turn or scroll / ping a location. |
+| [[X]] / [[Y]] | Crouch / pause. |
+| [[A]] / [[B]] | Jump / stash the held item. |
+| [[Left Trigger]] | Drop the item. Hold to throw. |
+| [[Left Grip]] | Offer a helping hand or use the alternate item action. |
+| [[Right Trigger]] | Climb or use the held item. |
+| [[Right Grip]] | Interact. |
 
 ### Settings
 
@@ -191,14 +186,17 @@ If the default (OpenVR + Vulkan) doesn't render in your headset, try OpenXR + D3
 
 ### Controls
 
-VR controllers are mapped as an Xbox gamepad. With swapped buttons for VR ergonomics:
+| Button | Action |
+|---|---|
+| [[A]] / [[Y]] | Mapped to the corresponding Xbox buttons. |
+| [[X]] / [[B]] | Swapped in this route. Follow the on-screen prompts. |
+| [[Left Trigger]] / [[Right Trigger]] | Swapped in this route. Follow the on-screen prompts. |
+| [[Left Grip]] / [[Right Grip]] | Map to [[LB]] / [[RB]]. |
+| [[Left Stick Click]] + [[Right Stick Click]] | Recenter the view. |
+| [[Left Stick]] in hotkey mode | Use the D-pad. |
+| [[Left Stick Click]] / [[Right Stick Click]] in hotkey mode | Back / Start. |
 
-- [[A]], [[B]], [[X]], [[Y]] - same as Xbox
-- [[X]] and [[B]] are swapped in the mod (onscreen icons reflect this)
-- **Left and [[Right Trigger]] swapped** (onscreen icons reflect this)
-- [[Left Grip]] = LB, [[Right Grip]] = RB
-- **Click BOTH thumbsticks** = recenter VR view
-- **Hold left hand near your head IRL** = hotkey gesture mode (controller vibrates). While vibrating: [[Left Stick]] = D-Pad, [[Left Stick]] click = back, [[Right Stick]] click = start
+Raise your left hand near your head to enter hotkey mode. The controller vibrates while hotkey mode is active.
 
 **Two laser types:**
 

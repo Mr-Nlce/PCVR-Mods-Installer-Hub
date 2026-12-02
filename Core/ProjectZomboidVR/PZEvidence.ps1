@@ -26,23 +26,48 @@ function Get-PZVRVersionPath {
     return (Join-Path $env:USERPROFILE 'Zomboid\version.txt')
 }
 
+function Get-PZVRWorkshopFiles([string]$Workshop) {
+    if (-not $Workshop) { return $null }
+    $files = @{
+        ZbNative = Join-Path $Workshop '3619862853\mods\ZombieBuddy\libs\zbNative.dll'
+        ZbJar = Join-Path $Workshop '3619862853\mods\ZombieBuddy\libs\ZombieBuddy.jar'
+        ViewInfo = Join-Path $Workshop '3809306528\mods\Viewpoint\common\mod.info'
+        PzInfo = Join-Path $Workshop '3816830877\mods\PZVR\42\mod.info'
+    }
+    foreach ($mod in @(
+        @{Key='ViewJar'; Folder='3809306528\mods\Viewpoint\42\media\java'; Name='Viewpoint.jar'},
+        @{Key='PzJar'; Folder='3816830877\mods\PZVR\42\media\java'; Name='PZVR.jar'}
+    )) {
+        $java = Join-Path $Workshop $mod.Folder
+        $jar = Join-Path $java $mod.Name
+        if (-not (Test-Path -LiteralPath $jar -PathType Leaf)) {
+            $jar = Join-Path (Join-Path $java 'client') $mod.Name
+        }
+        $files[$mod.Key] = $jar
+    }
+    foreach ($path in $files.Values) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+    }
+    return $files
+}
+
+function Test-PZVRDeclaredGameBuild([version]$Build, [string]$ModInfo, [switch]$LegacyViewpoint) {
+    $min = [regex]::Match($ModInfo, '(?im)^versionMin=([0-9]+\.[0-9]+)\s*$')
+    $max = [regex]::Match($ModInfo, '(?im)^versionMax=([0-9]+\.[0-9]+)\s*$')
+    if ($min.Success -and $max.Success) {
+        return ($Build -ge [version]$min.Groups[1].Value -and $Build -le [version]$max.Groups[1].Value)
+    }
+    return ($LegacyViewpoint -and $Build -eq [version]'42.21' -and
+        $ModInfo -notmatch '(?im)^version(?:Min|Max)=' -and $ModInfo -match '(?im)^modversion=0\.1\.6\.1\s*$')
+}
+
 function Get-PZVRExternalEvidence([string]$GameRoot,[switch]$AllowPzApprovalMismatch) {
     if (-not $GameRoot -or -not (Test-Path -LiteralPath $GameRoot -PathType Container)) { return $null }
     $workshop = Get-PZVRWorkshopRoot $GameRoot
     $approvals = Get-PZVRApprovalPath
     $versionPath = Get-PZVRVersionPath
-    if (-not $workshop -or -not $approvals -or -not $versionPath) { return $null }
-    $files = @{
-        ZbNative = Join-Path $workshop '3619862853\mods\ZombieBuddy\libs\zbNative.dll'
-        ZbJar = Join-Path $workshop '3619862853\mods\ZombieBuddy\libs\ZombieBuddy.jar'
-        ViewInfo = Join-Path $workshop '3809306528\mods\Viewpoint\common\mod.info'
-        ViewJar = Join-Path $workshop '3809306528\mods\Viewpoint\42\media\java\client\Viewpoint.jar'
-        PzInfo = Join-Path $workshop '3816830877\mods\PZVR\42\mod.info'
-        PzJar = Join-Path $workshop '3816830877\mods\PZVR\42\media\java\client\PZVR.jar'
-    }
-    foreach ($path in $files.Values) {
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
-    }
+    $files = Get-PZVRWorkshopFiles $workshop
+    if (-not $files -or -not $approvals -or -not $versionPath) { return $null }
     foreach ($name in @('ProjectZomboid64.exe','steam_api64.dll','zbNative.dll','ZombieBuddy.jar','ProjectZomboid64.json','ProjectZomboid64.bat')) {
         if (-not (Test-Path -LiteralPath (Join-Path $GameRoot $name) -PathType Leaf)) { return $null }
     }
@@ -52,12 +77,12 @@ function Get-PZVRExternalEvidence([string]$GameRoot,[switch]$AllowPzApprovalMism
         $gameVersion = [IO.File]::ReadAllText($versionPath)
         $pzInfo = [IO.File]::ReadAllText($files.PzInfo)
         $viewInfo = [IO.File]::ReadAllText($files.ViewInfo)
-        if ($gameVersion -notmatch '^42\.21(?:\.|\s)' -or
-            $pzInfo -notmatch '(?m)^versionMin=42\.21\s*$' -or
-            $pzInfo -notmatch '(?m)^versionMax=42\.21\s*$' -or
-            $pzInfo -notmatch '(?m)^modversion=(?<version>[0-9]+(?:\.[0-9]+)+)\s*$' -or
-            $viewInfo -notmatch '(?m)^modversion=0\.1\.6\.1\s*$') { return $null }
+        if ($gameVersion -notmatch '^(42\.[0-9]+)(?:\.|\s|$)') { return $null }
+        $build = [version]$Matches[1]
+        if (-not (Test-PZVRDeclaredGameBuild $build $pzInfo) -or
+            -not (Test-PZVRDeclaredGameBuild $build $viewInfo -LegacyViewpoint)) { return $null }
         $modVersion = [regex]::Match($pzInfo,'(?m)^modversion=(?<version>[0-9]+(?:\.[0-9]+)+)\s*$').Groups['version'].Value
+        if (-not $modVersion) { return $null }
         $json = [IO.File]::ReadAllText((Join-Path $GameRoot 'ProjectZomboid64.json'))
         $bat = [IO.File]::ReadAllText((Join-Path $GameRoot 'ProjectZomboid64.bat'))
         if ($json -notmatch '(?i)-agentlib:zbNative' -or $bat -notmatch '(?i)-agentlib:zbNative') { return $null }

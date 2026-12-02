@@ -47,7 +47,7 @@ $GAME_NAME = "art of rally"
 $DISCORD_INVITE_URL = "https://discord.gg/G8zZBTGuhP"
 $DISCORD_RULES_URL = "https://discord.com/channels/1001138422972432597/1001138600781557862/1111681500711235664"
 $DISCORD_INFO_URL = "https://discord.com/channels/1001138422972432597/1306503565698662462/1306503565698662462"
-$DISCORD_DOWNLOAD_URL = "https://discord.com/channels/1001138422972432597/1306503565698662462/1520491407280832652"
+$DISCORD_DOWNLOAD_URL = "https://discord.com/channels/1001138422972432597/1306503565698662462/1571900175763509401"
 
 # -------------------------------------------------------
 # Helpers
@@ -83,7 +83,7 @@ function Get-SteamPath {
  )) {
  try {
  $p = (Get-ItemProperty -Path $reg -ErrorAction Stop).InstallPath
- if ($p -and (Test-Path $p)) { return $p }
+ if ($p -and (Test-Path -LiteralPath $p)) { return $p }
  } catch {}
  }
  return $null
@@ -95,10 +95,10 @@ function Get-SteamLibraries {
  if (-not $SteamPath) { return $libs }
  $libs += $SteamPath
  $vdf = Join-Path $SteamPath "steamapps\libraryfolders.vdf"
- if (Test-Path $vdf) {
- [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
+ if (Test-Path -LiteralPath $vdf) {
+ [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
  $l = $_.Groups[1].Value -replace '\\\\', '\'
- if (Test-Path $l) { $libs += $l }
+ if (Test-Path -LiteralPath $l) { $libs += $l }
  }
  }
  return ($libs | Select-Object -Unique)
@@ -116,7 +116,7 @@ function Find-ArtOfRallyGamePath {
  foreach ($folder in @("artofrally", "Art of Rally", "ArtOfRally")) {
  $candidate = Join-Path $lib "steamapps\common\$folder"
  if (Test-Path -LiteralPath "$candidate\artofrally_Data") { if (Test-PCVRGameInstallProof -GameId 'art-of-rally-vr' -Root $candidate) { return $candidate } }
- if (Test-Path $candidate) { if (Test-PCVRGameInstallProof -GameId 'art-of-rally-vr' -Root $candidate) { return $candidate } }
+ if (Test-Path -LiteralPath $candidate) { if (Test-PCVRGameInstallProof -GameId 'art-of-rally-vr' -Root $candidate) { return $candidate } }
  }
  }
  return $null
@@ -126,6 +126,7 @@ function Find-ArtOfRallyGamePath {
 # STEP 1: Discord onboarding
 # -------------------------------------------------------
 Write-Header
+Show-AntivirusNotice -Compact
 
 Write-Host " Art of Rally VR is distributed by Astienth via Discord." -ForegroundColor White
 Write-Host " Are you already a member of the FarmerTrueVR" -ForegroundColor White
@@ -155,8 +156,8 @@ Write-Host ""
 # Heads-up about the depth-only / experimental nature.
 Write-Host " IMPORTANT BEFORE INSTALLING:" -ForegroundColor Yellow
 Write-Host " ----------------------------" -ForegroundColor Yellow
-Write-Host " This mod uses OpenVR by default. OpenXR is supported" -ForegroundColor White
-Write-Host " via a config edit if you prefer." -ForegroundColor White
+Write-Host " The corrected package uses SteamVR/OpenVR." -ForegroundColor White
+Write-Host " Keep its supplied runtime settings for the first launch." -ForegroundColor White
 Write-Host ""
 Write-Host " Art of Rally VR is a DEPTH-ONLY mod with an experimental" -ForegroundColor White
 Write-Host " first-person view toggle. The mod author labelled this" -ForegroundColor White
@@ -208,12 +209,12 @@ while (-not $modZip) {
  Write-Host " or paste/type its full path, then press Enter:" -ForegroundColor White
  $r = (Read-Host " ZIP path").Trim().Trim('"')
  if (-not $r) { continue }
- if (Test-Path $r) {
- if ($r -match '\.zip$|\.7z$|\.rar$') {
+ if (Test-Path -LiteralPath $r -PathType Leaf) {
+ if ($r -match '(?i)\.zip$') {
  $modZip = $r
  Write-OK "Archive located: $modZip"
  } else {
- Write-Fail "Path is not a ZIP/7z/RAR archive: $r"
+ Write-Fail "Path is not a ZIP archive: $r"
  }
  } else {
  Write-Fail "File not found: $r"
@@ -248,29 +249,22 @@ Write-Step 3 3 "Installing mod files"
 $tempExtract = Join-Path $env:TEMP "ArtOfRallyVR_$([System.IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tempExtract | Out-Null
 
-try {
- Write-Host " Extracting archive..." -ForegroundColor Gray
- Expand-Archive -Path $modZip -DestinationPath $tempExtract -Force
-} catch {
- Write-Fail "Extract failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$modZip' with 7-Zip or Windows Explorer, and extract its contents into '$tempExtract'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder (Split-Path "$modZip" -Parent) `
- -DestFolder "$tempExtract" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+$extracted=$false
+while(-not $extracted){
+ try {
+  Write-Host " Extracting archive..." -ForegroundColor Gray
+  Expand-Archive -LiteralPath $modZip -DestinationPath $tempExtract -Force -ErrorAction Stop
+  $extracted=$true
+ } catch {
+  Write-Fail "Extract failed: $_"
+  $__fb=Invoke-InstallerFallback -Action 'mod archive extraction' `
+   -Instructions "Correct the extraction problem, then choose Retry. The selected archive is '$modZip'." `
+   -SourceFolder (Split-Path -Parent $modZip) -DestFolder $tempExtract -AllowSkip $false
+  if([string]$__fb -ne 'retry'){throw 'Mod archive extraction was cancelled.'}
  }
- # User chose Skip - continue at own risk
 }
 
-$rootEntries = Get-ChildItem -Path $tempExtract
+$rootEntries = Get-ChildItem -LiteralPath $tempExtract
 $srcRoot = $tempExtract
 if ($rootEntries.Count -eq 1 -and $rootEntries[0].PSIsContainer) {
  if ($rootEntries[0].Name -ne "BepInEx") {
@@ -337,9 +331,7 @@ Write-Host " is documented as 'press once or twice, same thing' due" -Foreground
 Write-Host " to a known quirk in the older universal-mod build it" -ForegroundColor Gray
 Write-Host " was based on - not a problem, just a behaviour to know." -ForegroundColor Gray
 Write-Host ""
-Write-Host " Switch runtime to OpenXR (default is OpenVR):" -ForegroundColor Gray
-Write-Host " Edit BepInEx\config\UnityVR_Bepinex.cfg" -ForegroundColor DarkGray
-Write-Host " vrApi = OpenXR" -ForegroundColor Gray
+Write-Host " Runtime: use the corrected package's SteamVR/OpenVR settings." -ForegroundColor Gray
 Write-Host ""
 Write-Host " To deactivate the mod later: rename winhttp.dll in the" -ForegroundColor Gray
 Write-Host " game folder to anything else (e.g. winhttp_bak.dll)." -ForegroundColor Gray

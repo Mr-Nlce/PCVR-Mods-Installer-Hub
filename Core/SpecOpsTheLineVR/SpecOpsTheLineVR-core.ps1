@@ -121,7 +121,7 @@ function Invoke-SpecInstaller {
         Write-Host ' Steam version only. Connect your headset and motion controllers.' -ForegroundColor White
         Write-Host ' The current mod supports VDXR / OpenXR as well as SteamVR.' -ForegroundColor White
         Write-Host ' The mod is a beta. The Steam game EXE must match its supported build.' -ForegroundColor Yellow
-        Write-Host ' Steam launch options after install: -windowed ResX=2400 ResY=2500' -ForegroundColor Cyan
+        Write-Host ' Current releases set the VR window size automatically. Older releases show their Steam options after installation.' -ForegroundColor Cyan
         Show-AntivirusNotice -Compact
         [void](Wait-PCVRExplicitEnter -Message 'After reading this, press Enter to locate Spec Ops: The Line...')
         Write-Host ' Checking saved and Steam game locations; this may take a few seconds.' -ForegroundColor Cyan
@@ -163,6 +163,11 @@ function Invoke-SpecInstaller {
         [void](Complete-PCVRInstallTransaction -Contract $script:SpecContract -GameDir $root -Version $release.Tag -InstalledPathReceiptPaths @($receipt) -Route Steam)
         $changed=$false
         Write-Host " [OK] SpecOpsTheLineVR $($release.Tag) is installed." -ForegroundColor Green
+        $automaticWindowSize=([string]$release.Tag -match '^v?(\d+(?:\.\d+){1,3})$' -and [version]$Matches[1] -ge [version]'0.10.5')
+        if($automaticWindowSize){
+            Write-Host ' VR window size is set automatically by this publisher release.' -ForegroundColor Green
+            Write-Host ' No manual Steam launch options or clipboard step is required.' -ForegroundColor White
+        }else{
         $launchOptions='-windowed ResX=2400 ResY=2500'
         Write-Host ''
         Write-Host ' REQUIRED STEAM LAUNCH OPTIONS' -ForegroundColor Yellow
@@ -181,9 +186,10 @@ function Invoke-SpecInstaller {
         Show-PCVRClipboardManualFallback -Text $launchOptions
         [void](Wait-PCVRExplicitEnter -Message 'After pasting the launch options, press Enter to continue...')
         Write-Host ' This near-square desktop window improves clarity in the headset.' -ForegroundColor Gray
+        }
         Write-Host ' 1. Use Start in VR in the Hub with your headset connected.' -ForegroundColor White
         Write-Host ' Alternative: start Spec Ops: The Line from your Steam Library with your VR runtime active.' -ForegroundColor White
-        Write-Host ' The Hub-installed default disables the publisher self-updater so Hub updates and removal stay trackable. Existing custom INI files are preserved.' -ForegroundColor Gray
+        if((Get-Content -LiteralPath (Join-Path $runtime 'specopsvr.ini') -Raw) -match '(?m)^updatechannel '){Write-Host ' The publisher updater follows the selected channel. Existing personal INI settings are kept.' -ForegroundColor Gray}else{Write-Host ' This older package uses the Hub-managed update policy. Existing personal INI settings are kept.' -ForegroundColor Gray}
         Write-Host ''
         Write-Host ' The line is crossed one step at a time.' -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')

@@ -26,7 +26,7 @@ $REPO                  = "21Suspect/Scrap-Mechanic-Native-VR"
 $INFO_URL              = "https://github.com/$REPO"
 $CURRENT_RELEASES_API  = "https://api.github.com/repos/$REPO/releases/latest"
 $CURRENT_INSTALLER     = "ScrapMechanicVR-Installer.exe"
-$CURRENT_FALLBACK_TAG  = "v1.4.10"
+$CURRENT_FALLBACK_TAG  = "v1.4.11"
 $CURRENT_FALLBACK_ASSET = "ScrapMechanicVR-Installer.exe"
 $CURRENT_FALLBACK_URL  = "https://github.com/$REPO/releases/download/$CURRENT_FALLBACK_TAG/$CURRENT_FALLBACK_ASSET"
 $CONFIRMED_GAME_VERSION = "1.0.5"
@@ -543,12 +543,12 @@ Write-Host "  [1] Current Steam version" -ForegroundColor Cyan
 Write-Host "      Latest stable VR release; author-managed install and restore." -ForegroundColor Gray
 Write-Host "      Status: $currentStatus" -ForegroundColor $(if ($currentStatus -eq "installed") { "Green" } else { "Gray" })
 Write-Host ""
-Write-Host "  [2] Last confirmed working version - recommended fallback" -ForegroundColor Cyan
+Write-Host "  [2] Last confirmed working game version (never update) - recommended fallback" -ForegroundColor Cyan
 Write-Host "      Scrap Mechanic $CONFIRMED_GAME_VERSION / build $CONFIRMED_GAME_BUILD / Native VR $CONFIRMED_MOD_VERSION." -ForegroundColor Gray
 Write-Host "      Default game folder: $CONFIRMED_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host "      Status: $confirmedStatus" -ForegroundColor $(if ($confirmedStatus -like 'installed*') { 'Green' } else { 'Gray' })
 Write-Host ""
-Write-Host "  [3] Original legacy depot" -ForegroundColor Cyan
+Write-Host "  [3] Original legacy depot (never update)" -ForegroundColor Cyan
 Write-Host "      Pre-1.0 build $LEGACY_SUPPORTED_BUILD with Native VR $LEGACY_MOD_VERSION." -ForegroundColor Gray
 Write-Host "      Default game folder: $LEGACY_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host "      Status: $legacyStatus" -ForegroundColor $(if ($legacyStatus -like 'installed*') { 'Green' } else { 'Gray' })

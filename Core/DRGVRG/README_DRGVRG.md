@@ -1,5 +1,9 @@
 # Deep Rock Galactic - VRG VR Mod Installer
 
+## About the Game
+
+Deep Rock Galactic is a cooperative shooter about dwarven mining crews. VRG adds tracked motion controls, head tracking and VR interactions to the game.
+
 Guided installer for VRG (Full Virtual Reality Mod) by Kosro, HerrFristi,
 and Alch3m1st. Rock and Stone, in VR!
 
@@ -118,3 +122,15 @@ Keyboard-and-mouse-only play is not currently supported.
 VRG: https://mod.io/g/drg/m/vrg
 
 >>> Rock and Stone, Miner!
+
+## What's new in VRG 2.0
+
+The publisher's VRG 2.0 release adds two-handed grips, recoil and weapon weight settings, a reload gesture and mineral deposit with a hand-held canister. In the game's Modding menu, check the version that mod.io has installed.
+
+| Button | Action |
+|---|---|
+| [[Grip]] with your free hand near the front of a supported weapon | Steady it with both hands. |
+| [[Grip]] at Molly or another deposit point | Take the canister while carrying minerals. Tilt it to deposit. |
+| [[Y]] | Use the existing deposit or reload action in context. |
+
+You can also point the weapon toward your hip to reload when the reload gesture is enabled. [VRG 2.0 notes](https://github.com/NicolasAubinet/virtual-rock-galactic/releases/tag/2.0.0)

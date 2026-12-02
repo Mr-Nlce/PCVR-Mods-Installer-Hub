@@ -100,7 +100,7 @@ function Copy-HDModelsTree {
     $sourceFiles = @(Get-ChildItem -LiteralPath $Source -Recurse -File -Force -ErrorAction Stop)
     if ($sourceFiles.Count -eq 0) { throw "HD payload folder is empty: $Source" }
     foreach ($item in $sourceFiles) {
-        $rel = $item.FullName.Substring($Source.Length).TrimStart('\')
+        $rel = $item.FullName.Substring($Source.Length).TrimStart('\','/')
         $dest = Join-Path $Target $rel
         $destDir = Split-Path -Parent $dest
         if (-not (Test-Path -LiteralPath $destDir)) {

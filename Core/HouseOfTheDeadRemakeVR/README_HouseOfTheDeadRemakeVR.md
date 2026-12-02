@@ -87,6 +87,10 @@ Astienth's [September 2026 support thread](https://discord.com/channels/10011384
 
 These are alternative setups. One user reported a working but unusual configuration, so check your actual Virtual Desktop and mod settings rather than assuming a single universal fix. If VR controllers do not respond, verify Virtual Desktop's **Xbox controller** emulation and the ViGEmBus installation; the same user reported restoring input after reinstalling ViGEm while connected to the headset. This is a reported recovery, not a confirmed requirement for everyone.
 
+## Steam Frame controller troubleshooting
+
+A November 2026 report describes Steam Frame controllers appearing as an Xbox 360/virtual controller: menu buttons work, but the tracked gun does not move. The author has not confirmed a Steam Frame fix. Check which controller Windows and Steam expose, then include that information and `BepInEx\LogOutput.log` in the [publisher support thread](https://discord.com/channels/1001138422972432597/1391730397418881067). The virtual-gamepad USB sound during launch is part of the normal startup check; desktop button input alone does not prove tracked aiming works.
+
 ## Discord
 
 - Server invite: https://discord.gg/G8zZBTGuhP

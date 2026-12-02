@@ -1,12 +1,26 @@
 # Shared diagnostic lifecycle for release-candidate installers. This observes
 # files; installation, rollback and success evidence remain owned by Foundation.
+param([string]$RecoveryLogPath, [string]$RecoveryGameId, [string]$RecoveryGameTitle,
+      [string]$RecoveryFailure, [switch]$RecoveryCancelled)
+
 $script:PCVRTestReportModuleRoot = $PSScriptRoot
+
+function global:ConvertTo-PCVRTestReportIOPath {
+    param([string]$Path)
+    if(-not $Path){return $Path}
+    $absolute=[IO.Path]::GetFullPath($Path)
+    if([IO.Path]::DirectorySeparatorChar -eq '\' -and -not $absolute.StartsWith('\\?\')){
+        if($absolute.StartsWith('\\')){return '\\?\UNC\'+$absolute.Substring(2)}
+        return '\\?\'+$absolute
+    }
+    return $absolute
+}
 
 function global:ConvertTo-PCVRTestReportSafeText {
     param([AllowNull()][string]$Text)
     if ($null -eq $Text) { return '' }
     $safe = $Text
-    $pairs = @(@($env:LOCALAPPDATA,'%LOCALAPPDATA%'),@($env:APPDATA,'%APPDATA%'),
+    $pairs = @(@($env:PCVR_GITHUB_TOKEN,'%PCVR_GITHUB_TOKEN%'),@($env:LOCALAPPDATA,'%LOCALAPPDATA%'),@($env:APPDATA,'%APPDATA%'),
         @($env:TEMP,'%TEMP%'),@($env:USERPROFILE,'%USERPROFILE%'))
     foreach ($pair in @($pairs | Sort-Object { ([string]$_[0]).Length } -Descending)) {
         $value = [string]$pair[0]
@@ -33,7 +47,7 @@ function global:Get-PCVRTestReportFolder {
         $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')+'\'
         if (-not $folder.StartsWith($tempRoot,[StringComparison]::OrdinalIgnoreCase)) { throw 'Test reports must stay inside the temporary fixture.' }
     } else { $folder = Join-Path (Split-Path -Parent $script:PCVRTestReportModuleRoot) 'Logs\Untested' }
-    if (-not $NoCreate) { [void][IO.Directory]::CreateDirectory($folder) }
+    if (-not $NoCreate) { [void][IO.Directory]::CreateDirectory((ConvertTo-PCVRTestReportIOPath $folder)) }
     return $folder
 }
 
@@ -99,13 +113,13 @@ function global:Start-PCVRInstallerTestReport {
     $folder=Get-PCVRTestReportFolder
     $probe=Join-Path $folder ('.write-probe-'+[guid]::NewGuid().ToString('N'))
     $probeStream=$null
-    try{$probeStream=[IO.File]::Open($probe,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)}
-    finally{if($probeStream){$probeStream.Dispose()};if([IO.File]::Exists($probe)){[IO.File]::Delete($probe)}}
+    try{$probeStream=[IO.File]::Open((ConvertTo-PCVRTestReportIOPath $probe),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)}
+    finally{if($probeStream){$probeStream.Dispose()};if([IO.File]::Exists((ConvertTo-PCVRTestReportIOPath $probe))){[IO.File]::Delete((ConvertTo-PCVRTestReportIOPath $probe))}}
     $session=[pscustomobject]@{
         InstallerId=$InstallerId;GameTitle=$GameTitle;ModName=$ModName;FileStem=$FileStem
         GameDir='';Route='';ModVersion='';HubVersion='unknown';StartedUtc=[DateTime]::UtcNow
         Targets=[Collections.Generic.List[object]]::new();TranscriptPath='';OwnTranscript=$false
-        Completed=$false;ReportPath='';LogNotice=''
+        Completed=$false;ReportPath='';LogNotice='';ReportFolder='';KeepTranscript=$false
     }
     if ($InstallerFolder) {
         try { $session.HubVersion=[IO.File]::ReadAllText((Join-Path $InstallerFolder '..\version.txt')).Trim() } catch {}
@@ -142,10 +156,10 @@ function global:Add-PCVRInstallerTestReportTarget {
 
 function global:Read-PCVRTestReportTranscript {
     param([string]$Path)
-    if (-not $Path -or -not [IO.File]::Exists($Path)) { return '(Installer log unavailable.)' }
+    if (-not $Path -or -not [IO.File]::Exists((ConvertTo-PCVRTestReportIOPath $Path))) { return '(Installer log unavailable.)' }
     $stream=$null;$reader=$null
     try {
-        $stream=[IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+        $stream=[IO.File]::Open((ConvertTo-PCVRTestReportIOPath $Path),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
         $truncated=$stream.Length -gt 8MB
         if($truncated){[void]$stream.Seek(-8MB,[IO.SeekOrigin]::End)}
         $reader=[IO.StreamReader]::new($stream,[Text.UTF8Encoding]::new($false),$true)
@@ -235,20 +249,25 @@ function global:Complete-PCVRInstallerTestReport {
         foreach($check in $checks.Value){& $line ([string]$check)}
     }
     $safe=ConvertTo-PCVRTestReportSafeText -Text $text.ToString()
-    $folder=Get-PCVRTestReportFolder
+    $folder = if ($Session.PSObject.Properties['ReportFolder'] -and $Session.ReportFolder) {
+        [void][IO.Directory]::CreateDirectory((ConvertTo-PCVRTestReportIOPath $Session.ReportFolder))
+        $Session.ReportFolder
+    } else { Get-PCVRTestReportFolder }
     $name=if($Session.FileStem){$Session.FileStem+'-test-result.txt'}else{Get-PCVRTestReportFileName $Session.GameTitle}
     $base=[IO.Path]::GetFileNameWithoutExtension($name);$number=1
     # CreateNew prevents retries from replacing a tester's annotated report.
     while($true){
         $leaf=if($number -eq 1){$name}else{$base+'-'+$number+'.txt'}
         $path=Join-Path $folder $leaf
-        try{$output=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read);break}
-        catch [IO.IOException]{if([IO.File]::Exists($path)){$number++;continue};throw}
+        try{$output=[IO.File]::Open((ConvertTo-PCVRTestReportIOPath $path),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read);break}
+        catch [IO.IOException]{if([IO.File]::Exists((ConvertTo-PCVRTestReportIOPath $path))){$number++;continue};throw}
     }
     try{$writer=[IO.StreamWriter]::new($output,[Text.UTF8Encoding]::new($true));$writer.Write($safe)}
     finally{if($writer){$writer.Dispose()}else{$output.Dispose()}}
     $Session.Completed=$true;$Session.ReportPath=$path
-    if($Session.TranscriptPath -and -not (Get-Variable PCVRInstallerLiveLogPath -Scope Global -ErrorAction SilentlyContinue)){
+    if ($env:PCVR_HUB_REPORT_RUN) { $env:PCVR_HUB_REPORT_WRITTEN = $path }
+    if ($Session.TranscriptPath -and -not ($Session.PSObject.Properties['KeepTranscript'] -and $Session.KeepTranscript) -and
+        -not (Get-Variable PCVRInstallerLiveLogPath -Scope Global -ErrorAction SilentlyContinue)) {
         Remove-Item -LiteralPath $Session.TranscriptPath -Force -ErrorAction SilentlyContinue
     }
     return $path
@@ -257,16 +276,30 @@ function global:Complete-PCVRInstallerTestReport {
 function global:Test-PCVRUntestedInstaller {
     param([string]$InstallerId,[string]$CatalogPath='')
     if(-not $InstallerId){return $false}
-    if(-not $CatalogPath){$CatalogPath=Join-Path $script:PCVRTestReportModuleRoot 'Catalog.ps1'}
-    if(-not [IO.File]::Exists($CatalogPath)){return $false}
+    if (-not $CatalogPath) {
+        $CatalogPath = Join-Path $script:PCVRTestReportModuleRoot 'Catalog.json'
+        if (-not [IO.File]::Exists($CatalogPath)) {
+            $CatalogPath = Join-Path $script:PCVRTestReportModuleRoot 'Catalog.ps1'
+        }
+    }
+    if (-not [IO.File]::Exists($CatalogPath)) { return $false }
     try {
-        $candidate=& {
-            param($Path,$Id)
-            . $Path
-            @(@($ownGames)+@($ownGamesGP)+@($externalGames))|Where-Object Id -eq $Id|Select-Object -First 1
-        } $CatalogPath $InstallerId
+        if ([IO.Path]::GetExtension($CatalogPath) -ieq '.json') {
+            $catalog = [IO.File]::ReadAllText($CatalogPath) | ConvertFrom-Json
+            $candidate = $catalog.games | Where-Object Id -eq $InstallerId | Select-Object -First 1
+        } else {
+            $candidate = & {
+                param($Path,$Id)
+                $tokens = $null
+                $errors = $null
+                $ast = [Management.Automation.Language.Parser]::ParseInput([IO.File]::ReadAllText($Path),$Path,[ref]$tokens,[ref]$errors)
+                if ($errors.Count) { throw $errors[0] }
+                . ($ast.GetScriptBlock())
+                @(@($ownGames)+@($ownGamesGP)+@($externalGames)) | Where-Object Id -eq $Id | Select-Object -First 1
+            } $CatalogPath $InstallerId
+        }
         return [bool]($candidate -and $candidate.UntestedInstaller)
-    }catch{return $false}
+    } catch { return $false }
 }
 
 function global:Show-PCVRUntestedThanks {
@@ -279,7 +312,7 @@ function global:Show-PCVRUntestedThanks {
 function global:Show-PCVRInstallerTestReportResult {
     param([Parameter(Mandatory=$true)][string]$ReportPath)
     Write-Host ''
-    Write-Host '  TEST RESULT SAVED IN HUB: Core\Logs\Untested' -ForegroundColor Cyan
+    Write-Host ('  TEST RESULT SAVED: ' + (Split-Path -Parent $ReportPath)) -ForegroundColor Cyan
     Write-Host ('  '+[IO.Path]::GetFileName($ReportPath)) -ForegroundColor White
     Write-Host '  Contains file lists before/after installation and the installer log.' -ForegroundColor Gray
     Write-Host '  Play a few minutes in VR, then use Provide feedback in the Hub.' -ForegroundColor White
@@ -289,7 +322,7 @@ function global:Show-PCVRInstallerTestReportResult {
     # keeps tester-only gratitude active after a title is promoted.
     $reader=$null
     try {
-        $reader=[IO.StreamReader]::new($ReportPath,[Text.Encoding]::UTF8,$true)
+        $reader=[IO.StreamReader]::new((ConvertTo-PCVRTestReportIOPath $ReportPath),[Text.Encoding]::UTF8,$true)
         $id='';$outcome=''
         for($i=0;$i -lt 12 -and -not $reader.EndOfStream;$i++){
             $line=$reader.ReadLine()
@@ -298,4 +331,31 @@ function global:Show-PCVRInstallerTestReportResult {
         }
         if($outcome -eq 'SUCCESS'){Show-PCVRUntestedThanks -InstallerId $id}
     }finally{if($reader){$reader.Dispose()}}
+}
+
+function global:Save-PCVRInterruptedInstallerReport {
+    param([string]$LogPath, [string]$GameId, [string]$GameTitle, [string]$Failure, [switch]$Cancelled)
+    if (-not $LogPath -or -not [IO.File]::Exists($LogPath) -or -not (Test-PCVRUntestedInstaller -InstallerId $GameId)) { return }
+    # Ctrl+C can end the host before its finally block. Recover only this
+    # attempt's report, using the bounded and sanitized transcript reader.
+    $ErrorActionPreference = 'Stop'
+    $transcript = Read-PCVRTestReportTranscript -Path $LogPath
+    if ($transcript -notmatch '(?m)^\[WRAPPER\] Test result: .+$|^\s*TEST RESULT SAVED: .+$') {
+        $versionPath = Join-Path $script:PCVRTestReportModuleRoot '../version.txt'
+        $hubVersion = if ([IO.File]::Exists($versionPath)) { [IO.File]::ReadAllText($versionPath).Trim() } else { 'unknown' }
+        $session = [pscustomobject]@{
+            InstallerId=$GameId; GameTitle=$GameTitle; ModName=''; ModVersion=''; FileStem=''
+            GameDir=''; Route=''; HubVersion=$hubVersion; StartedUtc=[IO.File]::GetCreationTimeUtc($LogPath)
+            Targets=@(); TranscriptPath=$LogPath; OwnTranscript=$false
+            Completed=$false; ReportPath=''; LogNotice=''; KeepTranscript=$true
+            ReportFolder=(Join-Path ([IO.Path]::GetDirectoryName($LogPath)) 'Untested')
+        }
+        $outcome = if ($Cancelled) { 'Cancelled' } else { 'Failed' }
+        $report = Complete-PCVRInstallerTestReport -Session $session -Outcome $outcome -FailureMessage $Failure
+        [IO.File]::AppendAllText($LogPath, "`n[WRAPPER] Test result: $report`n", [Text.UTF8Encoding]::new($false))
+    }
+}
+
+if ($RecoveryLogPath) {
+    Save-PCVRInterruptedInstallerReport -LogPath $RecoveryLogPath -GameId $RecoveryGameId -GameTitle $RecoveryGameTitle -Failure $RecoveryFailure -Cancelled:$RecoveryCancelled
 }

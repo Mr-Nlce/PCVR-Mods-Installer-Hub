@@ -1,4 +1,4 @@
-﻿param([ValidateSet('','Current','Depot')][string]$Route='')
+param([ValidateSet('','Current','Reviewed','Depot')][string]$Route='')
 # ============================================================
 # Cyberpunk 2077 VR Installer
 # ============================================================
@@ -22,7 +22,7 @@ if(-not $env:PCVR_HUB_GAME_ID){$env:PCVR_HUB_GAME_ID='cyberpunk-2077'}
 while($true){
  try{
   & {
-   $tempDir=$null;$script:CyberpunkVrSnapshot=$null;$script:CyberpunkCommitted=$false;$script:CyberpunkLastFailure='';$script:CyberpunkRecoveryPage='https://github.com/dariulone/cyberpunk-vr-port/releases'
+   $tempDir=$null;$script:CyberpunkVrSnapshot=$null;$script:CyberpunkRed4extSnapshot=$null;$script:CyberpunkParkedFiles=@();$script:CyberpunkCommitted=$false;$script:CyberpunkLastFailure='';$script:CyberpunkRecoveryPage='https://github.com/dariulone/cyberpunk-vr-port/releases'
    try{
 $Host.UI.RawUI.WindowTitle = "Cyberpunk 2077 VR Installer"
 $ErrorActionPreference = "Stop"
@@ -38,140 +38,18 @@ $RED4EXT_REL = $compatibility.Components[0].Page
 $CET_URL = $compatibility.Components[1].Pinned
 $CET_REL = $compatibility.Components[1].Page
 $FRAMEWORKS = @($compatibility.Components | Select-Object -Skip 2)
-# ============================================================
-#  THE NEXUS SIDE, AS A GRAPH - NOT A LIST
-# ============================================================
-#  Every entry here is on Nexus, so nothing can be downloaded
-#  automatically. What CAN be automated is the thinking: which
-#  ones does a given mod drag in, and in what order do they have
-#  to go in. Requires is followed transitively, so picking one
-#  mod pulls its whole chain - the user never has to work it out.
-#
-#  Markers are read from the real archives, not guessed.
-#
-#  Phase says WHEN:
-#    "before" - must be in place BEFORE the VR mod, because the
-#               VR mod REPLACES two of its files (r6\input\
-#               HUDitor.xml and the HUDitor persistency.json).
-#               Installed afterwards, HUDitor overwrites the VR
-#               bindings and the F11 editor is gone.
-#    "after"  - order does not matter, so they come last.
-# ============================================================
+# Only the frozen 2.31 Depot needs a Nexus archive.
 $NEXUS_MODS = @(
-    # ---- the HUDitor chain: optional, and it goes FIRST ----
-    @{ Name = "HUDitor"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/3315?tab=files"
-       RequiredVersion = "1.1.0"
-       Marker = "r6\scripts\HUDitor\HUDWidgetsManager.reds"; Phase = "before"
-       Requires = @("Input Loader", "Mod Settings")
-       What = "moves and resizes the HUD widgets - the only way to get them where VR needs them" },
-    @{ Name = "Input Loader"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/4575?tab=files"
-       RequiredVersion = "0.2.3"
-       Marker = "red4ext\plugins\input_loader\input_loader.dll"; Phase = "before"
-       Requires = @()
-       What = "required for the VR scanner HUD editor's Right Shift binding" },
     @{ Name = "More Occluders (Scripted)"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/33136?tab=files"
        RequiredVersion = "0.3"
        Marker = "r6\scripts\MoreOccluders.reds"; Phase = "before"
        Requires = @()
        FilenamePattern = '(?i)More[ _-]?Occluders.*Scripted.*33136.*0[._-]3'
-       What = "the separate Scripted v0.3 file requested by CyberpunkVRPort; do not select ArchiveXL v0.4" },
-    @{ Name = "Mod Settings"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/4885?tab=files"
-       RequiredVersion = "0.2.21"
-       Marker = "red4ext\plugins\mod_settings\mod_settings.dll"; Phase = "before"
-       Requires = @()
-       What = "the settings panel HUDitor puts its key binding in" },
-
-    # ---- what the VR mod itself asks for ----
-    @{ Name = "Visible Bullets"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/22251?tab=files"
-       RequiredVersion = "2.31"
-       Marker = "archive\pc\mod\Velocity.archive"; Phase = "after"
-       Requires = @()
-       What = "projectiles you can actually see in flight" },
-    @{ Name = "Equipment-EX"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/6945?tab=files"
-       RequiredVersion = "1.2.9"
-       Marker = "archive\pc\mod\EquipmentEx.archive"; Phase = "after"
-       Requires = @()
-       What = "extra equipment slots" },
-    @{ Name = "Visual Holsters"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/21936?tab=files"
-       RequiredVersion = "1.2"
-       Marker = "bin\x64\plugins\cyber_engine_tweaks\mods\VisualHolster"; Phase = "after"
-       Requires = @("Equipment-EX")
-       What = "the visible holster the hand-to-holster grip reaches for" },
-    @{ Name = "Nova Optics"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/29190?tab=files"
-       RequiredVersion = "1.3.3"
-       Marker = "r6\scripts\NovaOptics\NovaOptics.reds"; Phase = "after"
-       Requires = @()
-       What = "reworked sights, which the collimated reflex shader draws into" },
-
-    # ---- optional extras, each with its own chain ----
-    @{ Name = "Military Pistol Holsters"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/18002?tab=files"
-       RequiredVersion = "1.5"
-       Marker = "archive\pc\mod\scorpion_military_dual_pistol_holsters.archive"; Phase = "after"
-       Requires = @("Equipment-EX", "Visual Holsters", "Zenitex Core Dependency")
-       Dlc = "Phantom Liberty"
-       What = "pistol holsters on the hips, so the grip has something to reach for" },
-    @{ Name = "Zenitex Core Dependency"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/16356?tab=files"
-       RequiredVersion = "5.1.8"
-       Marker = "archive\pc\mod\#_scorpion_zenitex_core_dependency.archive"; Phase = "after"
-       Requires = @()
-       What = "shared assets the Scorpion holsters are built on" },
-    @{ Name = "Hip Katana"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/22071?tab=files"
-       RequiredVersion = "1.4"
-       Marker = "archive\pc\mod\s10_eqkatana.archive"; Phase = "after"
-       # The set IS a visual holster - it needs Visual Holsters to show,
-       # not just the shop it is sold in.
-       Requires = @("Shinobi's Black Market", "Visual Holsters")
-       What = "a katana on the hip with a visual holster" },
-    @{ Name = "Shinobi's Black Market"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/24833?tab=files"
-       RequiredVersion = "1.5"
-       Marker = "archive\pc\mod\s10_gami_shop.archive"; Phase = "after"
-       Requires = @("Virtual Atelier")
-       What = "the store the katana set is sold in" },
-    @{ Name = "VR UI Mods"; Url = "https://github.com/nben/Cyberpunk-UI-mods-for-VR"
-       # NOT Nexus and NOT a release - a plain repository. GitHub serves
-       # every repo's current state as a zip at this address, so unlike
-       # everything else here it can simply be fetched. Verified against
-       # the same file downloaded by hand: byte for byte identical.
-       DirectUrl = "https://github.com/nben/Cyberpunk-UI-mods-for-VR/archive/refs/heads/main.zip"
-       RequiredVersion = ""
-       # ONLY WORTH OFFERING ALONGSIDE HUDITOR: these scripts move the HUD
-       # elements HUDitor cannot reach. Without HUDitor a user would be
-       # moving five stragglers and nothing else.
-       OnlyWith = "HUDitor"
-       # !!! THE ARCHIVE HAS NO r6\scripts IN IT. A repo zip contains the
-       # five script folders at its root, so copying it the usual way
-       # would drop ContactMove and friends straight into the game
-       # folder, where redscript never looks. They go into r6\scripts.
-       IntoSub = "r6\scripts"
-       SkipNames = @("README.md")
-       Marker = "r6\scripts\ScannerUIMove\Hacks.reds"; Phase = "after"
-       Requires = @("HUDitor")
-       What = "moves the HUD elements HUDitor cannot: scanner, quickhacks, contacts, texts, tooltips, tutorials" },
-    @{ Name = "Virtual Atelier"; Url = "https://www.nexusmods.com/cyberpunk2077/mods/2987?tab=files"
-       RequiredVersion = "1.6.3"
-       # Read from the real 1.6.3 archive, NOT guessed: the scripts live
-       # in r6\scripts\virtual-atelier-full\, and the .archive is the
-       # single file that is always there whatever the script layout does.
-       Marker = "archive\pc\mod\VirtualAtelier.archive"; Phase = "after"
-       Requires = @("Mod Settings")
-       What = "the in-game shop framework the Black Market runs on" }
+       What = "select Scripted v0.3 for game 2.31" }
 )
 
-# Follow Requires transitively and hand back the whole chain, each entry
-# once, PREREQUISITES FIRST. That is the whole point: the user picks one
-# mod, and what it needs underneath comes with it in a usable order.
-# ONE way of installing a Nexus mod, used by BOTH blocks below.
-# Written after the HUDitor block was first built differently and
-# Martin rightly called it out: every other download in this Hub opens
-# ONE page, then takes the file from Downloads or from a drag onto the
-# window. Doing it twice, two ways, in one installer is how a user
-# stops trusting either.
 function Install-NexusMod {
     param($Mod, [string]$GameRoot, [string]$TempDir, [switch]$Required)
-
-    if($Mod.Name -eq 'Mod Settings' -and (Get-CyberpunkRouteProfile).GameVersion -eq '2.5'){
-        return Install-CyberpunkCurrentModSettings -GameRoot $GameRoot -Required:$Required
-    }
 
     Write-Host ""
     Write-Host "  $($Mod.Name) - $($Mod.What)" -ForegroundColor White
@@ -321,7 +199,7 @@ function Install-NexusMod {
         $srcMarker = $Mod.Marker
         if ($Mod.IntoSub -and $srcMarker.StartsWith($Mod.IntoSub, [StringComparison]::OrdinalIgnoreCase)) {
             # The archive holds the payload WITHOUT the target subfolder.
-            $srcMarker = $srcMarker.Substring($Mod.IntoSub.Length).TrimStart('\')
+            $srcMarker = $srcMarker.Substring($Mod.IntoSub.Length).TrimStart('\','/')
         }
         if (-not (Test-Path -LiteralPath (Join-Path $root $srcMarker))) {
             Write-Fail "$($Mod.Name): that archive does not contain $srcMarker"
@@ -448,11 +326,12 @@ $script:BackupBeforeOverwrite = @(
 
 function Copy-Tree {
     param([string]$Src, [string]$Dst)
+    Assert-CyberpunkPayloadKeepsGameFiles $Src
     $base = (Resolve-Path -LiteralPath $Src -ErrorAction Stop).Path.TrimEnd('\')
     $files = @(Get-ChildItem -LiteralPath $base -Recurse -File -Force -ErrorAction Stop)
     if ($files.Count -eq 0) { throw 'The extracted package has no files to copy.' }
     foreach ($source in $files) {
-        $rel = $source.FullName.Substring($base.Length).TrimStart('\')
+        $rel = $source.FullName.Substring($base.Length).TrimStart('\','/')
         $target = Join-Path $Dst $rel
         $tdir = Split-Path $target -Parent
         if ($tdir -and -not (Test-Path -LiteralPath $tdir -PathType Container)) { New-Item -ItemType Directory -Path $tdir -Force | Out-Null }
@@ -486,16 +365,18 @@ if(-not $Route){
     Write-Host '  Install, update or repair your selected VR version.' -ForegroundColor White
     Write-Host '  Current uses your normal game folder; Depot installs a separate copy.' -ForegroundColor White
     Write-Host ''
-    Write-Host '  [1] RECOMMENDED - Current game 2.5 (automatic mod updates)' -ForegroundColor Green
-    Write-Host '      Choose this to update an existing normal-game VR installation.' -ForegroundColor Gray
-    Write-Host '  [2] Separate Depot 2.31 (fixed game, mod and frameworks)' -ForegroundColor White
-    Write-Host '      Keeps game 2.31 and its compatible VR files in their own folder.' -ForegroundColor Gray
-    Write-Host ''
-    do{$choice=(''+(Read-Host '  Choose 1 or 2 (Enter = Current)')).Trim()}while($choice -notin @('','1','2'))
-    $Route=if($choice -eq '2'){'Depot'}else{'Current'}
+    $Route=Select-CyberpunkInstallSource
 }
-$script:CyberpunkActiveProfile=if($Route -eq 'Current'){Get-CyberpunkCurrentProfile}else{Get-CyberpunkDepotProfile}
+$useReviewed=$Route -eq 'Reviewed'
+if($useReviewed){$Route='Current'}
+$script:CyberpunkActiveProfile=if($useReviewed){Get-CyberpunkLastReviewedProfile}elseif($Route -eq 'Current'){Get-CyberpunkCurrentProfile}else{Get-CyberpunkDepotProfile}
 $compatibility=Get-CyberpunkRouteProfile
+$versionReceipts=@()
+if($Route -eq 'Depot'){
+    $depotVersionReceipt=Join-Path $PSScriptRoot '.installed_version_depot'
+    if([IO.Directory]::Exists($depotVersionReceipt)){throw "The Depot version receipt needs a file path: $depotVersionReceipt"}
+    $versionReceipts+=@($depotVersionReceipt)
+}
 $portLayout=Get-CyberpunkPortLayout -GameVersion $compatibility.GameVersion
 $MOD_MARKER=[string]$portLayout.Marker
 $MOD_REQUIRED=@($portLayout.Required)
@@ -597,7 +478,9 @@ New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 # Download a zip (with mirrors + manual fallback) and overlay it into the
 # game folder. Returns $true on success.
 function Install-Component {
-    param([string]$Label, [string[]]$Urls, [string]$ManualUrl, [string]$ManualName, [string]$PayloadRelFile = "", [string]$ExpectedTag = "", [string]$ManualArchive = "")
+    param([string]$Label, [string[]]$Urls, [string]$ManualUrl, [string]$ManualName, [string]$PayloadRelFile = "", [string]$ExpectedTag = "", [string]$ManualArchive = "", [switch]$InspectOnly, $PreparedPayload = $null)
+    if($PreparedPayload){$payloadRoot=[string]$PreparedPayload.Root;$inspected=$PreparedPayload}
+    else{
     $tmpZip = Join-Path $tempDir ("dl_" + [System.IO.Path]::GetRandomFileName() + ".zip")
     $downloadInfo = @{}
     $script:CyberpunkRecoveryPage=$ManualUrl
@@ -610,7 +493,7 @@ function Install-Component {
     $downloadResult = Invoke-SafeDownload -Urls $Urls -Destination $tmpZip -Label $Label `
                 -ManualUrl $ManualUrl `
                 -Instructions "Download $ManualName from the page that opened and drop it into the opened folder, then choose Retry." `
-                -SkipMessage "Skipped - $Label was NOT installed." -DownloadInfo $downloadInfo -DisableGitHubAssetReresolution -FunctionalPayloadOnly -PlainProgress
+                -SkipMessage "Skipped - $Label was NOT installed." -DownloadInfo $downloadInfo -DisableGitHubAssetReresolution -FunctionalPayloadOnly -PlainProgress -NoProgressTimeoutSec 15
     }
     if (-not (Test-Path -LiteralPath $tmpZip -PathType Leaf)) { return $false }
     if ($Label -like 'CyberpunkVRPort *') { $script:LastCyberpunkPortTag = (Get-CyberpunkRouteProfile).ModVersion }
@@ -628,77 +511,121 @@ function Install-Component {
         Write-Fail "$Label : nothing was extracted."
         return $false
     }
-    # Layout-change-proof: locate the real payload level (a mod ZIP may
-    # wrap everything in a top-level folder, e.g. CyberpunkVRPort-0.0.9\),
-    # preferring the known mod file's relative path when provided.
-    $payloadRoot = Get-ExtractedPayloadRoot -ExtractDir $exDir -RelModFile $PayloadRelFile -Markers @("bin","red4ext","r6","archive","engine","mods")
-    # THE PAYLOAD HAS TO CONTAIN WHAT WE CAME FOR, checked BEFORE copying.
-    # Otherwise a wrong archive is merged into the game folder and, if the
-    # marker happens to be there already from an earlier install, reported
-    # as a success it had nothing to do with.
-    if ($PayloadRelFile -and -not (Test-Path -LiteralPath (Join-Path $payloadRoot $PayloadRelFile) -PathType Leaf)) {
+    if($Label -like 'CyberpunkVRPort *'){
+        $inspected=Resolve-CyberpunkPortPayload -ExtractRoot $exDir -GameVersion $compatibility.GameVersion -ResolvedVersion $ExpectedTag
+        $payloadRoot=[string]$inspected.Root
+    }else{
+        $payloadRoot=Get-ExtractedPayloadRoot -ExtractDir $exDir -RelModFile $PayloadRelFile -Markers @('bin','red4ext','r6','archive','engine','mods')
+    }
+    }
+    try{Assert-CyberpunkPayloadKeepsGameFiles $payloadRoot}catch{Write-Fail $_.Exception.Message;return $false}
+    if($Label -like 'CyberpunkVRPort *'){
+        if($InspectOnly){return $inspected}
+        $PayloadRelFile=[string]$inspected.Marker
+        $MOD_REQUIRED=@($inspected.Required)
+        $script:LastCyberpunkPortTag=[string]$inspected.Version
+        $compatibility.ModVersion=[string]$inspected.Version
+        $compatibility.SelfContained=[bool]$inspected.SelfContained
+        $compatibility.PortLoader=[string]$inspected.Loader
+        $compatibility.PortRuntimeFiles=@($inspected.RuntimeFiles)
+    }elseif($PayloadRelFile -and -not [IO.File]::Exists((Join-OwnedRelativePath $payloadRoot $PayloadRelFile))){
         Write-Fail "$Label : that archive does not contain $PayloadRelFile - nothing was copied."
         return $false
     }
-    if ($Label -like 'CyberpunkVRPort *') {
-        $installNote=Join-Path $payloadRoot 'INSTALL.txt'
-        if(Test-Path -LiteralPath $installNote -PathType Leaf){
-            $note=Get-Content -LiteralPath $installNote -Raw
-            $packageGame=([regex]::Match($note,'(?im)^\s*Cyberpunk\s+2077\s+(\d+\.\d+)')).Groups[1].Value
-            if($packageGame -and $packageGame -ne (Get-CyberpunkRouteProfile).GameVersion){Write-Fail ('This VR package requires game '+$packageGame+', but the selected route uses '+(Get-CyberpunkRouteProfile).GameVersion+'. Nothing was copied. Use the matching release or choose the other route.');return $false}
-            $actual=([regex]::Match($note,'(?m)^CyberpunkVRPort\s+(\d+\.\d+\.\d+)')).Groups[1].Value
-            if($actual){
-                $script:LastCyberpunkPortTag=$actual
-                if($Route -eq 'Current' -and [version]$actual -lt [version]'0.1.9'){Write-Fail 'This older VR package is not compatible with Current game 2.5. Use Current 0.1.9 or newer, or choose Depot for the older release. Nothing was copied.';return $false}
-                if($Route -eq 'Depot' -and $actual -ne $compatibility.ModVersion){Write-Fail 'This VR build belongs to another game route. Use the pinned Depot release.';return $false}
-                if($Route -eq 'Current'){$compatibility.ModVersion=$actual}
-                # The inspected payload determines its functional runtime files.
-                # Older working 0.2.1 installs do not gain new requirements.
-                $MOD_REQUIRED=@((Get-CyberpunkPortLayout -GameVersion $compatibility.GameVersion -ModVersion $compatibility.ModVersion).Required)
-            }
-        }
-        foreach ($relative in $MOD_REQUIRED) {
-            if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot $relative) -PathType Leaf)) {
-                Write-Fail "$Label : release payload is missing $relative - nothing was copied."
-                return $false
-            }
-        }
+    if($compatibility.SelfContained -and $Label -like 'CyberpunkVRPort *'){
+        # The inspected publisher payload owns a different runtime root.
+        # Keep the previous RED4ext port/settings for the publisher's first-start migration.
+        $compatibility.PortRuntimeFiles=@($inspected.RuntimeFiles)
+        $required=@($MOD_REQUIRED)+@($compatibility.PortRuntimeFiles)
+        $keep=@(Get-CyberpunkPortPreservedSettings $payloadRoot)+@('bin\x64\powrprof.dll')
+        $nativeSource=[string]$payloadRoot;$nativeTarget=[string]$gameRoot;$nativeKeep=@($keep)
+        $nativeRuntime=@(Get-ChildItem -LiteralPath $payloadRoot -Recurse -File -Force | ForEach-Object {$_.FullName.Substring($payloadRoot.TrimEnd('\').Length+1)})
+        $copyNative={
+            [void](Install-OwnedModPayload -SourceRoot $nativeSource -GameRoot $nativeTarget -Identity 'cyberpunkvrport_native' -KeepExistingRelativePaths $nativeKeep -ReplaceChangedOwnedRelativePaths $nativeRuntime -ProgressLabel 'Installing Cyberpunk VR files')
+        }.GetNewClosure()
+        & $copyNative
+        foreach($rel in $required){$p=Join-OwnedRelativePath $gameRoot $rel;Write-PCVRFileCheckResult -Path $p -Present ([IO.File]::Exists($p)) -Phase 'immediately-after-copy'}
+        if(-not(Confirm-PlacedFilesSurvive -Paths @($required|ForEach-Object {Join-OwnedRelativePath $gameRoot $_}) -GameDir $gameRoot -Recopy $copyNative -NoClear)){throw 'Required VR files are missing. Retry or use manual download recovery.'}
+        foreach($rel in $required){$p=Join-OwnedRelativePath $gameRoot $rel;Write-PCVRFileCheckResult -Path $p -Present ([IO.File]::Exists($p)) -Phase 'after-observation'}
+        return $true
     }
     try {
         $routeProfile=Get-CyberpunkRouteProfile
         $fixed=@((@($routeProfile.Components)+@($routeProfile.InputLoader)+@($routeProfile.ModSettings)) | Where-Object {$_ -and $_.Marker -eq $PayloadRelFile})
-        if($fixed.Count){Install-CyberpunkFixedPayload -SourceRoot $payloadRoot -GameRoot $gameRoot -Component $fixed[0]}
+        if($fixed.Count){
+            $component=$fixed[0]
+            if($Route -eq 'Current' -and $component.Name -eq 'RED4ext' -and -not $script:CyberpunkRed4extSnapshot){
+                $versionReceipt='.pcvrhub_'+$component.Identity+'_version.json'
+                $script:CyberpunkRed4extSnapshot=Save-PCVRPublisherZipSnapshot -GameRoot $gameRoot -Stage $payloadRoot -Identity $component.Identity -SnapshotRoot (Join-Path $tempDir 'red4ext-rollback') -ExtraPaths @($versionReceipt,($versionReceipt+'.new'))
+            }
+            Install-CyberpunkFixedPayload -SourceRoot $payloadRoot -GameRoot $gameRoot -Component $component
+        }
         else{
             $identity='cyberpunkvrport'
             $keep=@(Get-CyberpunkPortPreservedSettings -SourceRoot $payloadRoot)
             if($Route -eq 'Current'){$keep += 'CHANGELOG.txt'}
-            $retired=if($Route -eq 'Current'){@(Get-CyberpunkSupersededPortFiles $gameRoot)}else{@()}
-            $script:CyberpunkVrSnapshot=Save-PCVRPublisherZipSnapshot -GameRoot $gameRoot -Stage $payloadRoot -Identity $identity -SnapshotRoot (Join-Path $tempDir 'vr-rollback') -ExtraPaths (@('.pcvrhub_cyberpunk_25_profile.json','.pcvrhub_cyberpunk_231_profile.json',($MOD_MARKER+'.pcvrhub_off'))+@($retired))
             $portTarget=[string]$gameRoot;$portSource=[string]$payloadRoot;$portKeep=@($keep);$portHub=[string]$PSScriptRoot;$portModern=($Route -eq 'Current')
+            $restoreRoot=Join-Path $tempDir 'vr-rollback'
+            $extraPaths=@('.pcvrhub_cyberpunk_25_profile.json','.pcvrhub_cyberpunk_231_profile.json',($MOD_MARKER+'.pcvrhub_off'))
+            $publisherFiles=@()
+            $retire=@()
+            if($portModern){
+                $stageBase=[IO.Path]::GetFullPath($payloadRoot).TrimEnd([char[]]'\/')
+                $publisherFiles=@(Get-ChildItem -LiteralPath $payloadRoot -Recurse -File -ErrorAction Stop |
+                    ForEach-Object {$_.FullName.Substring($stageBase.Length+1)})
+                $retire=@(Get-CyberpunkCurrentLegacyFiles -GameRoot $gameRoot -PublisherStage $payloadRoot)+@(Get-CyberpunkUnexpectedPortRuntimeFiles $gameRoot $payloadRoot)
+                $retire=@($retire | Sort-Object -Unique)
+                $extraPaths+=$retire
+                $retiredRoot=Join-Path $gameRoot '.pcvrhub_cyberpunk_retired'
+                $restoreRoot=Join-Path $retiredRoot ([guid]::NewGuid().ToString('N'))
+                Assert-CyberpunkUnlinkedPath $gameRoot $restoreRoot
+                foreach($relative in $retire){Assert-CyberpunkUnlinkedPath $gameRoot (Join-OwnedRelativePath $gameRoot $relative)}
+                Assert-CyberpunkUnlinkedPath $gameRoot (Join-OwnedRelativePath $gameRoot 'red4ext\plugins\cyberpunkvrport')
+            }
+            $script:CyberpunkVrSnapshot=Save-PCVRPublisherZipSnapshot -GameRoot $gameRoot -Stage $payloadRoot -Identity $identity -SnapshotRoot $restoreRoot -ExtraPaths $extraPaths -KeepExistingRelativePaths $keep
+            if($portModern){
+                $saved=@(foreach($record in $script:CyberpunkVrSnapshot.Records){
+                    if($record.Exists){
+                        [pscustomobject]@{RelativePath=$record.Name;OriginalPath=(Join-OwnedRelativePath $gameRoot $record.Name);BackupPath=(Join-Path $restoreRoot $record.Key)}
+                    }
+                })
+                if($saved.Count){
+                    ConvertTo-Json -InputObject $saved -Depth 4 | Set-Content -LiteralPath (Join-Path $restoreRoot 'restore.json') -Encoding UTF8 -ErrorAction Stop
+                    Write-Info "Previous files saved in $restoreRoot"
+                }elseif(-not $script:CyberpunkVrSnapshot.HadBackup){
+                    [IO.Directory]::Delete($restoreRoot)
+                    if(-not [IO.Directory]::EnumerateFileSystemEntries($retiredRoot).GetEnumerator().MoveNext()){
+                        [IO.Directory]::Delete($retiredRoot)
+                    }
+                }
+            }
             $copyPort={
                 Initialize-CyberpunkLegacyOwnership -GameRoot $portTarget -HubFolder $portHub
                 $ownershipOptions=@{}
                 if($portModern){
                     $ownershipOptions.AdoptIdenticalExisting=$true
-                    $ownershipOptions.ReconcileIdenticalOwnedFiles=$true
+                    $ownershipOptions.ReplaceChangedOwnedRelativePaths=$publisherFiles
                 }
                 [void](Install-OwnedModPayload -SourceRoot $portSource -GameRoot $portTarget -Identity $identity -KeepExistingRelativePaths $portKeep -ProgressLabel 'Installing Cyberpunk VR files' @ownershipOptions)
-                if($portModern){Move-CyberpunkSupersededPortFiles -GameRoot $portTarget}
+                foreach($relative in $retire){
+                    $old=Join-OwnedRelativePath $portTarget $relative
+                    if([IO.File]::Exists($old)){Remove-Item -LiteralPath $old -Force -ErrorAction Stop}
+                }
             }.GetNewClosure()
             & $copyPort
-            foreach($rel in $MOD_REQUIRED){$path=Join-Path $gameRoot $rel;Write-PCVRFileCheckResult -Path $path -Present (Test-Path -LiteralPath $path -PathType Leaf) -Phase 'immediately-after-copy'}
-            if(-not(Confirm-PlacedFilesSurvive -Paths @($MOD_REQUIRED|ForEach-Object {Join-Path $gameRoot $_}) -GameDir $gameRoot -Recopy $copyPort -NoClear)){throw 'Required VR files are missing. The previous files will be restored; recovery remains available.'}
-            foreach($rel in $MOD_REQUIRED){$path=Join-Path $gameRoot $rel;Write-PCVRFileCheckResult -Path $path -Present (Test-Path -LiteralPath $path -PathType Leaf) -Phase 'after-observation'}
+            foreach($rel in $MOD_REQUIRED){$path=Join-OwnedRelativePath $gameRoot $rel;Write-PCVRFileCheckResult -Path $path -Present (Test-Path -LiteralPath $path -PathType Leaf) -Phase 'immediately-after-copy'}
+            if(-not(Confirm-PlacedFilesSurvive -Paths @($MOD_REQUIRED|ForEach-Object {Join-OwnedRelativePath $gameRoot $_}) -GameDir $gameRoot -Recopy $copyPort -NoClear)){throw 'Required VR files are missing. The previous files will be restored; recovery remains available.'}
+            foreach($rel in $MOD_REQUIRED){$path=Join-OwnedRelativePath $gameRoot $rel;Write-PCVRFileCheckResult -Path $path -Present (Test-Path -LiteralPath $path -PathType Leaf) -Phase 'after-observation'}
         }
     } catch { Write-Fail "Copy failed: $($_.Exception.Message)"; return $false }
-    if ($PayloadRelFile -and -not (Test-Path -LiteralPath (Join-Path $gameRoot $PayloadRelFile) -PathType Leaf)) {
+    if ($PayloadRelFile -and -not (Test-Path -LiteralPath (ConvertTo-PCVROwnedIOPath (Join-OwnedRelativePath $gameRoot $PayloadRelFile)) -PathType Leaf)) {
         Write-Fail "$Label : copied, but $PayloadRelFile is not in the game folder."
         return $false
     }
     if ($PayloadRelFile) { Write-Information -MessageData ("File check [$Label]: " + (Join-Path $gameRoot $PayloadRelFile) + " is present after copying.") -InformationAction SilentlyContinue }
     if ($Label -like 'CyberpunkVRPort *') {
         foreach ($relative in $MOD_REQUIRED) {
-            if (-not (Test-Path -LiteralPath (Join-Path $gameRoot $relative) -PathType Leaf)) {
+            if (-not (Test-Path -LiteralPath (ConvertTo-PCVROwnedIOPath (Join-Path $gameRoot $relative)) -PathType Leaf)) {
                 Write-Fail "$Label : copied, but $relative is missing from the game folder."
                 return $false
             }
@@ -738,31 +665,6 @@ function Test-CyberpunkSteamInstall {
         $installDir = [regex]::Match($text, '"installdir"\s+"([^"]+)"').Groups[1].Value
         return ($text -match '"appid"\s+"1091500"' -and $installDir -eq $folder.Name)
     } catch { return $false }
-}
-
-function Install-CyberpunkCurrentModSettings {
-    param([string]$GameRoot,[switch]$Required)
-    $profile=Get-CyberpunkRouteProfile
-    if($profile.GameVersion -ne '2.5'){throw 'Current Mod Settings must never be installed in the frozen 2.31 Depot.'}
-    $component=Get-CyberpunkModSettingsProfile
-    $present=Test-Path -LiteralPath (Join-Path $GameRoot $component.Marker) -PathType Leaf
-    if(-not $Required -and -not $present){
-        Write-Host '  Mod Settings is needed by this optional mod. Setup can download the compatible version from GitHub.' -ForegroundColor White
-        $answer=(''+(Read-Host '  Press Enter to install Mod Settings, or S to skip')).Trim()
-        if($answer -match '^(?i)s(kip)?$'){return $false}
-    }
-    $script:CyberpunkRecoveryPage=$component.Page
-    if(-not $profile.UseKnownReleases){$component=Get-CyberpunkModSettingsWithRecovery}
-    $profile.ModSettings=$component
-    $state=Get-CyberpunkFixedComponentState -GameRoot $GameRoot -Component $component
-    if(-not $global:RepairMode -and $state -eq 'compatible'){
-        Write-OK ('Mod Settings '+$component.Version+' is compatible with game 2.5.')
-        return $true
-    }
-    Write-Host '  Updating Mod Settings for game 2.5. Existing files are backed up; your settings are kept.' -ForegroundColor White
-    if(-not(Install-Component -Label $component.Name -Urls @($component.Pinned) -ManualUrl $component.Page -ManualName $component.File -PayloadRelFile $component.Marker)){throw 'Mod Settings was not updated. Retry or supply its official game-2.5 release ZIP.'}
-    Write-OK ('Mod Settings '+$component.Version+' installed for game 2.5.')
-    return $true
 }
 
 function Test-CyberpunkSupportedVersion {
@@ -866,8 +768,9 @@ if (-not (Confirm-CyberpunkGameVersion -GameRoot $gameRoot -RequiredVersion $REQ
 }
 
 if(Test-CyberpunkGameRunning){throw 'Close Cyberpunk 2077 before installing or repairing the VR mod, then choose Retry.'}
+Assert-CyberpunkRouteLauncherTarget -GameRoot $gameRoot -Route $Route
 if(-not(Test-InstallerTargetWritable -TargetPath (Join-Path $gameRoot '.pcvrhub_write_target'))){throw ('Cannot write to the selected game folder: '+$gameRoot+'. Check permissions, then Retry.')}
-$script:CyberpunkWasFlat=Test-Path -LiteralPath (Join-Path $gameRoot ($MOD_MARKER+'.pcvrhub_off')) -PathType Leaf
+$script:CyberpunkWasFlat=(Test-Path -LiteralPath (Join-Path $gameRoot ($MOD_MARKER+'.pcvrhub_off')) -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $gameRoot 'cyberpunkvrport\cyberpunkvrport.dll.pcvrhub_off') -PathType Leaf)
 if($Route -eq 'Current' -and (Test-Path -LiteralPath (Join-Path $gameRoot 'red4ext\plugins\CyberpunkVR_Stereo\CyberpunkVR_Stereo.dll.pcvrhub_off') -PathType Leaf)){$script:CyberpunkWasFlat=$true}
 if($Route -eq 'Current' -and -not(Save-HubRememberedGameFolder -GameId 'cyberpunk-2077' -Title 'Cyberpunk 2077' -GameDir $gameRoot -StateName 'installed_path_current' -ProbeFiles @('bin\x64\Cyberpunk2077.exe','archive\pc\content\basegame_1_engine.archive','r6\cache\final.redscripts'))){throw 'The Current game folder could not be remembered. Choose Retry; no VR files were changed.'}
 if($Route -eq 'Depot' -and -not(Save-HubRememberedGameFolder -GameId 'cyberpunk-2077' -Title 'Cyberpunk 2077' -GameDir $gameRoot -StateName 'installed_path_depot' -ProbeFiles @('bin\x64\Cyberpunk2077.exe','archive\pc\content\basegame_1_engine.archive','r6\cache\final.redscripts'))){throw 'The Depot game folder could not be remembered. Choose Retry; no VR files were changed.'}
@@ -881,31 +784,18 @@ if($Route -eq 'Current'){
 # part of what the user is deciding about. Its result also decides
 # whether the prompt says "installation" or "installation / Update".
 $__modPresent = Test-Path (Join-Path $gameRoot $MOD_MARKER)
-if($Route -eq 'Depot'){Write-Host '  Depot 2.31 is fully fixed. Auto-update is off.' -ForegroundColor Yellow}else{Write-Host '  Current uses game 2.5, the latest stable VR mod and RED4ext.' -ForegroundColor Yellow;Write-Host '  Previously switched to 2_31_old? Select the public default version when prompted.' -ForegroundColor White}
+if($Route -eq 'Depot'){Write-Host '  Depot 2.31 is fully fixed. Auto-update is off.' -ForegroundColor Yellow}elseif($useReviewed){Write-Host ('  Last checked version: '+$compatibility.ModVersion+' for game 2.5. This run uses the fixed publisher download.') -ForegroundColor Yellow}else{Write-Host '  Current uses game 2.5, the latest stable VR mod with its matching publisher runtime.' -ForegroundColor Yellow;Write-Host '  Previously switched to 2_31_old? Select the public default version when prompted.' -ForegroundColor White}
 Write-Host '  FIRST VR START: the mod applies VR graphics, controls, HUD and comfort settings.' -ForegroundColor Yellow
 Write-Host '  Your settings are backed up. Language, audio, difficulty and saved games are kept.' -ForegroundColor White
 if($Route -eq 'Current'){Write-Host '  Use an up-to-date GPU driver for game 2.5.' -ForegroundColor White}
 if($Route -eq 'Current'){
-    if((Test-Path -LiteralPath (Join-Path $gameRoot 'red4ext\plugins\Codeware\Scripts\Codeware.Global.reds')) -or
-       (Test-Path -LiteralPath (Join-Path $gameRoot 'r6\scripts\NovaOptics'))){
-        Write-Warn 'Existing Codeware or Nova Optics scripts can cause compilation errors with other installed mods. If compilation fails, check the log and disable or update the affected mods in your mod manager. The VR port needs only RED4ext.'
-    }
-    Write-Host '  Existing Mod Settings will be updated for 2.5; its old files and your settings are kept.' -ForegroundColor White
-    Write-Host '  The incompatible More Occluders Scripted 0.3 will be backed up and disabled on 2.5.' -ForegroundColor Yellow
-    Write-Host '  The separate 2.31 Depot keeps its compatible script.' -ForegroundColor Gray
+    Write-Host '  Setup checks the publisher package before installing its required runtime.' -ForegroundColor White
+    Write-Host '  The new self-contained port keeps other frameworks and add-ons. Older port packages keep their established cleanup.' -ForegroundColor Yellow
+    Write-Host '  Before a first install, run the unmodified game to its main menu once, then close it.' -ForegroundColor Gray
+    Write-Host '  The publisher migrates older port settings on first launch. Follow any prompt it shows.' -ForegroundColor Gray
+}elseif(Test-Path -LiteralPath (Join-Path $gameRoot $OLD_PROXY)){
+    Write-Host '  Setup backs up and disables the existing bin\x64\dxgi.dll wrapper before installing the Depot VR mod.' -ForegroundColor Yellow
 }
-
-# ---- Normal run, or repair? -----------------------------------
-# WHY REPAIR EXISTS: someone who installed months ago may be sitting on
-# framework and Nexus mods that have since moved on. Most of those carry
-# no readable version at all - a .archive or a .reds file simply does not
-# have one - so the installer CANNOT tell whether they are current. It
-# would happily skip every one of them as "already present" and leave the
-# setup broken in a way nobody can see.
-#
-# Repair sidesteps the whole question: it stops treating anything as
-# already done and offers every piece again. Slower, and the honest way
-# out when the state on disk cannot be inspected.
 Write-Host ""
 Write-Host " >>> Press Enter to start the installation$(if ($__modPresent) { ' / Update' }) " -ForegroundColor Black -BackgroundColor Yellow
 Write-Host "     or press R and Enter for Repair, in case of issues" -ForegroundColor DarkGray
@@ -921,23 +811,56 @@ if ($__ans -match '^(?i)r') {
     Write-Host ""
     Write-Host "  REPAIR: nothing is treated as already installed. " -NoNewline -ForegroundColor Black -BackgroundColor Yellow
     Write-Host ""
-    Write-Host "  Every framework, every mod and the VR mod itself are offered" -ForegroundColor White
-    Write-Host ("  again, using the compatible framework versions for game "+$compatibility.GameVersion+". Takes longer.") -ForegroundColor Gray
+    Write-Host ("  Reinstalling the VR port and its required runtime for game "+$compatibility.GameVersion+".") -ForegroundColor White
     Write-Host ""
 }
 
 if($Route -eq 'Current'){
-    Write-Host '  Checking the latest VR mod and required components on GitHub...' -ForegroundColor Cyan
+    if($useReviewed){Write-Host ('  Preparing the fixed, last checked VR mod '+(Get-CyberpunkLastReviewedProfile).ModVersion+'...') -ForegroundColor Cyan}else{Write-Host '  Checking the latest VR mod and required components on GitHub...' -ForegroundColor Cyan}
     Write-Host '  This may take a minute. Downloads start after the check.' -ForegroundColor Gray
-    $script:CyberpunkActiveProfile=Get-CyberpunkCurrentProfileWithRecovery
+    $script:CyberpunkActiveProfile=if($useReviewed){Get-CyberpunkLastReviewedProfile}else{Get-CyberpunkCurrentProfileWithRecovery}
     $compatibility=Get-CyberpunkRouteProfile
     $MOD_NAME='CyberpunkVRPort '+$compatibility.ModVersion+' / game '+$compatibility.GameVersion
-    $MOD_REQUIRED=@((Get-CyberpunkPortLayout -GameVersion $compatibility.GameVersion -ModVersion $compatibility.ModVersion).Required)
+    $resolvedLayout=Get-CyberpunkPortLayout -GameVersion $compatibility.GameVersion -ModVersion $compatibility.ModVersion
+    $MOD_MARKER=$resolvedLayout.Marker;$MOD_REQUIRED=@($resolvedLayout.Required)
+
+}else{
+    $depotProxy=Join-Path $gameRoot $OLD_PROXY
+    if(Test-Path -LiteralPath $depotProxy){
+        try{
+            if(-not [IO.File]::Exists($depotProxy)){throw 'The path must be a file.'}
+            $script:CyberpunkParkedFiles=@(Move-CyberpunkParkedFiles -GameRoot $gameRoot -Paths @($OLD_PROXY))
+        }catch{throw ('Could not disable bin\x64\dxgi.dll. Close programs using that file and choose Retry. '+$_.Exception.Message)}
+    }
+}
+$preparedPort=$null
+if($Route -eq 'Current'){
+    Write-Host '  Downloading and inspecting the VR package before choosing its runtime...' -ForegroundColor Cyan
+    Write-Host '  This may take several minutes. The game files have not been changed.' -ForegroundColor Gray
+    $preparedPort=Install-Component -Label ('CyberpunkVRPort '+$compatibility.ModVersion) -Urls @($compatibility.ModUrl) -ManualUrl $compatibility.ModPage -ManualName ('CyberpunkVRPort-'+$compatibility.ModVersion+'.zip') -ExpectedTag $compatibility.ModVersion -InspectOnly
+    if(-not $preparedPort){throw 'The VR package was not prepared. Retry or hand over the official Windows runtime ZIP.'}
+    $compatibility.ModVersion=[string]$preparedPort.Version
+    $compatibility.SelfContained=[bool]$preparedPort.SelfContained
+    $compatibility.PortLoader=[string]$preparedPort.Loader
+    $compatibility.PortRuntimeFiles=@($preparedPort.RuntimeFiles)
+    $MOD_MARKER=[string]$preparedPort.Marker;$MOD_REQUIRED=@($preparedPort.Required)
+    if($compatibility.SelfContained -and -not [IO.File]::Exists((Join-Path $gameRoot 'bin\x64\cyberpunk2077_addresses.json'))){throw 'The game address library bin\x64\cyberpunk2077_addresses.json is missing. Verify the current 2.5 game files, then retry. No VR files were changed.'}
+    if($compatibility.SelfContained -and [IO.File]::Exists((Join-Path $gameRoot 'bin\x64\dxgi.dll'))){throw 'An existing bin\x64\dxgi.dll proxy conflicts with this VR port. Disable it through the mod that installed it, or move that file out of bin\x64, then Retry. The file was left unchanged and no VR files were copied.'}
+    if($compatibility.SelfContained){$compatibility.Components=@();$compatibility.InputLoader=$null;$compatibility.ModSettings=$null}
+    elseif(-not $compatibility.UseKnownReleases){$compatibility=Resolve-CyberpunkCurrentDependencies -Profile $compatibility}
+    $script:CyberpunkActiveProfile=$compatibility
+    Write-Host ('  Package: '+$preparedPort.Version+', plugin '+$MOD_MARKER) -ForegroundColor White
+    if($compatibility.SelfContained){Write-Host ('  Loader: '+$compatibility.PortLoader) -ForegroundColor White}
 }
 Write-Step 2 4 "Game-compatible runtime"
-Write-Host ('  Installing frameworks compatible with game '+$compatibility.GameVersion+'.') -ForegroundColor White
+if($compatibility.SelfContained){Write-Host '  Installing the self-contained port; no additional mod frameworks are required.' -ForegroundColor White}
+else{Write-Host ('  Installing frameworks compatible with game '+$compatibility.GameVersion+'.') -ForegroundColor White}
 Write-Host '  Missing, newer or unverified versions are replaced after a backup.' -ForegroundColor Yellow
-Write-Host '  Your mod settings, other mods and saves are kept.' -ForegroundColor Gray
+if($Route -eq 'Current'){
+    Write-Host '  Your VR settings and saves are kept.' -ForegroundColor Gray
+}else{
+    Write-Host '  Your mod settings, other mods and saves are kept.' -ForegroundColor Gray
+}
 
 function Get-MissingCyberpunkRuntimeFiles {
     param([string]$GameRoot)
@@ -947,39 +870,6 @@ function Get-MissingCyberpunkRuntimeFiles {
             Write-Output $relative
         }
     }
-}
-
-# A plain numeric comparison, kept LOCAL on purpose: the Hub's full
-# Test-OnlineVersionIsNewer lives in Helpers.ps1, which no installer
-# loads - pulling a whole module in for one comparison would be worse
-# than these ten lines. Both sides here are dotted release numbers
-# (1.37.1 against v1.38.0), so nothing more is needed.
-# HOW FAR BEHIND IS TOO FAR? Nexus shows which version is current, but
-# never says from which one a mod breaks. So a single release behind is
-# not worth nagging about - it usually still works. Two or more is where
-# a dependency chain starts to fall apart, and that is what gets flagged.
-# Compares the LAST numeric part; a jump in an earlier part (1.2.x to
-# 1.3.x) always counts.
-function Test-FarEnoughBehind {
-    param([string]$Installed, [string]$Required, [int]$Slack = 2)
-    if (-not $Installed -or -not $Required) { return $false }
-    $a = ([regex]::Match($Installed, '\d+(\.\d+)*')).Value
-    $b = ([regex]::Match(($Required -replace '^[vV]', ''), '\d+(\.\d+)*')).Value
-    if (-not $a -or -not $b) { return $false }
-    $pa = @($a -split '\.' | ForEach-Object { [int]$_ })
-    $pb = @($b -split '\.' | ForEach-Object { [int]$_ })
-    $n = [Math]::Max($pa.Count, $pb.Count)
-    for ($i = 0; $i -lt $n; $i++) {
-        $x = if ($i -lt $pa.Count) { $pa[$i] } else { 0 }
-        $y = if ($i -lt $pb.Count) { $pb[$i] } else { 0 }
-        if ($y -gt $x) {
-            # An earlier part moved - always far enough.
-            if ($i -lt $n - 1) { return $true }
-            return (($y - $x) -ge $Slack)
-        }
-        if ($y -lt $x) { return $false }
-    }
-    return $false
 }
 
 $fwStates = @{}
@@ -1004,13 +894,6 @@ if($global:RepairMode -or (Get-CyberpunkFixedComponentState -GameRoot $gameRoot 
     Write-OK ('Input Loader '+$inputLoader.Version+' installed for game '+$compatibility.GameVersion+'.')
 }else{Write-OK ('Input Loader '+$inputLoader.Version+' is already compatible.')}
 }
-if($Route -eq 'Current'){
-    if(Test-Path -LiteralPath (Join-Path $gameRoot 'red4ext\plugins\mod_settings\mod_settings.dll') -PathType Leaf){
-        [void](Install-CyberpunkCurrentModSettings -GameRoot $gameRoot -Required)
-    }
-    [void](Move-CyberpunkIncompatibleOccluders -GameRoot $gameRoot)
-}
-
 $missingRuntime = @(Get-MissingCyberpunkRuntimeFiles -GameRoot $gameRoot)
 if ($missingRuntime.Count -or @(Get-CyberpunkFixedRuntimeProblems $gameRoot).Count) {
     $frameworkStatus=Confirm-CyberpunkFrameworkFiles -GameRoot $gameRoot
@@ -1024,16 +907,6 @@ foreach($component in $compatibility.Components){
 }
 $red4extState=$fwStates['RED4ext']
 
-# -------------------------------------------------------
-# STEP 2b: HUDitor - OPTIONAL, and it has to happen NOW
-# -------------------------------------------------------
-#  !!! THE ORDER IS NOT A PREFERENCE HERE. The VR mod ships its
-#  own r6\input\HUDitor.xml and HUDitor's persistency.json and
-#  REPLACES both. Install HUDitor afterwards and it writes its
-#  files back over them: the F11 editor binding is gone and the
-#  VR HUD layout is lost. So it is offered here, before the VR
-#  mod, or not at all this run.
-# -------------------------------------------------------
 $requiredNexus = if($Route -eq 'Depot'){@(Get-NexusChain -Names @("More Occluders (Scripted)"))}else{@()}
 if($Route -eq 'Depot'){
 Write-Host ""
@@ -1057,48 +930,50 @@ foreach ($m in $requiredNexus) {
 # -------------------------------------------------------
 # STEP 3: CyberpunkVRPort (the VR mod itself) - latest release
 # -------------------------------------------------------
-Write-Host " CyberpunkVRPort by dariulone - a RED4ext plugin that puts Cyberpunk" -ForegroundColor White
+Write-Host " CyberpunkVRPort by dariulone puts Cyberpunk" -ForegroundColor White
 Write-Host " 2077 in VR: real stereo, 6DoF hands (full-arm VRIK) and head tracking." -ForegroundColor White
 Write-Host ""
-Pause-User "Press Enter to start the installation..."
-
-Write-Step 3 4 "Installing CyberpunkVRPort (latest release)"
-
-# A dxgi.dll in bin\x64 is either an OLD CyberpunkVRPort (pre-0.1.0, when the
-# mod still proxied dxgi) or R.E.A.L. VR. Either way it hooks the same engine
-# entry points as the new plugin, and the mod's own INSTALL.txt says the two
-# fight over them. Move it aside instead of deleting - it is not our file.
-$oldProxyPath = Join-Path $gameRoot $OLD_PROXY
-$script:ParkedProxy = $null
-if (Test-Path -LiteralPath $oldProxyPath) {
-    # NOT NECESSARILY AN OLD VR PROXY. Anything can be a dxgi.dll -
-    # ReShade and other wrappers use the same filename - so say what is
-    # happening rather than assert what the file is. It is moved because
-    # two things owning that name fight over the same hooks, whatever the
-    # other one is.
-    Write-Warn "A dxgi.dll is in bin\x64 - an old VR proxy, ReShade or another wrapper."
-    Write-Host "    Only one thing can own that filename, so it is moved aside." -ForegroundColor Gray
-    $stamp  = Get-Date -Format "yyyyMMdd-HHmmss"
-    $parked = "$oldProxyPath.disabled-$stamp"
-    try {
-        Move-Item -LiteralPath $oldProxyPath -Destination $parked -Force -ErrorAction Stop
-        # Remembered so it can be put back if the install then fails -
-        # otherwise a failed download leaves the user's ReShade disabled
-        # and nothing to show for it.
-        $script:ParkedProxy = @{ From = $parked; To = $oldProxyPath }
-        Write-OK "Moved aside: dxgi.dll.disabled-$stamp (rename it back to undo)"
-    } catch {
-        Write-Fail "Could not move it: $($_.Exception.Message)"
-        Write-Host "    Move bin\x64\dxgi.dll out of the folder yourself, then run this again." -ForegroundColor Yellow
-        Pause-User "Press Enter to continue anyway..."
+$currentRetirement=@()
+if($compatibility.SelfContained -and $compatibility.PortLoader -eq 'bin\x64\XINPUT9_1_0.dll'){
+    Write-Host '  This package starts through bin\x64\XINPUT9_1_0.dll.' -ForegroundColor White
+    Write-Host '  A different XInput wrapper (for example x360ce) cannot use that filename at the same time.' -ForegroundColor Yellow
+    if([IO.File]::Exists((Join-Path $gameRoot $compatibility.PortLoader))){Write-Host '  Setup replaces the existing XInput loader through the existing owned-file installer.' -ForegroundColor Yellow}
+    Write-Host '  An earlier port loader, bin\x64\powrprof.dll, stays where it is.' -ForegroundColor Gray
+    Write-Host '  Proton/Wine launch option: WINEDLLOVERRIDES="xinput9_1_0=n,b" %command%' -ForegroundColor White
+}
+$oldHands=Join-OwnedRelativePath $gameRoot 'red4ext\plugins\CyberpunkVR_Hands\CyberpunkVR_Hands.dll'
+if($compatibility.SelfContained -and [IO.File]::Exists($oldHands)){
+    Write-Host '  Setup will disable the obsolete separate CyberpunkVR_Hands.dll in place.' -ForegroundColor Yellow
+    Write-Host '  Its settings stay available; the current plugin already includes the hands.' -ForegroundColor Gray
+}
+if($Route -eq 'Current' -and -not $compatibility.SelfContained){
+    $installedRuntime=@(try{Get-CyberpunkRecordedRuntimeFiles $gameRoot}catch{})
+    $currentRetirement=@(Get-CyberpunkCurrentLegacyFiles $gameRoot | Where-Object {$_ -notin $installedRuntime} | Sort-Object -Unique)
+    if($currentRetirement.Count){
+        Write-Host ''
+        Write-Warn "Setup will back up and disable $($currentRetirement.Count) files from older VR versions, add-ons and caches."
+        Write-Host '  Other mods in this game copy will be disabled. Files and original paths are retained in .pcvrhub_cyberpunk_retired.' -ForegroundColor White
+        foreach($rel in $currentRetirement){Write-Information "Current legacy file to park: $rel" -InformationAction SilentlyContinue}
     }
 }
+Pause-User "Press Enter to install the VR port and apply the selected file changes..."
+if($compatibility.SelfContained -and [IO.File]::Exists($oldHands)){
+    $inactive=$oldHands+'.pcvrhub_off'
+    if([IO.File]::Exists($inactive)){$inactive+='-'+[guid]::NewGuid().ToString('N')}
+    [IO.File]::Move($oldHands,$inactive)
+    # Reuse the existing failure restoration list. This is an in-place disable,
+    # not a new copy or backup directory.
+    $script:CyberpunkParkedFiles+=@([pscustomobject]@{OriginalPath=$oldHands;BackupPath=$inactive})
+    Write-OK 'Disabled the obsolete separate Hands plugin. Its files were retained.'
+}
+
+Write-Step 3 4 "Installing CyberpunkVRPort"
 
 Write-Info ("Installing CyberpunkVRPort "+$compatibility.ModVersion+" for game "+$compatibility.GameVersion+".")
 $modUrls = @((Get-CyberpunkRouteProfile).ModUrl)
 $installedTag = (Get-CyberpunkRouteProfile).ModVersion
 $MOD_RELEASES = (Get-CyberpunkRouteProfile).ModPage
-$modOk = Install-Component -Label "CyberpunkVRPort $installedTag" -Urls $modUrls -ManualUrl $MOD_RELEASES -ManualName ("CyberpunkVRPort-"+$installedTag+".zip") -PayloadRelFile $MOD_MARKER -ExpectedTag $installedTag
+$modOk = Install-Component -Label "CyberpunkVRPort $installedTag" -Urls $modUrls -ManualUrl $MOD_RELEASES -ManualName ("CyberpunkVRPort-"+$installedTag+".zip") -PayloadRelFile $MOD_MARKER -ExpectedTag $installedTag -PreparedPayload $preparedPort
 if($modOk -and $script:LastCyberpunkPortTag){$installedTag=[string]$script:LastCyberpunkPortTag}
 if ($modOk -and -not $installedTag) {
     $installedTag = [string]$script:LastCyberpunkPortTag
@@ -1106,19 +981,11 @@ if ($modOk -and -not $installedTag) {
     $MOD_NAME = "CyberpunkVRPort $displayTag"
 }
 
-# ROLLBACK: nothing was installed, so put the file back exactly as it was.
-if (-not $modOk -and $script:ParkedProxy) {
-    try {
-        Move-Item -LiteralPath $script:ParkedProxy.From -Destination $script:ParkedProxy.To -Force -ErrorAction Stop
-        Write-OK "Nothing was installed - your dxgi.dll has been put back."
-        $script:ParkedProxy = $null
-    } catch { Write-Warn "Could not restore dxgi.dll - it is at $($script:ParkedProxy.From)" }
-}
 if ($modOk) {
     # Rebuild in the caller scope too: the core may run as an invoked
     # ScriptBlock, where script: is the wrapper rather than this core scope.
-    $MOD_REQUIRED=@((Get-CyberpunkPortLayout -GameVersion $compatibility.GameVersion -ModVersion $installedTag).Required)
-    Write-OK "CyberpunkVRPort $installedTag installed into the game folder."
+    $MOD_REQUIRED=@($(if($preparedPort){$preparedPort.Required}else{(Get-CyberpunkPortLayout -GameVersion $compatibility.GameVersion -ModVersion $installedTag).Required})+@($compatibility.PortRuntimeFiles | Where-Object {$_}) | Select-Object -Unique)
+    if($Route -eq 'Depot'){
 
     # !!! REMOVE THE OLD SECOND PLUGIN (2026-08-20). CyberpunkVR_Hands.dll
     # no longer exists - its code moved INTO CyberpunkVR_Stereo.dll. But
@@ -1196,9 +1063,11 @@ if ($modOk) {
             throw [InvalidOperationException]::new($(if($script:CyberpunkLastFailure){$script:CyberpunkLastFailure}else{'Cyberpunk setup did not complete; retry or use manual recovery.'}))
         }
     }
+    }
     foreach ($relative in $MOD_REQUIRED) {
-        if (-not (Test-Path -LiteralPath (Join-Path $gameRoot $relative) -PathType Leaf)) {
-            Write-Fail "Required port file is missing after installation: $relative"
+        $file=[IO.FileInfo]::new((ConvertTo-PCVRFileSystemIOPath (Join-Path $gameRoot $relative)))
+        if (-not $file.Exists -or $file.Length -eq 0) {
+            Write-Fail "Required port file is missing or empty after installation: $relative"
     Pause-User "Press Enter for recovery options..."
             throw [InvalidOperationException]::new($(if($script:CyberpunkLastFailure){$script:CyberpunkLastFailure}else{'Cyberpunk setup did not complete; retry or use manual recovery.'}))
         }
@@ -1212,9 +1081,8 @@ if ($modOk) {
     }
     $missingRuntime = @(Get-MissingCyberpunkRuntimeFiles -GameRoot $gameRoot)
     if ($missingRuntime.Count -or @(Get-CyberpunkFixedRuntimeProblems $gameRoot).Count) { [void](Confirm-CyberpunkFrameworkFiles -GameRoot $gameRoot -AllowRelocate $false) }
-    Save-CyberpunkCompatibilityReceipt -GameRoot $gameRoot
-    if($Route -eq 'Current'){Move-CyberpunkRetiredUi -GameRoot $gameRoot}
     Install-CyberpunkRouteLauncher -GameRoot $gameRoot -Route $Route -HubFolder $PSScriptRoot
+    Save-CyberpunkCompatibilityReceipt -GameRoot $gameRoot
     if($Route -eq 'Depot'){
         foreach($relative in @('steam_appid.txt','bin\x64\steam_appid.txt')){[IO.File]::WriteAllText((Join-Path $gameRoot $relative),'1091500',[Text.Encoding]::ASCII)}
         $record=@{AppId='1091500';DepotId='1091501';Manifest='4104611899910011352';BuildId='19939064';Mod='0.1.8'}
@@ -1223,9 +1091,9 @@ if ($modOk) {
     }else{
 
     }
-    $proof=@($GAME_EXE_REL,'archive\pc\content\basegame_1_engine.archive','r6\cache\final.redscripts')+@($MOD_REQUIRED)+@($requiredNexus|ForEach-Object Marker)+@($compatibility.Components|ForEach-Object RequiredFiles)+@('PCVR-Cyberpunk\Start VR.vbs','PCVR-Cyberpunk\Start-CyberpunkVR.ps1','.pcvrhub_cyberpunkvrport_ownership.csv')
+    $proof=@($GAME_EXE_REL,'archive\pc\content\basegame_1_engine.archive','r6\cache\final.redscripts')+@($MOD_REQUIRED)+@($requiredNexus|ForEach-Object Marker)+@($compatibility.Components|ForEach-Object RequiredFiles)+@('PCVR-Cyberpunk\Start-CyberpunkVR.ps1',$(if($compatibility.SelfContained){'.pcvrhub_cyberpunkvrport_native_ownership.csv'}else{'.pcvrhub_cyberpunkvrport_ownership.csv'}))
+    if($compatibility.SelfContained){$proof+='bin\x64\cyberpunk2077_addresses.json'}
     if($inputLoader){$proof+=@($inputLoader.RequiredFiles)}
-    if($Route -eq 'Current' -and (Test-Path -LiteralPath (Join-Path $gameRoot 'red4ext\plugins\mod_settings\mod_settings.dll') -PathType Leaf)){$proof+=@($compatibility.ModSettings.RequiredFiles)}
     if($Route -eq 'Depot'){$proof+=@('steam_appid.txt','bin\x64\steam_appid.txt')}
     $contract=New-PCVRInstallerContract -Id 'cyberpunk-2077' -GameName 'Cyberpunk 2077 VR' -Acquisition GitHub -RequiredInstalledFileGroups $proof -Routes @('Current','Depot') -ReleasePageUrl $MOD_RELEASES -AntivirusNotice
     $pathReceipt=Join-Path $PSScriptRoot $(if($Route -eq 'Depot'){'.installed_path_depot'}else{'.installed_path'})
@@ -1242,12 +1110,12 @@ if ($modOk) {
     }
 
     $contract.RequiredInstalledFileGroups=@($contract.RequiredInstalledFileGroups|ForEach-Object {if($_ -eq $MOD_MARKER){$MOD_MARKER+'|'+$MOD_MARKER+'.pcvrhub_off'}else{$_}})
-    [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $gameRoot -Version $installedTag -InstalledPathReceiptPaths $pathReceipts -Route $Route)
+    [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $gameRoot -Version $installedTag -InstalledPathReceiptPaths $pathReceipts -InstalledVersionReceiptPaths $versionReceipts -Route $Route)
     $script:CyberpunkCommitted=$true
+    Write-OK "CyberpunkVRPort $installedTag installed into the game folder."
     # Foundation already wrote the exact game version and typed transaction.
     # The legacy stamp helper would replace that stronger receipt and lose
     # the selected route, payload proof and contract identity.
-    if($Route -eq 'Depot'){[IO.File]::WriteAllText((Join-Path $PSScriptRoot '.installed_version_depot'),$installedTag)}
 
 } else {
     if (Test-Path (Join-Path $gameRoot $MOD_MARKER)) {
@@ -1259,98 +1127,6 @@ if ($modOk) {
     # successful update receipt or reach the normal installation summary.
     Pause-User "Press Enter for recovery options..."
     throw [InvalidOperationException]::new($(if($script:CyberpunkLastFailure){$script:CyberpunkLastFailure}else{'Cyberpunk setup did not complete; retry or use manual recovery.'}))
-}
-
-# NOT CLEANED UP HERE. Step 3b downloads and unpacks into the very same
-# folder, and wiping it at this point left Invoke-WebRequest writing to a
-# path that no longer existed - "Ein Teil des Pfades ... konnte nicht
-# gefunden werden". The cleanup happens once, at the very end.
-
-# -------------------------------------------------------
-# STEP 3b: recommended mods
-# -------------------------------------------------------
-# NO ATTRIBUTION IN THE WORDING. Some of these the mod author asks for,
-# some are what those in turn need, and one came from a user - working
-# out which is which is not the reader's problem, and getting it wrong
-# in the text is worse than leaving it out. The Hub recommends them; if
-# you do not want one, skip it.
-# -------------------------------------------------------
-# These live on Nexus, so the Hub cannot fetch them - Nexus needs a login and
-# hands out no direct links. The installer therefore does the part it can:
-# open the right page, wait, and take the ZIP either from the Downloads
-# folder or dropped onto the window. Each one is skippable with Enter, and
-# anything already installed is not offered at all.
-
-# Run the "after" set through the graph so anything a mod NEEDS comes
-# first. Offering Military Pistol Holsters before Equipment-EX and Zenitex
-# would be offering something that cannot work yet - the user should not
-# have to know that, the order should just be right.
-# A mod carrying OnlyWith is pointless on its own - it is dropped unless
-# its partner is actually on disk. The VR UI scripts only move what
-# HUDitor cannot reach, so without HUDitor they would be five stragglers
-# and nothing else.
-$afterNames = @()
-foreach ($nm in @($NEXUS_MODS | Where-Object { $_.Phase -eq "after" })) {
-    if ($nm.OnlyWith) {
-        $partner = $NEXUS_MODS | Where-Object { $_.Name -eq $nm.OnlyWith } | Select-Object -First 1
-        if (-not $partner -or -not (Test-Path (Join-Path $gameRoot $partner.Marker))) { continue }
-    }
-    $afterNames += $nm.Name
-}
-# !!! DROP ANYTHING THAT BELONGS BEFORE THE VR MOD.
-# Get-NexusChain follows Requires transitively, and "VR UI Mods" requires
-# HUDitor - so HUDitor, and with it Input Loader and Mod Settings, were
-# being pulled into the AFTER phase and offered a second time. Installed
-# there they write HUDitor.xml and persistency.json back over the VR
-# mod's, which is exactly the breakage the pre-VR block exists to
-# prevent. In repair mode it happened on every single run.
-# They are still installed - just in the earlier block, where they belong.
-$EXTRA_MODS = @(Get-NexusChain -Names $afterNames | Where-Object { $_.Phase -ne "before" })
-
-# WHAT IS ALREADY THERE, SAID OUT LOUD. The frameworks list themselves
-# above; the optional mods did not, so a second run looked as if nothing
-# had happened. Where a mod ships a DLL its version can be read and
-# compared against the version this VR mod expects; the .archive and
-# .reds mods carry no version, so they are listed as present and no
-# claim is made about them.
-$presentExtras = @($EXTRA_MODS | Where-Object { Test-Path (Join-Path $gameRoot $_.Marker) })
-$needUpdate = @()
-if ($presentExtras.Count -gt 0) {
-    Write-Host ""
-    Write-Host "  Already installed:" -ForegroundColor White
-    foreach ($px in $presentExtras) {
-        $mp = Join-Path $gameRoot $px.Marker
-        $have = $null
-        if ($px.Marker -match '\.dll$') { $have = Get-InstalledFrameworkVersion -Path $mp }
-        if ($have -and $px.RequiredVersion -and (Test-FarEnoughBehind -Installed $have -Required $px.RequiredVersion)) {
-            Write-Host ("   - {0} ({1}) - NEEDS UPDATE, this mod expects {2}" -f $px.Name, $have, $px.RequiredVersion) -ForegroundColor Yellow
-            $needUpdate += $px
-        } elseif ($have) {
-            Write-Host ("   - {0} ({1})" -f $px.Name, $have) -ForegroundColor Green
-        } else {
-            Write-Host ("   - {0}" -f $px.Name) -ForegroundColor Green
-        }
-    }
-}
-
-# Anything that needs updating is offered again alongside what is
-# missing - one list, one pass, no second round to remember.
-$missingExtras = @($EXTRA_MODS | Where-Object { $global:RepairMode -or -not (Test-Path (Join-Path $gameRoot $_.Marker)) })
-if ($needUpdate.Count -gt 0) { $missingExtras = @($missingExtras) + @($needUpdate) }
-if ($missingExtras.Count -gt 0) {
-    Write-Host ""
-    Write-Host "------------------------------------------------------------" -ForegroundColor Magenta
-    Write-Host " Recommended extra mods" -ForegroundColor Cyan
-    Write-Host "------------------------------------------------------------" -ForegroundColor Magenta
-    Write-Host ""
-    Write-Host "  $($missingExtras.Count) recommended mods. All on Nexus, so none can be" -ForegroundColor Gray
-    Write-Host "  fetched automatically." -ForegroundColor Gray
-    Write-Host "  For each one the page opens; download the file and drop it here." -ForegroundColor Gray
-    Write-Host "  Type s and Enter to skip one." -ForegroundColor Gray
-
-    foreach ($ex in $missingExtras) {
-        [void](Install-NexusMod -Mod $ex -GameRoot $gameRoot -TempDir $tempDir)
-    }
 }
 
 # -------------------------------------------------------
@@ -1369,13 +1145,15 @@ Write-Host "============================================================" -Foreg
 Write-Host "  Installation Summary" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Yellow
 Write-Host ""
-if ($modPresent) { Write-Host "  [x] $MOD_NAME (RED4ext plugin + VR hands)" -ForegroundColor Green }
+if ($modPresent) { Write-Host "  [x] $MOD_NAME (VR hands + head tracking)" -ForegroundColor Green }
 else { Write-Host "  [ ] VR mod missing" -ForegroundColor Red }
-switch ($red4extState) {
+if(-not $compatibility.SelfContained){switch ($red4extState) {
     "present"   { Write-Host "  [x] RED4ext (already installed)" -ForegroundColor Green }
     "installed" { Write-Host "  [x] RED4ext" -ForegroundColor Green }
     default     { Write-Host "  [ ] RED4ext - hands/HUD will not load until added" -ForegroundColor Yellow }
 }
+}
+if($compatibility.SelfContained){Write-Host '  [x] Self-contained publisher runtime; no extra frameworks required.' -ForegroundColor Green;Write-Host '  First launch migrates older port settings. Follow any publisher prompt.' -ForegroundColor Yellow}
 foreach ($fw in $compatibility.Components | Where-Object Name -ne RED4ext) {
     switch ($fwStates[$fw.Name]) {
         "present"   { Write-Host "  [x] $($fw.Name) (already installed)" -ForegroundColor Green }
@@ -1393,15 +1171,19 @@ Write-Host "     Connect your headset and start its OpenXR runtime first." -Fore
 $shortcutName=if($Route -eq 'Depot'){'Cyberpunk 2077 VR 2.31'}else{'Cyberpunk 2077 VR'}
 Write-Host ("  2. Alternatively, use "+$shortcutName+" on your Desktop.") -ForegroundColor White
 Write-Host '     These launchers keep Current and Depot save profiles separate.' -ForegroundColor Gray
-Write-Host "  3. In-game:  F10 or Insert = VR settings overlay,  F7 = recenter." -ForegroundColor White
+Write-Host "  3. In-game: F10 or Insert = settings overlay, F7 = recenter." -ForegroundColor White
+if($compatibility.SelfContained){Write-Host '     Home = port tool windows (Scroll Lock if CET uses Home).' -ForegroundColor Gray}
 Write-Host ""
-Write-Host "  - Open the F10 overlay -> VRIK tab to start hand tracking and" -ForegroundColor Gray
+Write-Host "  - Open the port overlay -> VRIK tab to start hand tracking and" -ForegroundColor Gray
 Write-Host "    calibrate reach / height / elbow per hand." -ForegroundColor Gray
 Write-Host "  - On its first run, the mod backs up your settings before applying" -ForegroundColor Gray
 Write-Host "    its VR preset. Language, audio, difficulty and saves are kept." -ForegroundColor Gray
 Write-Host "    Your later changes in the game's menus remain in effect." -ForegroundColor Gray
-$modLogRelative=if($Route -eq 'Depot'){'bin\x64\cyberpunkvrport.log'}else{'red4ext\plugins\cyberpunkvrport\log\cyberpunkvrport.log'}
+$modLogRelative=if($compatibility.SelfContained){'cyberpunkvrport\log\cyberpunkvrport.log'}elseif($Route -eq 'Depot'){'bin\x64\cyberpunkvrport.log'}else{'red4ext\plugins\cyberpunkvrport\log\cyberpunkvrport.log'}
 Write-Host ("  - Mod log: "+$modLogRelative) -ForegroundColor Gray
+if($Route -eq 'Current' -and -not $compatibility.SelfContained){
+    Write-Host '  - If REDscript compilation fails, open r6\logs\redscript_rCURRENT.log and look for the first ERROR and its file and line.' -ForegroundColor Yellow
+}
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Yellow
 Write-Host ""
@@ -1420,13 +1202,15 @@ Write-Host "     and costs frame time plus a very large log." -ForegroundColor W
 Write-Host ""
 Write-Host "  In-game graphics settings:" -ForegroundColor White
 Write-Host "   - Quick Preset: Low  (Medium at most)" -ForegroundColor White
-Write-Host "   - Resolution Scaling: Off" -ForegroundColor White
-Write-Host "   - Turn OFF: Ray Tracing, Frame Generation, Film Grain," -ForegroundColor White
-Write-Host "               Chromatic Aberration, Depth of Field, Lens Flare" -ForegroundColor White
+Write-Host "   - Dynamic Resolution Scaling: Off. DLSS/DLAA/FSR/XeSS upscaling is supported." -ForegroundColor White
+Write-Host "   - Turn OFF: the game's Frame Generation, VSync, Maximum FPS, HDR," -ForegroundColor White
+Write-Host "               Reflex / XeLL / Anti-Lag, Motion Blur, Film Grain," -ForegroundColor White
+Write-Host "               Chromatic Aberration, Depth of Field, Lens Flare, Vignette." -ForegroundColor White
+Write-Host "   - For performance, start with Ray Tracing off and a moderate resolution." -ForegroundColor Gray
 Write-Host "   - Press Apply when done." -ForegroundColor White
 Write-Host "   - Video: lower Gamma Correction a touch (it is a bit too bright)." -ForegroundColor White
 Write-Host ""
-Write-Host "  In the F10 VR menu (General, Controls, Stereo, VRIK):" -ForegroundColor White
+Write-Host "  In the VR menu (General, Controls, Stereo, VRIK):" -ForegroundColor White
 Write-Host "   - VRIK tab: start hand tracking and calibrate reach, height," -ForegroundColor White
 Write-Host "     elbow and wrist offset." -ForegroundColor White
 Write-Host ""
@@ -1446,9 +1230,15 @@ try { Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue } catch
 Write-Host "  Wake up, samurai. Night City won't burn itself down." -ForegroundColor Magenta
 Pause-User "Press Enter to close setup..."
    }finally{
-    if(-not $script:CyberpunkCommitted -and $script:CyberpunkVrSnapshot){
-        Restore-PCVRPublisherZipSnapshot -GameRoot $gameRoot -Snapshot $script:CyberpunkVrSnapshot
-        foreach($rel in $MOD_REQUIRED){$path=Join-Path $gameRoot $rel;Write-PCVRFileCheckResult -Path $path -Present (Test-Path -LiteralPath $path -PathType Leaf) -Phase 'after-rollback'}
+    if(-not $script:CyberpunkCommitted){
+        Restore-CyberpunkParkedFiles $script:CyberpunkParkedFiles
+        if($script:CyberpunkVrSnapshot){
+            Restore-PCVRPublisherZipSnapshot -GameRoot $gameRoot -Snapshot $script:CyberpunkVrSnapshot
+            foreach($rel in $MOD_REQUIRED){$path=Join-Path $gameRoot $rel;Write-PCVRFileCheckResult -Path $path -Present (Test-Path -LiteralPath $path -PathType Leaf) -Phase 'after-rollback'}
+        }
+        if($script:CyberpunkRed4extSnapshot){
+            Restore-PCVRPublisherZipSnapshot -GameRoot $gameRoot -Snapshot $script:CyberpunkRed4extSnapshot
+        }
     }
     if($tempDir -and (Test-Path -LiteralPath $tempDir -PathType Container)){
      $full=[IO.Path]::GetFullPath($tempDir);$prefix=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'

@@ -1,56 +1,73 @@
-# ULTRAKILL VR Installer
+# ULTRAKILL VR
 
-Automated installer for VRTRAKILL_FRAUD v2.0.0 by Squaresweets — full VR support for ULTRAKILL with motion controls.
+## About the Game
 
-## What it installs
-- **Steam depot build** — pinned ULTRAKILL "first fraud hotfix" (required, current Steam version not supported)
-- **BepInEx 5.4.23.2** — mod loader
-- **VRTRAKILL_FRAUD v2.0.0** — VR mod with full motion controls
+ULTRAKILL is a fast arena shooter where close-range combat restores health. VRTRAKILL gives you hand aiming, physical punches, Whiplash and a wrist HUD. The current version also has comfort presets and a separate spectator view.
 
-## Requirements
-- Steam installed with ULTRAKILL owned
-- SteamVR installed
-- Internet connection
+## Installation options
 
-## How to use
-Click **Install Mod** on the game tile or detail page and follow the prompts.
+| Option | What the Hub installs |
+| --- | --- |
+| **1 · Current** | NathanKneT's VRTRAKILL and its bundled BepInEx in the game already installed through Steam. Use the public branch under **Properties → Betas**. This route follows the publisher's stable Full ZIP releases. |
+| **2 · Fraud Depot** | Squaresweets' VRTRAKILL_FRAUD v2.0.0 and BepInEx 5.4.23.2 in a separate copy of the first Fraud hotfix. The setup guides you through Steam Console. |
 
-The installer will guide you through the Steam Console depot download, then handle everything else automatically.
-
-## Important: Pinned game version
-VRTRAKILL_FRAUD requires the ULTRAKILL build from the "first fraud hotfix". The installer downloads this as a **separate copy** — your retail ULTRAKILL is untouched.
-
-Depot command used:
-```
-download_depot 1229490 1229491 5628746843149106870
-```
-
-## Controls
-
-![Controller layout](ControllerLayout.jpg)
-
-- [[Left Stick]]: Move; [[Left Stick Click]] = Jump. **Left face buttons:** [[X]] Whiplash,
-  [[Y]] Dash, [[Stick]] Switch Arm
-- **[[Left Trigger]]:** hold = Punch. **[[Left Grip]]:** hold = Punch
-- [[Right Stick]]: turn left/right / navigate the weapon wheel; [[Right Stick Click]] = Slide
-- **Right buttons:** [[A]] press = last equipped weapon, hold = open weapon
-  wheel, double-press = pause; [[B]] Change Variation
-- **[[Right Trigger]]:** Primary Fire. **[[Right Grip]]:** Alternative Fire
+Close ULTRAKILL before running setup. Both options require SteamVR for VR. Install updates to Current through **Option 1**. The Hub keeps the existing VRTRAKILL and BepInEx settings.
 
 ## First launch
-- Start SteamVR **before** launching ULTRAKILL
-- Launch with **Start in VR** in the Hub or the **desktop shortcut**, NOT via Steam
-  (Steam would launch your retail version)
 
-## Known issues
-- Portals in mirrors don't render correctly
-- Minor flickering when going through portals
-- Whiplash is buggy through portals
-- Oil and blood (except 7-S) don't render
-- HUD sometimes disappears
-- No enemy models in shop
+- **Current.** Start SteamVR and connect the headset, then choose **Start in VR** for Current. This starts the regular Steam game. Starting without SteamVR uses the flat mode by default.
+- **Fraud Depot.** Start SteamVR and use **Start in VR** for the depot copy. The usual Steam Play button opens the regular Steam installation.
 
-## Source
-VRTRAKILL_FRAUD: https://github.com/Squaresweets/VRTRAKILL_FRAUD
+## Current controls
 
->>> VIOLENCE. PERFECT DARK. IN VR.
+Default right-handed layout on Quest Touch and Pico. SteamVR bindings and in-game prompts cover other controllers and left-handed layouts.
+
+| Button | Action |
+| --- | --- |
+| [[Left Stick]] | Move |
+| [[Right Stick]] | Turn |
+| [[A]] | Jump |
+| [[Right Stick Click]] | Slide or slam |
+| [[Left Stick Click]] | Dash |
+| [[Right Trigger]] | Fire |
+| [[Right Grip]] | Alternate fire |
+| [[Left Trigger]] | Punch |
+| [[Left Grip]] | Whiplash |
+| [[X]] | Change fist |
+
+## Fraud Depot controls
+
+![Fraud Depot controller layout](ControllerLayout.jpg)
+
+| Button | Action |
+| --- | --- |
+| [[Left Stick]] | Move |
+| [[Left Stick Click]] | Jump |
+| [[X]] | Whiplash |
+| [[Y]] | Dash |
+| [[Left Trigger]] or [[Left Grip]] | Punch |
+| [[Right Stick]] | Turn or navigate the weapon wheel |
+| [[Right Stick Click]] | Slide |
+| [[A]] | Last weapon, hold for wheel, double-press to pause |
+| [[B]] | Change weapon variation |
+| [[Right Trigger]] | Fire |
+| [[Right Grip]] | Alternate fire |
+
+## Remove Current VRTRAKILL
+
+Use **Remove Current VRTRAKILL** on the Hub detail page. It removes Hub-owned VR files, restores replaced originals, and keeps changed files and settings. If the game still has the publisher's VR patch, the uninstaller restores the original `globalgamemanagers` from the patcher's backup. Files replaced by a Steam game update are preserved.
+
+## Links
+
+- [VRTRAKILL releases](https://github.com/NathanKneT/VRTRAKILL/releases)
+- [VRTRAKILL controls and settings](https://github.com/NathanKneT/VRTRAKILL#controls)
+- [VRTRAKILL_FRAUD depot release](https://github.com/Squaresweets/VRTRAKILL_FRAUD/releases/tag/v2.0.0)
+
+## Current troubleshooting
+
+VRTRAKILL uses **SteamVR / OpenVR**; changing the active OpenXR runtime does not fix this route. In Auto mode SteamVR must already be running when the game starts. The monitor banner explains a flat start, a missing headset or SteamVR being unavailable. Choose Always in the mod settings if you want its own SteamVR startup behavior; Never and the `--novr` launch option deliberately stay flat.
+
+If controls still use an old layout, restore ULTRAKILL's Default bindings in SteamVR. Keep the game window focused if you enabled Windows key presses. For a bug report include `BepInEx/LogOutput.log` and `%USERPROFILE%/AppData/LocalLow/Hakita/ULTRAKILL/Player.log`. A game-build warning means the release was tested against a different build, not that the Hub verified gameplay compatibility. [Publisher troubleshooting](https://github.com/NathanKneT/VRTRAKILL#troubleshooting)
+
+
+>>> Blood is fuel. Now aim with both hands.

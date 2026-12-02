@@ -66,6 +66,7 @@ The Hub checks publisher GitHub releases, including prereleases. The publisher l
 - Headset missing: connect it, start the relevant runtime and choose Re-check in Spidy Launcher. Select the right runtime manually if Automatic chooses incorrectly.
 - VR already ran in this game: close Spider-Man.exe fully, then press START VR again. Spidy starts VR only once per game process.
 - Menus ignore controllers or the image appears still: bring the game window to the desktop foreground. Launch with the game closed so the publisher can set up controller access and render memory.
+- Windows says VR needs administrator rights: if Steam or the game is already elevated, use the publisher launcher's Restart as administrator prompt, close the game fully and start VR again. Elevation is conditional, not a default requirement.
 - Low frame rate: lower the launcher's Render resolution or the Virtual Desktop streaming quality. Blurry image: try around 125% Render resolution if GPU memory and frame rate permit.
 - Unexpected missing files: inspect the Hub installer log and Windows protection history for a matching dated event. A missing file alone does not establish an antivirus cause. The Spidy session reports in its reports folder are useful for publisher support.
 

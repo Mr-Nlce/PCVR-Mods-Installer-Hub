@@ -29,17 +29,25 @@ $lastFile  = Join-Path $tempRoot "PCVRHub_lastload.txt"
 # Clear any stale ready flag BEFORE this script launches the Hub. Keeping
 # both operations under one owner removes the old race where the batch could
 # start a fast Hub and the splash would then delete its fresh ready signal.
-Remove-Item $readyFlag -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $readyFlag -Force -ErrorAction SilentlyContinue
+
+function Start-PowerShellHub([string]$ScriptPath) {
+    $powerShellExe = Join-Path $PSHOME 'powershell.exe'
+    $hubArguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $ScriptPath
+    $start = [Diagnostics.ProcessStartInfo]::new($powerShellExe, $hubArguments)
+    $start.WorkingDirectory = [IO.Path]::GetDirectoryName($ScriptPath)
+    $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Minimized
+    $start.UseShellExecute = $true
+    return [Diagnostics.Process]::Start($start)
+}
 
 $hubProcess = $null
 try {
     if (-not (Test-Path -LiteralPath $HubScript -PathType Leaf)) {
         throw "Hub script not found: $HubScript"
     }
-    $powerShellExe = Join-Path $PSHOME 'powershell.exe'
-    if (-not (Test-Path -LiteralPath $powerShellExe -PathType Leaf)) { $powerShellExe = 'powershell.exe' }
-    $hubArguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f ($HubScript -replace '"', '""')
-    $hubProcess = Start-Process -FilePath $powerShellExe -ArgumentList $hubArguments -WorkingDirectory (Split-Path -Parent $HubScript) -WindowStyle Minimized -PassThru -ErrorAction Stop
+    $HubScript = (Get-Item -LiteralPath $HubScript -ErrorAction Stop).FullName
+    $hubProcess = Start-PowerShellHub $HubScript
 } catch {
     Write-Host ""
     Write-Host "The PCVR Mods Hub could not be started." -ForegroundColor Red
@@ -54,8 +62,8 @@ try {
 # halfway point. Normal history within the supported window still self-tunes.
 $est = 12.0
 try {
-    if (Test-Path $lastFile) {
-        $v = [double]((Get-Content $lastFile -Raw).Trim())
+    if (Test-Path -LiteralPath $lastFile) {
+        $v = [double]((Get-Content -LiteralPath $lastFile -Raw).Trim())
         if ($v -ge 2 -and $v -le 15) { $est = $v }
     }
 } catch { }
@@ -109,7 +117,8 @@ function Get-SplashProgressFraction {
 # 2026-10-28: Aliens versus Predator 2 was individually checked absent from every catalog group; adds one.
 # Five additional distinct games: Agent 64, I Hate This Place, RE5, Gears E-Day, Code Veronica X (2026-10-31).
 # 2026-11-11: The Darkness II, Tiny Tina's Wonderlands and Gothic 3 were checked individually and add three.
-$tileCount = 366
+# 2026-11-26: Transformers: War for Cybertron was individually absent from every existing route; adds one title.
+$tileCount = 372
 # Loading hints - one is picked at random each launch. Written to be
 # confident and accurate: guided installers (never "one click"), only
 # Steam/GOG/Epic for detection, nothing that implies the Hub is shaky.
@@ -1000,20 +1009,20 @@ if (-not $useAurora) {
 }
 
 while ($true) {
-    if (-not $readySeen -and (Test-Path $readyFlag)) { $readySeen = $true }
+    if (-not $readySeen -and (Test-Path -LiteralPath $readyFlag)) { $readySeen = $true }
     $elapsed = ((Get-Date) - $start).TotalSeconds
 
     if (-not $readySeen -and $hubProcess -and $hubProcess.HasExited) {
         # Allow a final filesystem refresh in case the flag write and process
         # exit happened almost together; otherwise report a real failed start.
         Start-Sleep -Milliseconds 100
-        if (Test-Path $readyFlag) { $readySeen = $true } else { $hubFailed = $true }
+        if (Test-Path -LiteralPath $readyFlag) { $readySeen = $true } else { $hubFailed = $true }
     }
 
     if (-not $readySeen -and -not $hubFailed -and -not $hubRestarted -and $elapsed -ge $StartupTimeoutSeconds) {
         # Recheck the signal at the boundary. If the first child really is
         # ready, never kill it merely because the splash saw a slow frame.
-        if (Test-Path $readyFlag) {
+        if (Test-Path -LiteralPath $readyFlag) {
             $readySeen = $true
         } else {
             $hubRestarted = $true
@@ -1034,9 +1043,9 @@ while ($true) {
             if ($oldHubProcess.HasExited) {
                 # The stale first attempt cannot be allowed to hand its
                 # ready flag to the replacement process.
-                Remove-Item $readyFlag -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $readyFlag -Force -ErrorAction SilentlyContinue
                 try {
-                    $hubProcess = Start-Process -FilePath $powerShellExe -ArgumentList $hubArguments -WorkingDirectory (Split-Path -Parent $HubScript) -WindowStyle Minimized -PassThru -ErrorAction Stop
+                    $hubProcess = Start-PowerShellHub $HubScript
                     $start = Get-Date
                     $elapsed = 0
                     $est = 12.0

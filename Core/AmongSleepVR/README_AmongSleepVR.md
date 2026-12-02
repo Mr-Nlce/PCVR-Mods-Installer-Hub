@@ -11,7 +11,7 @@ Connect your headset and start its active 32-bit OpenXR runtime first. The publi
 ## Install and start
 1. Close Among the Sleep. Choose Install in the Hub. The complete publisher ZIP is copied beside Among the Sleep.exe. Saves are kept; edited settings can be kept or replaced after a backup.
 2. Use Start in VR in the Hub. Alternative: start the game through Steam after activating your headset runtime.
-3. At the main menu, hold [[Right Stick Click]] to recenter at the correct toddler height. Hold [[Y]] + [[Left Stick Click]] for about one second to open VR settings.
+3. At the main menu, hold [[Right Stick Click]] to recenter at the correct toddler height. With the menu update, hold [[Y]] for two seconds to open VR settings.
 
 Flat / VR changes the General > enabled value in doorstop_config.ini. Close the game before switching. Switch back to VR before starting a VR session; updates preserve your selected loader setting.
 
@@ -36,14 +36,17 @@ The VR controllers emulate keyboard and mouse inputs because the game's gamepad 
 | [[Right Stick]] left or right | Turn |
 | [[Right Stick Click]] | Switch first and third person |
 | [[Right Stick Click]] held | Recenter |
-| [[Y]] + [[Left Stick Click]] held | Open VR settings |
+| [[Y]] held for two seconds | Open VR settings with the menu update defaults |
+| [[X]] held for two seconds or [[Y]] + [[Left Stick Click]] held for one second | Alternative VR settings shortcuts, selectable in the updated menu |
 
 ## Help
-Version 0.2.2 includes publisher fixes for the black UI panel and characters blending through objects. These fixes have not been verified in a headset for this update round.
+The menu update supplies the VR plugin. Setup combines it with the complete publisher package so BepInEx and the OpenXR bridge are present even on a fresh install. The older 0.2.2 plugin opened the VR settings with [[Y]] + [[Left Stick Click]].
 
 During an update or reinstall, Setup asks before replacing an edited VR settings file. Press Enter to keep your settings, or choose Y to use the defaults included with the new VR mod. Before replacing it, Setup saves your current file in .pcvrhub_amongthesleepvr_settings_backups inside the game folder. These backups remain after uninstalling.
 
 Third-person view can reveal missing walls because the game was designed for first person. Return to first person if the view becomes confusing. Reach, flashlight brightness, world scale, HUD placement and rendering options are available in the mod settings.
+
+If the interaction icon is in the way, reposition it in VR settings. It shows when you have grabbed an object. [Author's Discord reply](https://discord.com/channels/747967102895390741/1564133488225951764/1572727594644803626)
 
 Try the game first. If VR works, leave the Steam Launch Options unchanged. The optional -force-d3d11 option selects DirectX 11, which the VR mod needs. The additional -force-gfx-direct option uses single-threaded rendering as a compatibility workaround if the VR bridge cannot reach the render thread; performance may change. The publisher did not need these options on their own PC.
 

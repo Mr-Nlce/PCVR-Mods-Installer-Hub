@@ -153,7 +153,7 @@ function Install-AshesWeaponsAddon {
         try {
             Write-Info 'Copying and verifying the 3D weapons files (this may take some time)...'
             foreach ($file in $files) {
-                $relative = $file.FullName.Substring($unpack.Length).TrimStart('\')
+                $relative = $file.FullName.Substring($unpack.Length).TrimStart('\','/')
                 # Keep the user's own settings on update. The archive normally has none.
                 if ($relative -ieq '3DWeapons\settings.ini' -and (Test-Path -LiteralPath (Join-Path $GameRoot $relative))) { continue }
                 $dest = Join-Path $GameRoot $relative

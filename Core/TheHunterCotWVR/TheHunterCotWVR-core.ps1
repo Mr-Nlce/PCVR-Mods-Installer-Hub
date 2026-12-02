@@ -335,7 +335,7 @@ Write-Host "  [1] Current Steam game ($currentStatus)" -ForegroundColor Yellow
 Write-Host '      Installs the newest publisher mod into the normal Steam copy.' -ForegroundColor Gray
 Write-Host '      Publisher v1.4.1 supports the September 2026 game update.' -ForegroundColor Gray
 Write-Host ''
-Write-Host "  [2] Separate pinned game depot 9.2 (build $DEPOT_BUILD)" -ForegroundColor Green
+Write-Host "  [2] Separate pinned game depot 9.2 (never update), build $DEPOT_BUILD" -ForegroundColor Green
 Write-Host "      Default game folder: $DEPOT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host '      Steam downloads the pinned 9.2 game; this route keeps the' -ForegroundColor Gray
 Write-Host '      publisher VR mod pinned to v1.3.1. The normal copy stays put.' -ForegroundColor Gray
@@ -513,7 +513,7 @@ if ($copyFailed) {
 
 # The settings executable is not standalone. Its adjacent Python runtime is a
 # load-bearing part of the v1.3.1 layout and is verified at the destination.
-$pythonRelative = $pythonRuntime.FullName.Substring($payloadRoot.Length).TrimStart('\')
+$pythonRelative = $pythonRuntime.FullName.Substring($payloadRoot.Length).TrimStart('\','/')
 $core = @('cotwvr.dll','XINPUT9_1_0.dll','openxr_loader.dll',$SETTINGS_REL,$pythonRelative) + $settingsSupport
 $missing = @($core | Where-Object { -not (Test-Path -LiteralPath (Join-Path $gameDir $_)) })
 

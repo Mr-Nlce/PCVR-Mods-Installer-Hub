@@ -25,6 +25,7 @@
 # ============================================================
 
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot '..\Modules\RomStorage.ps1')
 
 $Host.UI.RawUI.WindowTitle = "Diddy Kong Racing VR Installer"
 
@@ -104,7 +105,11 @@ if ($mvrhExe) {
     Write-Host "  See the README for the view modes, the VR menu and the cheats" -ForegroundColor Gray
     Write-Host "  page." -ForegroundColor Gray
     Write-Host ""
+    [void](Request-PCVRPublisherRomStorage -GameId 'diddy-kong-racing-vr' -GameRoot (Split-Path $mvrhExe -Parent))
+    [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open Multiverse VR Hub and select your game data...')
     try { Start-Process -FilePath $mvrhExe -WorkingDirectory (Split-Path $mvrhExe -Parent) } catch {}
 }
+Write-Host ''
+Write-Host '  Car, hovercraft or plane - Wizpig laughs at all three.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."
 exit 0

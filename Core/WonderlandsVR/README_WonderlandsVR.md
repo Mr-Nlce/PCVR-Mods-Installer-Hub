@@ -11,7 +11,9 @@ Create a Fatemaker and shoot, loot and cast through Tiny Tina's fantasy campaign
 3. Close Trilex when finished. Connect the headset and select **Start in VR**. The Hub passes DirectX 11. When launching manually through Steam, set the game's launch option to `-dx11`.
 4. Use **Restore / uninstall** in Trilex to restore the files it managed.
 
-The publisher reports a one-eye rendering issue with **DLSS Quality** and with the green weapon reticle. Disable DLSS Quality if gameplay renders in one eye. The public package supports Steam.
+The publisher reports a one-eye rendering issue with **DLSS Quality** and with the green weapon reticle. Disable DLSS Quality if gameplay renders in one eye.
+
+If melee input, Overworld interactions or scope alignment are broken on Steam, update through Trilex. The author lists fixes for these issues in the November 16 Steam patch. Trilex also offers an **Epic Games version** checkbox for an earlier package. [Author's patch notes](https://discord.com/channels/747967102895390741/1568781138292637717/1571786543499313164)
 
 ## Controls
 

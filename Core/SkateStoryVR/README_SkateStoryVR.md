@@ -1,5 +1,7 @@
 # Skate Story VR Installer
 
+## About the Game
+
 Automated installer for SkateStory_VR v1.0.0 by Astienth - VR conversion of Skate Story, an awesome-looking stylized skate game.
 
 This is a basic VR mod - it adds 3D vision but no motion controls. **OpenVR ONLY** - SteamVR must be installed.
@@ -23,8 +25,11 @@ This is a basic VR mod - it adds 3D vision but no motion controls. **OpenVR ONLY
 
 ## Controls
 - **No VR-controller support** - use a gamepad.
-- Press [[Left Stick Click]] + [[Right Stick Click]] to recenter the view (insist if it doesn't catch first try).
-- Double-tap [[Start]] / [[Options]] to toggle between 3rd-person and 1st-person view.
+
+| Button | Action |
+|---|---|
+| [[Left Stick Click]] + [[Right Stick Click]] | Recenter the view; repeat if the first attempt does not register |
+| [[Start]] / [[Options]] double-tap | Toggle third-person and first-person view |
 
 ## Critical first-launch settings
 - The in-game **"color bleeding"** option has been reported to cause memory usage issues. Turn it **OFF** if you run into problems.
@@ -43,6 +48,12 @@ Available effects you can list (comma-separated) under `disableEffects`:
 `VHSPro, AmbientOcclusion, AutoExposure, Bloom, ChromaticAberration, ColorGrading, ComputeBloom, DepthOfField, Grain, LensDistortion, MotionBlur, ScreenSpaceReflections, Vignette`
 
 Also tune the in-game graphics options - those still apply on top of the mod.
+
+## Reflections and optional camera variant
+
+Reflections can appear doubled or misaligned between the eyes. The author acknowledged this VR rendering limitation; disabling the mod effects did not fix it for the reporting player. It is not by itself an installation failure.
+
+The [publisher support thread](https://discord.com/channels/1001138422972432597/1454427736327065655) also has `SkateStory_NoDecoupledPitch.zip`, an optional manual variant posted on 20 June 2026. Its files belong in `VRMod`, as the author instructs. The normal Hub package keeps decoupled pitch; the optional variant makes vertical camera input rotate the world, which can be uncomfortable. A later Hub reinstall may replace that manually installed variant.
 
 ## More info
 https://discord.gg/G8zZBTGuhP

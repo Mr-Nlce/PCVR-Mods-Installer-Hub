@@ -6,6 +6,7 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\Modules\InstallerFoundation.ps1')
 . (Join-Path $PSScriptRoot '..\Modules\OwnedModFiles.ps1')
+. (Join-Path $PSScriptRoot '..\Modules\RomStorage.ps1')
 
 $Host.UI.RawUI.WindowTitle = 'GoldenEye 007 VR Installer'
 $REPO = 'no6969el/GEVR'
@@ -242,7 +243,7 @@ function global:Invoke-GoldenEye007VRInstaller {
         Write-Host '  Standalone OpenXR beta by no6969el' -ForegroundColor Gray
         Write-Host ('=' * 60) -ForegroundColor Magenta; Write-Host ''
         Write-Host '  This installs the official PCVR runtime. No commercial game data' -ForegroundColor White
-        Write-Host '  or ROM is included, copied or downloaded by the Hub.' -ForegroundColor White
+        Write-Host '  or ROM is included or downloaded. You choose whether to copy your own ROM.' -ForegroundColor White
         Write-Host '  On first launch, the publisher starter asks for your legally owned' -ForegroundColor Yellow
         Write-Host '  USA GoldenEye 007 ROM (.z64, .v64 or .n64).' -ForegroundColor Yellow
         Show-AntivirusNotice -Compact
@@ -290,6 +291,7 @@ function global:Invoke-GoldenEye007VRInstaller {
         $snapshot=Save-GoldenEyeSnapshot -GameRoot $target -Stage $stage -SnapshotRoot (Join-Path $work 'snapshot')
         $changesStarted=$true
         $receipt=if ($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_GEVR_TEST_RECEIPT) { [string]$env:PCVR_GEVR_TEST_RECEIPT } else { Join-Path $PSScriptRoot '.installed_path' }
+        [void](Request-PCVRPublisherRomStorage -GameId 'goldeneye-007-vr' -GameRoot $target)
         Install-GoldenEyeOwnedPayload -GameRoot $target -SourceRoot $stage -Version $version -InstalledPathReceipt $receipt
         Write-GoldenEyeOK "Runtime, $bootName, OpenXR loader and launcher verified."
 

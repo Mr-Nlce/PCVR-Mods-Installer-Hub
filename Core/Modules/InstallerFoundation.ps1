@@ -10,7 +10,37 @@
 # ------------------------------------------------------------
 
 $script:PCVRInstallerFoundationRoot = $PSScriptRoot
+function global:Invoke-PCVRGuiPublisher {
+    param([Parameter(Mandatory=$true)][string]$FilePath,
+          [Parameter(Mandatory=$true)][string]$WorkingDirectory,
+          [string]$Arguments='', [switch]$Hidden)
+    if([IO.Path]::DirectorySeparatorChar -ne '\'){
+        # Preserve the Linux Hub's Start-Process interception for Wine/Proton.
+        $parameters=@{FilePath=$FilePath;WorkingDirectory=$WorkingDirectory;Wait=$true;PassThru=$true;ErrorAction='Stop'}
+        if($Arguments){$parameters.ArgumentList=$Arguments}
+        if($Hidden){$parameters.WindowStyle='Hidden'}
+        $process=Start-Process @parameters
+        try{
+            if($null -eq $process -or $null -eq $process.ExitCode){throw 'The publisher program returned no exit code.'}
+            return [int]$process.ExitCode
+        }finally{if($process -is [IDisposable]){$process.Dispose()}}
+    }
+    # Match the established literal-path publisher invokers. Start-Process on
+    # Windows PowerShell expands brackets in WorkingDirectory as wildcards.
+    $start=[Diagnostics.ProcessStartInfo]::new()
+    $start.FileName=$FilePath;$start.WorkingDirectory=$WorkingDirectory
+    $start.Arguments=$Arguments;$start.UseShellExecute=$true
+    if($Hidden){$start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden}
+    $process=[Diagnostics.Process]::new();$process.StartInfo=$start
+    try{
+        if(-not $process.Start()){throw 'The publisher program did not start.'}
+        $process.WaitForExit()
+        return [int]$process.ExitCode
+    }finally{$process.Dispose()}
+}
 . (Join-Path $PSScriptRoot 'InstallerTestReport.ps1')
+$fileContractModule=Join-Path $PSScriptRoot 'InstallerFileContract.ps1'
+if([IO.File]::Exists($fileContractModule)){. $fileContractModule}
 
 if (-not (Get-Command Invoke-PCVRUniversalRecovery -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot 'InstallerRecovery.ps1')
@@ -62,23 +92,35 @@ function global:New-PCVRInstallerContract {
         [Parameter(Mandatory=$true)][string]$Id,
         [Parameter(Mandatory=$true)][string]$GameName,
         [Parameter(Mandatory=$true)][ValidateSet('GitHub','Thunderstore','Discord','Nexus','Bundled','External','SteamDepot')][string]$Acquisition,
-        [Parameter(Mandatory=$true)][string[]]$RequiredInstalledFileGroups,
+        [string[]]$RequiredInstalledFileGroups = @(),
         [string[]]$Routes = @('Current'),
         [string]$DiscordInviteUrl = '',
         [string]$DiscordDownloadUrl = '',
         [string]$ReleasePageUrl = '',
         [switch]$AntivirusNotice,
         [switch]$PinnedDepot,
-        [string[]]$RequiredExternalFileGroups = @()
+        [string[]]$RequiredExternalFileGroups = @(),
+        [string]$FileContractId = '',
+        [switch]$PublisherManaged
     )
 
     $cleanId = $Id.Trim()
     $cleanName = $GameName.Trim()
     $groups = @($RequiredInstalledFileGroups | ForEach-Object { ('' + $_).Trim() } | Where-Object { $_ })
+    $fileContract=$null
+    if($FileContractId){
+        $fileContract=Get-PCVRFileContract -Id $FileContractId
+        if($fileContract.Id -ne $cleanId){throw 'Installer identity and file-contract identity must match.'}
+        $derived=@(Get-PCVRFileContractGroups -Contract $fileContract -Stage Installed)
+        if($PSBoundParameters.ContainsKey('RequiredInstalledFileGroups') -and ($groups -join "`n") -cne ($derived -join "`n")){
+            throw 'Installed requirements must come from the declared file contract, not a second list.'
+        }
+        $groups=$derived
+    }
     $routeList = @($Routes | ForEach-Object { ('' + $_).Trim() } | Where-Object { $_ } | Select-Object -Unique)
     if ($cleanId -notmatch '^[a-z0-9][a-z0-9._-]*$') { throw "Installer contract Id is not stable: $Id" }
     if (-not $cleanName) { throw 'Installer contract requires a game name.' }
-    if ($groups.Count -eq 0) { throw 'Installer contract requires installed payload evidence.' }
+    if ($groups.Count -eq 0 -and -not ($PublisherManaged -and $Acquisition -eq 'External')) { throw 'Installer contract requires installed payload evidence or an explicitly publisher-managed External route.' }
     if ($routeList.Count -eq 0) { throw 'Installer contract requires at least one route.' }
     if ($Acquisition -eq 'Discord') {
         if ($DiscordInviteUrl -notmatch '^https://discord\.(gg|com/invite)/' -or $DiscordDownloadUrl -notmatch '^https://discord\.com/channels/') {
@@ -105,7 +147,7 @@ function global:New-PCVRInstallerContract {
             throw 'External installed evidence must name an explicit absolute path.'
         }
     }}
-    return [pscustomobject][ordered]@{
+    $contract=[pscustomobject][ordered]@{
         SchemaVersion = 1
         Id = $cleanId
         GameName = $cleanName
@@ -118,7 +160,13 @@ function global:New-PCVRInstallerContract {
         ReleasePageUrl = $ReleasePageUrl.Trim()
         AntivirusNotice = [bool]$AntivirusNotice
         PinnedDepot = [bool]$PinnedDepot
+        PublisherManaged = [bool]$PublisherManaged
     }
+    if($fileContract){
+        $contract|Add-Member -NotePropertyName FileContractId -NotePropertyValue $FileContractId
+        $contract|Add-Member -NotePropertyName FileContract -NotePropertyValue $fileContract
+    }
+    return $contract
 }
 
 function global:Wait-PCVRExplicitEnter {
@@ -296,21 +344,29 @@ function global:Invoke-PCVRDiscordDownloadFlow {
 
 function global:Write-PCVRAtomicText {
     param([Parameter(Mandatory=$true)][string]$Path,[Parameter(Mandatory=$true)][AllowEmptyString()][string]$Value)
-    $Path = [IO.Path]::GetFullPath($Path)
-    if ([IO.Directory]::Exists($Path)) { throw "The receipt target is a directory, not a file: $Path" }
-    $parent = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
-    if (-not (Test-Path -LiteralPath $parent -PathType Container)) { [void][IO.Directory]::CreateDirectory($parent) }
-    $temp = Join-Path $parent ('.pcvr-write-' + [Guid]::NewGuid().ToString('N') + '.tmp')
-    $swap = $temp + '.previous'
-    try {
-        [IO.File]::WriteAllText($temp,$Value,(New-Object Text.UTF8Encoding $false))
-        # File APIs never reinterpret an existing destination directory as a
-        # container. Replace/Move also keep publication on the same volume.
-        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($temp,$Path,$swap,$true) }
-        else { [IO.File]::Move($temp,$Path) }
-    } finally {
-        if (Test-Path -LiteralPath $temp -PathType Leaf -ErrorAction SilentlyContinue) { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue }
-        if (Test-Path -LiteralPath $swap -PathType Leaf -ErrorAction SilentlyContinue) { Remove-Item -LiteralPath $swap -Force -ErrorAction SilentlyContinue }
+    $Path=[IO.Path]::GetFullPath($Path)
+    $toIo = {
+        param([string]$Value)
+        $absolute=[IO.Path]::GetFullPath($Value)
+        if([IO.Path]::DirectorySeparatorChar -eq '\' -and -not $absolute.StartsWith('\\?\')){
+            if($absolute.StartsWith('\\')){return '\\?\UNC\'+$absolute.Substring(2)}
+            return '\\?\'+$absolute
+        }
+        return $absolute
+    }
+    $pathIo=& $toIo $Path
+    if([IO.Directory]::Exists($pathIo)){throw "The receipt target is a directory, not a file: $Path"}
+    $parent=[IO.Path]::GetDirectoryName($Path)
+    [void][IO.Directory]::CreateDirectory((& $toIo $parent))
+    $temp=[IO.Path]::Combine($parent,('.pcvr-write-'+[guid]::NewGuid().ToString('N')+'.tmp'))
+    $tempIo=& $toIo $temp
+    $swapIo=& $toIo ($temp+'.previous')
+    try{
+        [IO.File]::WriteAllText($tempIo,$Value,(New-Object Text.UTF8Encoding $false))
+        if([IO.File]::Exists($pathIo)){[IO.File]::Replace($tempIo,$pathIo,$swapIo,$true)}
+        else{[IO.File]::Move($tempIo,$pathIo)}
+    }finally{
+        foreach($ownedTemp in @($tempIo,$swapIo)){if([IO.File]::Exists($ownedTemp)){try{[IO.File]::Delete($ownedTemp)}catch{}}}
     }
 }
 
@@ -324,13 +380,25 @@ function global:Complete-PCVRInstallTransaction {
         [string[]]$AdditionalVersionReceiptPaths = @(),
         [ValidateSet('Primary','Secondary','Tertiary')][string]$VersionSlot = 'Primary',
         [string]$Route = 'Current',
-        [string[]]$InstalledVersionReceiptPaths = @()
+        [string[]]$InstalledVersionReceiptPaths = @(),
+        [string]$GameVersionReceiptRelativePath,
+        [Nullable[int]]$PublisherExitCode
     )
 
     if (-not $Contract -or [int]$Contract.SchemaVersion -ne 1) { throw 'A generation-1 installer contract is required.' }
-    if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) { throw "Install target is missing: $GameDir" }
+    $publisherOnly=@($Contract.RequiredInstalledFileGroups).Count -eq 0
+    if($publisherOnly -and (-not $Contract.PSObject.Properties['PublisherManaged'] -or -not $Contract.PublisherManaged -or $Contract.Acquisition -ne 'External' -or $null -eq $PublisherExitCode -or $PublisherExitCode -ne 0)){throw 'Publisher-managed completion requires the successful publisher process exit code.'}
+    if (-not (Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $GameDir) -PathType Container)) { throw "Install target is missing: $GameDir" }
     if (-not (Test-IsTrackableInstalledVersion -Version $Version)) { throw "Installed version is not trackable: $Version" }
     if (@($InstalledPathReceiptPaths | Where-Object { $_ }).Count -eq 0) { throw 'At least one installed-path receipt is required.' }
+    if($Contract.PSObject.Properties['FileContractId']){
+        if($Contract.FileContractId -ne $Contract.Id -or $Contract.FileContract.Id -ne $Contract.Id){throw 'The installed files belong to a different installer contract.'}
+        if($Route -notin @($Contract.Routes)){throw ('The completion route is not declared by this installer: '+$Route)}
+        $declared=@(Get-PCVRFileContractGroups -Contract $Contract.FileContract -Stage Installed)
+        if(-not $declared.Count){throw 'A file contract cannot complete without installed payload requirements.'}
+        if(($Contract.RequiredInstalledFileGroups -join "`n") -cne ($declared -join "`n")){throw 'Installed evidence no longer matches its file declaration.'}
+        Assert-PCVRFileContract -Contract $Contract.FileContract -Root $GameDir -Stage Installed -Phase 'before-commit'
+    }
 
     $missing = @()
     $gameRoot = [IO.Path]::GetFullPath($GameDir).TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar)
@@ -342,7 +410,7 @@ function global:Complete-PCVRInstallTransaction {
             if ([IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.([\\/]|$)') { throw "Installed evidence escapes the game folder: $relative" }
             $candidate = [IO.Path]::GetFullPath([IO.Path]::Combine($gameRoot,$relative))
             if (-not $candidate.StartsWith($gamePrefix,[StringComparison]::OrdinalIgnoreCase)) { throw "Installed evidence escapes the game folder: $relative" }
-            if (Test-Path -LiteralPath $candidate -PathType Leaf -ErrorAction SilentlyContinue) { $present = $true; break }
+            if (Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $candidate) -PathType Leaf -ErrorAction SilentlyContinue) { $present = $true; break }
         }
         if (-not $present) { $missing += $group }
     }
@@ -351,7 +419,7 @@ function global:Complete-PCVRInstallTransaction {
         $present=$false
         foreach($path in @($group -split '\|')){
             if(-not [IO.Path]::IsPathRooted($path) -or $path -notmatch '^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/]|/)' -or $path -match '(^|[\\/])\.\.([\\/]|$)'){throw 'External installed evidence must name an explicit absolute path.'}
-            if([IO.File]::Exists($path)){$present=$true;break}
+            if([IO.File]::Exists((ConvertTo-PCVRFileSystemIOPath $path))){$present=$true;break}
         }
         if(-not $present){$missing+=$group}
     }
@@ -359,6 +427,14 @@ function global:Complete-PCVRInstallTransaction {
 
     $stampName = if ($VersionSlot -eq 'Tertiary') { '.pcvrhub_version_c' } elseif ($VersionSlot -eq 'Secondary') { '.pcvrhub_version_b' } else { '.pcvrhub_version' }
     $stampPath = [IO.Path]::Combine($gameRoot,$stampName)
+    if ($GameVersionReceiptRelativePath) {
+        if ([IO.Path]::IsPathRooted($GameVersionReceiptRelativePath) -or
+            [IO.Path]::GetFileName($GameVersionReceiptRelativePath) -ne $stampName) {
+            throw 'The game version receipt must use the selected version slot and stay relative to the game folder.'
+        }
+        $stampPath = [IO.Path]::GetFullPath([IO.Path]::Combine($gameRoot,$GameVersionReceiptRelativePath))
+        if (-not $stampPath.StartsWith($gamePrefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'The game version receipt escapes the game folder.' }
+    }
     $additionalVersionPaths = @($AdditionalVersionReceiptPaths | Where-Object { $_ } | Select-Object -Unique)
     foreach ($versionReceipt in $additionalVersionPaths) {
         $resolvedVersionReceipt = [IO.Path]::GetFullPath($versionReceipt)
@@ -410,7 +486,9 @@ function global:Complete-PCVRInstallTransaction {
             $status = [ordered]@{
                 outcome = 'success'
                 completedAt = (Get-Date -Format o)
-                evidence = @('payload','version','installed_path','route')
+                evidence = @($(if($publisherOnly){'publisher_process'}else{'payload'}),'version','installed_path','route')
+                publisherManaged = [bool]$publisherOnly
+                publisherExitCode = $(if($publisherOnly){[int]$PublisherExitCode}else{$null})
                 versionWritten = ($VersionSlot -eq 'Primary')
                 versionBWritten = ($VersionSlot -eq 'Secondary')
                 versionCWritten = ($VersionSlot -eq 'Tertiary')
@@ -421,11 +499,13 @@ function global:Complete-PCVRInstallTransaction {
                 versionCValue = $(if ($VersionSlot -eq 'Tertiary') { $Version.Trim() } else { '' })
                 route = $Route
                 contractId = [string]$Contract.Id
+                gameVersionReceipt = $GameVersionReceiptRelativePath
                 runId = ('' + $env:PCVR_HUB_INSTALL_RUN_ID)
             }
             Write-PCVRAtomicText -Path $statusPath -Value ($status | ConvertTo-Json -Compress)
         }
-        Write-Host "  [OK] $($Contract.GameName) $Route installation verified and committed." -ForegroundColor Green
+        if($publisherOnly){Write-Host "  [OK] $($Contract.GameName) publisher setup completion recorded." -ForegroundColor Green}
+        else{Write-Host "  [OK] $($Contract.GameName) $Route installation verified and committed." -ForegroundColor Green}
         return $true
     } catch {
         foreach ($path in $writePaths) {

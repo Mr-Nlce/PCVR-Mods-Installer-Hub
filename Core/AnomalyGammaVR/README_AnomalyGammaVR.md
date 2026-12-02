@@ -4,14 +4,21 @@
 
 GAMMA VR is a standalone, motion-controlled S.T.A.L.K.E.R. GAMMA build based on
 Anomaly. No separate flat GAMMA installation is needed. The current package is
-**v0.3.5** with **AOEVR 0.5.0**.
+**v0.3.6** with **AOEVR 0.5.0**.
 
-## What v0.3.5 changes
+## What v0.3.6 changes
+
+- Manual Reload Project v6 fixes the Skorpion vz. 61 and ASh-12.
+- Updated wearable-device fixes address detector handling and backpack/helmet crashes. PDA Messages is v8.2.7 and Armor Swap Crash Guard is v1.2.
+- Disables the problematic NPC-to-NPC trading functions and kinetic collision damage from level geometry.
+- Volumetric Lights is disabled by default because it does not work in VR.
+
+The previous v0.3.5 additions remain:
 
 - PDA messages appear on the left-wrist Promin display instead of the game
   screen. Tap the display to switch between Health, Mini-map (upgrade required)
   and Messages. Use its Up/Down buttons to scroll messages.
-- Adds Wearable Devices Armor Swap Crash Guard v1.1 and PDA Messages v7.4.4.
+- Introduced wearable-device crash guards and PDA messages; the current pack updates them to the versions listed above.
 - Updates Z.H.O.P.A. to v2.3, WearableDevices to v0.8.10, GAMMA VR Inventory
   Actions and Fixes to v2.3, VR More Actions to v9 and the 0.8.10 VR fixes to v5.
 - Refreshes default MCM settings; RAD and PSI bars are hidden by default with
@@ -24,14 +31,10 @@ grips, the wearable HUD and stereo-rendering improvements.
 
 | Existing installation | File on the official download page | Installer route |
 |---|---|---|
-| None, older than v0.3.4, or unconfirmed | `STALKER GAMMA VR v0.3.5.7z` | Complete install |
-| Complete v0.3.4 | `UPDATE FROM v0.3.4 to v0.3.5.7z` | Update over v0.3.4 |
+| New installation, update or repair | `STALKER GAMMA VR v0.3.6.7z` | Complete package |
 
-The page also offers `STALKER GAMMA VR.torrent` for obtaining the complete
-package. The update archive is **not** a standalone game. The installer offers
-it only after finding v0.3.4, Mod Organizer, the game executable, the previous
-profile and the manual-reload mod. A folder name or version text alone does not
-make an incomplete installation eligible.
+The page also offers `STALKER GAMMA VR.torrent` for obtaining the complete package.
+The release post mentions a small `UPDATE FROM v0.3.5 to v0.3.6.7z`, but that file is absent from the current download page. The Hub therefore uses the inspected complete package. Older v0.3.4-to-v0.3.5 update files cannot install v0.3.6.
 
 The complete archive is about 35 GB and needs **at least 110 GB free** when
 unpacked. A short destination without spaces, such as `C:\Games\GammaVR`, is
@@ -39,26 +42,22 @@ recommended. Let a torrent finish before selecting its archive in setup.
 
 ## What the Hub installer does
 
-1. Finds a saved `Gamma VR` folder or asks for one. It offers the small update
-   only for a complete v0.3.4 base; otherwise it requests the full v0.3.5 pack.
+1. Finds a saved `Gamma VR` folder or asks for one and requests the full v0.3.6 pack.
 2. Opens the Discord server invite, then the
-   [official v0.3.5 download post](https://discord.com/channels/1495664880311734313/1511657141990199356/1552472577023156304)
+   [official v0.3.6 download post](https://discord.com/channels/1495664880311734313/1511657141990199356/1556268979981389877)
    behind separate Enter prompts. After download, it searches Downloads or
    accepts a pasted file path and asks you to confirm the selected archive.
 3. Checks archive readability, safe paths and the files needed for the chosen
    route. It extracts to a staging folder before changing the installation.
-4. For an update, it copies the v0.3.5 files over v0.3.4, backs up replaced
-   files and records newly added files. It moves only
-   `STALKERVR_GAMMA\appdata\shaders_cache` into that recovery backup so the old
-   shaders are no longer active. A full replacement retains the former folder
-   as a separate recovery backup.
-5. Records v0.3.5 only after the installed game, profile and updated mods have
+4. Installs the complete standalone folder using the established full-package route. An existing folder stays in the indicated recovery location, including its saves and personal settings. The new profile starts with the publisher's current defaults; keep that older folder until you have transferred any personal saves or settings you need. Its old `STALKERVR_GAMMA\appdata\shaders_cache` is not activated in the new build.
+5. Records v0.3.6 only after the installed game, profile and updated mods have
    been verified. It refreshes the desktop shortcut and offers to start
    `GAMMA VR.bat` after an explicit prompt.
 
-Run **`GAMMA VR.bat` at least once after installing or updating**. Its v0.3.5
+Run **`GAMMA VR.bat` at least once after installing or updating**. Its v0.3.6
 script regenerates `ModOrganizer.ini` and starts the current Mod Organizer
 profile. If you postpone the launch in setup, do it yourself before playing.
+The Hub corrects the batch file's INI path handling so ampersands and Unicode in the destination do not corrupt the MO2 settings. It also makes the bundled game-plugin search treat square brackets in the folder name literally. Its selected profile and game command remain the publisher's.
 
 The installer changes `language = rus` to `language = eng` in
 `overwrite\gamedata\configs\localization.ltx` without adding a BOM. A black
@@ -87,7 +86,7 @@ Mini-map requires its in-game upgrade.
 ## Support and updates
 
 Use the [Anomaly VR Discord](https://discord.gg/kGhd7GvJ5F) and its
-[v0.3.5 release post](https://discord.com/channels/1495664880311734313/1511657141990199356/1552472577023156304)
+[v0.3.6 release post](https://discord.com/channels/1495664880311734313/1511657141990199356/1556268979981389877)
 for the publisher's files and updates. The Hub checks this Discord release
 manually; it does not infer a new release from a temporary file-host URL.
 
@@ -99,7 +98,7 @@ third-party mods.
 
 - GAMMA VR package and integration: GAMMA VR community team
 - AOEVR 0.5.0 and its contributors
-- Manual Reload Project v5 and improved unjam fix: killua._.107
+- Manual Reload Project v6 and improved unjam fix: killua._.107
 - WearableDevices: Sulik, Jeremussy and Wiarubane; VR fixes by Marsy and NITROYUASH
 - PDA Messages: realzelda414; Armor Swap Crash Guard: HEKPOTEXHAPb
 - S.T.A.L.K.E.R. GAMMA and S.T.A.L.K.E.R. Anomaly teams

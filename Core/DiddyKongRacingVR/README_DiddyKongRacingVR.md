@@ -4,25 +4,10 @@ Automated installer for **DiddyKongRacing-VR** by RaYRoD - a native OpenXR VR bu
 
 ## How this is installed
 
-**There are no downloads on the project page.** In the author's own words:
-*no builds here, the hub is the one spot for all of it, source included.*
-
-So there is one route, and the installer takes it for you: it fetches
-**RaYRoD-TV's Multiverse VR Hub**, one small app that carries all of his VR
-ports and keeps them updated. You choose where it goes
-(`C:\Games\Multiverse VR Hub` by default). Open it, pick Diddy Kong Racing, hit
-Play - it grabs the official Golden Balloon release, applies the VR patch
-itself, and asks for your ROM once.
-
-**Start in VR** in the PCVR Hub opens that app from then on, not the game.
-
-**The Hub checks the download for you.** RaYRoD-TV publishes a SHA-256 checksum
-with every release and asks people to verify it with `certutil`. The installer
-does that step itself: it reads the checksum out of his release note, hashes the
-file it just downloaded, and shows both side by side. If they do not match it
-stops and installs nothing.
-
-The game stays on your own PC, and you bring your own ROM.
+The installer downloads the official [Multiverse VR Hub](https://github.com/RaYRoD-TV/MVRH/releases/latest).
+Choose its folder during setup. **Start in VR** opens Multiverse VR Hub.
+Select this game there to install, update or launch it.
+Where a ROM is required, provide your own copy inside Multiverse VR Hub.
 
 ## You provide the ROM
 Nothing from Nintendo is included or downloaded. You supply your own dump, and it never leaves your PC.
@@ -63,15 +48,10 @@ Start your VR runtime first - it runs on any PCVR / OpenXR runtime (**Quest Link
 
 Put the headset on before the game finishes loading: with a headset answering it boots straight into VR, without one it starts flat.
 
-## Updating
-RaYRoD-TV's app keeps the port up to date itself - open it and it handles the rest. Re-running this installer only refreshes the app.
-
 ## Credits
 Diddy Kong Racing is by **Rare**. The **Golden Balloon** PC port is by **akratch**, built on the community decompilation. The VR port is by **RaYRoD**, who has other retro VR ports too (Super Mario 64, Mario Kart 64, Star Fox 64, Banjo-Kazooie, Sonic Robo Blast 2, Ring Racers):
 
 https://rayrodtv.com/
-
-The former per-game repository is unavailable (404). The publisher's live release source is https://github.com/RaYRoD-TV/MVRH
 
 https://github.com/akratch/goldenballoon
 

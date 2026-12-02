@@ -1,5 +1,7 @@
 # Lunistice VR Installer
 
+## About the Game
+
 Automated installer for Lunistice_VR v1.0.0 by Astienth - VR conversion of Lunistice, a cute 3D retro platformer.
 
 This is a basic VR mod - it adds 6DoF stereoscopic 3D but no motion controls. **The mod is NOT compatible with the demo** - you need the full version of Lunistice on Steam.
@@ -23,7 +25,10 @@ This is a basic VR mod - it adds 6DoF stereoscopic 3D but no motion controls. **
 
 ## Controls
 - **No VR-controller support** - use a gamepad or keyboard.
-- Press [[F1]] to recenter the view at any time.
+
+| Button | Action |
+|---|---|
+| [[F1]] | Recenter the view at any time |
 
 ## Configuration
 
@@ -34,6 +39,10 @@ VRUI scale = 2       # UI scaling - bump up or down if the UI feels wrong
 ```
 
 The README states only these two values should be touched in this config.
+
+## Incorrect origin or black headset view
+
+For the misplaced-view problem through Meta/Oculus Link, the author suggested selecting **SteamVR as the active OpenXR runtime**; the affected player confirmed that it fixed their origin issue. For a black headset image through Virtual Desktop, explicitly test SteamVR or VDXR instead of leaving runtime selection on Auto, then recenter. These are source-specific troubleshooting steps, not a guarantee for every headset. Source: [publisher support thread](https://discord.com/channels/1001138422972432597/1465598630382669916).
 
 ## More info
 https://discord.gg/G8zZBTGuhP

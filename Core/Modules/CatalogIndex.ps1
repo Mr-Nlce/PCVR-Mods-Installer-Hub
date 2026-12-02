@@ -17,55 +17,70 @@
 
 $script:CatalogIndexSpec = [ordered]@{
     Motion = @(
-        @{ Id = 'mafia-ii-classic-vr'; Title = 'Mafia II (Classic) VR'; Released = '2026-11-13'; Added = '2026-11-11' }
-        @{ Id = 'the-darkness-ii-vr'; Title = 'The Darkness II VR'; Released = '2026-11-09'; Added = '2026-11-11' }
-        @{ Id = 'tiny-tinas-wonderlands-vr'; Title = "Tiny Tina's Wonderlands"; Released = '2026-11-10'; Added = '2026-11-11' }
-        @{ Id = 'gothic-3-vr'; Title = 'Gothic 3 VR'; Released = '2026-11-08'; Added = '2026-11-11' }
+        @{ Id = 'dead-space-2008-vr'; Title = 'Dead Space (2008) VR'; Released = '2026-11-07'; Added = '2026-11-08' }
+        @{Id='darkwatch-darker-vr';Title='Darkwatch Darker VR';Released='2026-11-10';Added='2026-11-26'}
+        @{Id='blood-dragon-vr';Title='Far Cry 3 Blood Dragon VR';Released='2026-11-24';Added='2026-11-26'}
+        @{Id='borderlands-3-trilex-vr';Title='Borderlands 3 VR';Released='2026-11-25';Added='2026-11-26'}
+        @{Id='modern-warfare-remastered-vr';Title='Call of Duty: Modern Warfare Remastered VR';Released='2026-11-17';Added='2026-11-27'}
+        @{Id='thief-2-darkproject-vr';Title='Thief II: The Metal Age VR';Released='2026-11-27';Added='2026-11-27'}
+        @{Id='thief-gold-darkproject-vr';Title='Thief Gold VR';Released='2026-11-27';Added='2026-11-26'}
+        @{Id='the-evil-within-2-vr';Title='The Evil Within 2 VR';Released='';Added='2026-11-26'}
+        @{Id='liberty-city-vr';Title='Liberty City VR';Released='2026-11-24';Added='2026-11-26'}
+        @{Id='transformers-war-for-cybertron-vr'; Title='Transformers: War for Cybertron VR'; Released='2026-11-25'; Added='2026-11-26'}
+        @{ Id='fear-perseus-mandate-neuroloc-vr'; Title='F.E.A.R. Perseus Mandate VR'; Released='2026-11-26'; Added='2026-11-26' }
+
+        @{ Id='fear-extraction-point-neuroloc-vr'; Title='F.E.A.R. Extraction Point VR'; Released='2026-11-26'; Added='2026-11-26' }
+
+        @{ Id='fear-neuroloc-vr'; Title='F.E.A.R. VR (NeuroLoc)'; Released='2026-11-26'; Added='2026-11-26' }
+
+        @{ Id='mgs2-pcvr'; Title='Metal Gear Solid 2 VR'; Released='2026-11-29'; Added='2026-11-26' }
+
         @{ Id = '7-days-to-die-vr'; Title = '7 Days to Die VR'; Released = '2026-07-06'; Added = '' }
         @{ Id = 'a-kingdom-for-keflings-vr'; Title = 'A Kingdom for Keflings VR'; Released = '2026-10-28'; Added = '2026-10-03' }
         @{ Id = 'agent-64-spies-never-die-vr'; Title = 'Agent 64: Spies Never Die VR'; Released = '2026-09-28'; Added = '2026-10-31' }
-        @{ Id = 'alan-wake-vr'; Title = 'Alan Wake VR'; Released = '2026-11-10'; Added = '2026-10-17' }
+        @{ Id = 'alan-wake-vr'; Title = 'Alan Wake VR'; Released = '2026-11-13'; Added = '2026-10-17' }
         @{ Id = 'alien-isolation-vr'; Title = 'Alien: Isolation VR'; Released = '2020-12-28'; Added = '' }
         @{ Id = 'aliens-versus-predator-vr'; Title = 'Aliens versus Predator VR'; Released = '2026-10-29'; Added = '2026-10-03' }
         @{ Id = 'aliens-versus-predator-2-vr'; Title = 'Aliens versus Predator 2 VR'; Released = '2026-11-08'; Added = '2026-10-28' }
         @{ Id = 'amnesia-vr'; Title = 'Amnesia VR'; Released = ''; Added = '' }
         @{ Id = 'among-the-sleep-vr'; Title = 'Among the Sleep VR'; Released = '2026-10-26'; Added = '2026-10-26' }
         @{ Id = 'anomaly-vr'; Title = 'Anomaly VR'; Released = ''; Added = '' }
-        @{ Id = 'anomaly-gamma'; Title = 'Anomaly GAMMA'; Released = '2026-08-03'; Added = '' }
+        @{ Id = 'anomaly-gamma'; Title = 'Anomaly GAMMA'; Released = '2026-10-04'; Added = '' }
         @{ Id = 'arma-3-vr'; Title = 'Arma 3 VR'; Released = '2026-08-29'; Added = '' }
-        @{ Id = 'arx-fatalis-vr'; Title = 'Arx Fatalis VR'; Released = '2026-11-08'; Added = '2026-10-12' }
+        @{ Id = 'arx-fatalis-vr'; Title = 'Arx Fatalis VR'; Released = '2026-11-10'; Added = '2026-10-12' }
         @{ Id = 'ashes-2063-vr'; Title = 'Ashes 2063 VR'; Released = '2025-01-26'; Added = '' }
         @{ Id = 'away-vr'; Title = 'AWAY VR'; Released = '2026-08-20'; Added = '' }
         @{ Id = 'balatro-vr'; Title = 'Balatro VR'; Released = '2026-10-31'; Added = '2026-10-25' }
         @{ Id = 'battlefield-1942-vr'; Title = 'Battlefield 1942 VR'; Released = '2026-10-25'; Added = '' }
-        @{ Id = 'beyond-two-souls-vr'; Title = 'Beyond: Two Souls VR'; Released = '2026-11-06'; Added = '2026-10-17' }
+        @{Id='bf2142-vr'; Title='Battlefield 2142 VR'; Released='2026-10-13'; Added='2026-11-17'}
+        @{ Id = 'beyond-two-souls-vr'; Title = 'Beyond: Two Souls VR'; Released = '2026-11-21'; Added = '2026-10-17' }
         @{ Id = 'bendy-vr'; Title = 'Bendy VR'; Released = '2026-10-28'; Added = '' }
         @{ Id = 'big-walk-vr'; Title = 'Big Walk VR'; Released = '2026-08-18'; Added = '' }
         @{ Id = 'bioshock-remastered'; Title = 'BioShock Remastered'; Released = '2026-09-10'; Added = '' }
         @{ Id = 'bioshock-2-remastered'; Title = 'BioShock 2 Remastered'; Released = '2026-09-10'; Added = '' }
         @{ Id = 'bioshock-infinite-vr'; Title = 'BioShock Infinite VR'; Released = '2026-09-10'; Added = '' }
-        @{ Id = 'black-white-vr'; Title = 'Black & White VR'; Released = '2026-10-20'; Added = '2026-10-25' }
-        @{ Id = 'black-mesa'; Title = 'Black Mesa VR'; Released = '2026-10-03'; Added = '2026-09-06' }
+        @{ Id = 'black-white-vr'; Title = 'Black & White VR'; Released = '2026-11-21'; Added = '2026-10-25' }
+        @{ Id = 'black-mesa'; Title = 'Black Mesa VR'; Released = '2026-11-25'; Added = '2026-09-06' }
         @{ Id = 'black-mesa-source-vr'; Title = 'Black Mesa Source VR'; Released = '2023-05-04'; Added = '' }
         @{ Id = 'blood-vr'; Title = 'Blood VR'; Released = '2026-10-31'; Added = '2026-09-11' }
         @{ Id = 'blood-west-vr'; Title = 'Blood West VR'; Released = '2026-10-21'; Added = '2026-10-25' }
-        @{ Id = 'borderlands-goty-enhanced'; Title = 'Borderlands GOTY Enhanced'; Released = '2026-10-12'; Added = '2026-09-08' }
+        @{ Id = 'borderlands-goty-enhanced'; Title = 'Borderlands GOTY Enhanced'; Released = '2026-11-12'; Added = '2026-09-08' }
         @{ Id = 'brutal-legend-vr'; Title = 'Brütal Legend VR'; Released = '2026-10-21'; Added = '2026-10-20' }
-        @{ Id = 'breath-of-the-wild-vr'; Title = 'Breath of the Wild VR'; Released = '2026-08-24'; Added = '' }
+        @{ Id = 'breath-of-the-wild-vr'; Title = 'Breath of the Wild VR'; Released = '2026-11-21'; Added = '' }
         @{ Id = 'c-c-generals-zero-hour'; Title = 'C&C Generals: Zero Hour'; Released = '2026-08-12'; Added = '' }
-        @{ Id = 'call-of-duty-black-ops-vr'; Title = 'Call of Duty: Black Ops VR'; Released = '2026-10-25'; Added = '2026-10-26' }
+        @{ Id = 'call-of-duty-black-ops-vr'; Title = 'Call of Duty: Black Ops VR'; Released = '2026-11-18'; Added = '2026-10-26' }
         @{ Id = 'call-of-duty-2003-vr'; Title = 'Call of Duty (2003) VR'; Released = '2026-10-30'; Added = '2026-10-22' }
         @{ Id = 'call-of-duty-4-vr'; Title = 'Call of Duty 4 VR'; Released = '2026-09-23'; Added = '' }
-        @{ Id = 'modern-warfare-2-campaign-remastered-vr'; Title = 'Call of Duty: Modern Warfare 2 Campaign Remastered VR'; Released = '2026-10-24'; Added = '2026-10-22' }
+        @{ Id = 'modern-warfare-2-campaign-remastered-vr'; Title = 'Call of Duty: Modern Warfare 2 Campaign Remastered VR'; Released = '2026-11-15'; Added = '2026-10-22' }
         @{ Id = 'call-of-duty-united-offensive-vr'; Title = 'Call of Duty: United Offensive VR'; Released = '2026-10-30'; Added = '2026-10-26' }
-        @{ Id = 'call-of-duty-world-at-war-vr'; Title = 'Call of Duty: World at War VR'; Released = '2026-08-19'; Added = '' }
+        @{ Id = 'call-of-duty-world-at-war-vr'; Title = 'Call of Duty: World at War VR'; Released = '2026-10-28'; Added = '2026-11-17' }
         @{ Id = 'call-of-juarez-vr'; Title = 'Call of Juarez VR'; Released = '2026-10-27'; Added = '2026-10-21' }
         @{ Id = 'content-warning-vr'; Title = 'Content Warning VR'; Released = '2025-11-19'; Added = '' }
         @{ Id = 'cruelty-squad-vr'; Title = 'Cruelty Squad VR'; Released = '2023-07-25'; Added = '' }
-        @{ Id = 'cyberpunk-2077'; Title = 'Cyberpunk 2077'; Released = '2026-11-08'; Added = '' }
+        @{ Id = 'cyberpunk-2077'; Title = 'Cyberpunk 2077'; Released = '2026-12-01'; Added = '' }
         @{ Id = 'daggerfall-vr'; Title = 'Daggerfall VR'; Released = '2025-10-05'; Added = '' }
         @{ Id = 'dark-souls-ii-motion-vr'; Title = 'Dark Souls II: Scholar'; Released = '2026-10-06'; Added = '2026-10-07' }
-        @{ Id = 'dead-space-2-vr'; Title = 'Dead Space 2 VR'; Released = '2026-11-08'; Added = '2026-10-25' }
+        @{ Id = 'dead-space-2-vr'; Title = 'Dead Space 2 VR'; Released = '2026-11-12'; Added = '2026-10-25' }
         @{ Id = 'dementium-ii-hd-vr'; Title = 'Dementium II HD VR'; Released = '2026-10-23'; Added = '2026-10-25' }
         @{ Id = 'descent-2-vr'; Title = 'Descent 2 VR'; Released = '2026-10-23'; Added = '2026-10-07' }
         @{ Id = 'descent-vr'; Title = 'Descent VR'; Released = '2026-10-23'; Added = '2026-10-07' }
@@ -75,55 +90,62 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'dishonored-vr'; Title = 'Dishonored VR'; Released = '2026-10-08'; Added = '2026-08-31' }
         @{ Id = 'dishonored-2-vr'; Title = 'Dishonored 2 VR'; Released = '2026-10-24'; Added = '2026-10-23' }
         @{ Id = 'dungeon-keeper-2-vr'; Title = 'Dungeon Keeper 2 VR'; Released = '2026-10-11'; Added = '2026-10-21' }
-        @{ Id = 'doom-2016-vr'; Title = 'DOOM (2016) VR'; Released = '2026-10-27'; Added = '2026-09-12' }
-        @{ Id = 'doom-eternal-motion-vr'; Title = 'DOOM Eternal VR - Motion'; Released = '2026-11-09'; Added = '2026-10-03' }
-        @{ Id = 'doom-vr'; Title = 'Doom VR'; Released = '2025-01-24'; Added = '' }
-        @{ Id = 'doom-2-vr'; Title = 'Doom 2 VR'; Released = '2025-01-24'; Added = '' }
+        @{ Id = 'doom-2016-vr'; Title = 'DOOM (2016) VR'; Released = '2026-11-25'; Added = '2026-09-12' }
+        @{ Id = 'doom-eternal-motion-vr'; Title = 'DOOM Eternal VR - Motion'; Released = '2026-11-23'; Added = '2026-10-03' }
+        @{ Id = 'doom-vr'; Title = 'Doom VR'; Released = '2026-11-25'; Added = '' }
+        @{ Id = 'doom-2-vr'; Title = 'Doom 2 VR'; Released = '2026-11-25'; Added = '' }
         @{ Id = 'doom-3-bfg-vr'; Title = 'Doom 3 BFG VR'; Released = '2026-08-29'; Added = '' }
         @{ Id = 'dredge-vr'; Title = 'Dredge VR'; Released = '2024-12-26'; Added = '' }
         @{ Id = 'duke-nukem-3d-vr'; Title = 'Duke Nukem 3D VR'; Released = '2026-10-31'; Added = '2026-09-11' }
         @{ Id = 'dusk-hd-dlc-vr'; Title = 'Dusk HD (DLC) VR'; Released = '2025-12-15'; Added = '' }
-        @{ Id = 'earth-defense-force-6-vr'; Title = 'EARTH DEFENSE FORCE 6 VR'; Released = '2026-11-03'; Added = '2026-09-13' }
-        @{ Id = 'elden-ring-motion-controls'; Title = 'Elden Ring VR'; Released = '2026-09-10'; Added = '2026-09-03' }
+        @{ Id = 'dying-light-vr'; Title = 'Dying Light VR'; Released = '2026-11-26'; Added = '2026-11-16' }
+        @{ Id = 'earth-defense-force-6-vr'; Title = 'EARTH DEFENSE FORCE 6 VR'; Released = '2026-11-20'; Added = '2026-09-13' }
+        @{ Id = 'elden-ring-motion-controls'; Title = 'Elden Ring VR'; Released = '2026-11-26'; Added = '2026-09-03' }
         @{ Id = 'elderborn-vr'; Title = 'ELDERBORN VR'; Released = '2026-08-28'; Added = '2026-09-15' }
-        @{ Id = 'enshrouded-vr'; Title = 'Enshrouded VR'; Released = '2026-11-05'; Added = '2026-10-22' }
-        @{ Id = 'escape-from-tarkov-vr'; Title = 'Escape from Tarkov VR'; Released = '2026-06-23'; Added = '' }
-        @{ Id = 'f-e-a-r-vr'; Title = 'F.E.A.R. VR'; Released = '2026-11-02'; Added = '' }
+        @{ Id = 'enshrouded-vr'; Title = 'Enshrouded VR'; Released = '2026-11-24'; Added = '2026-10-22' }
+        @{ Id = 'escape-from-tarkov-vr'; Title = 'Escape from Tarkov VR'; Released = '2026-11-23'; Added = '' }
+        @{ Id = 'f-e-a-r-vr'; Title = 'F.E.A.R. VR'; Released = '2026-11-14'; Added = '' }
         @{ Id = 'fallout-3-vr'; Title = 'Fallout 3 VR'; Released = '2026-11-09'; Added = '2026-10-17' }
         @{ Id = 'far-cry-2-vr'; Title = 'Far Cry 2 VR'; Released = '2026-11-08'; Added = '2026-10-23' }
-        @{ Id = 'fallout-new-vegas-vr'; Title = 'Fallout: New Vegas VR'; Released = '2026-11-08'; Added = '2026-10-17' }
-        @{ Id = 'a-tale-of-two-realities-vr'; Title = 'A Tale of Two Realities'; Released = '2026-11-12'; Added = '2026-11-11' }
-        @{ Id = 'final-fantasy-xiv-vr'; Title = 'Final Fantasy XIV VR'; Released = '2026-11-05'; Added = '' }
+        @{ Id = 'fallout-new-vegas-vr'; Title = 'Fallout: New Vegas VR'; Released = '2026-11-26'; Added = '2026-10-17' }
+        @{ Id = 'final-fantasy-xiv-vr'; Title = 'Final Fantasy XIV VR'; Released = '2026-11-11'; Added = '' }
+        @{Id='time-crisis-vr'; Title='Time Crisis VR'; Released='2026-11-13'; Added='2026-11-19'}
+        @{Id='time-crisis-2-vr'; Title='Time Crisis II VR'; Released='2026-11-13'; Added='2026-11-19'}
+        @{Id='mgs4-pcvr'; Title='Metal Gear Solid 4 VR'; Released='2026-11-05'; Added='2026-11-19'}
+        @{Id='wobbly-life-vr'; Title='Wobbly Life VR'; Released='2026-10-04'; Added='2026-11-19'}
+        @{Id='flatout-2-vr'; Title='FlatOut 2 VR'; Released='2026-11-12'; Added='2026-11-17'}
         @{ Id = 'flower-vr'; Title = 'Flower VR'; Released = '2026-10-15'; Added = '2026-10-03' }
-        @{ Id = 'gears-of-war-e-day-vr'; Title = 'Gears of War: E-Day VR'; Released = '2026-11-07'; Added = '2026-10-31' }
+        @{ Id = 'gears-of-war-e-day-vr'; Title = 'Gears of War: E-Day VR'; Released = '2026-11-17'; Added = '2026-10-31' }
         @{ Id = 'hitman-contracts-vr'; Title = 'Hitman: Contracts VR'; Released = '2026-11-05'; Added = '2026-10-28' }
         @{ Id = 'i-hate-this-place-vr'; Title = 'I Hate This Place VR'; Released = '2026-10-03'; Added = '2026-10-31' }
         @{ Id = 'journey-vr'; Title = 'Journey VR'; Released = '2026-10-15'; Added = '2026-10-17' }
         @{ Id = 'forsaken-vr'; Title = 'Forsaken VR'; Released = '2026-11-02'; Added = '2026-10-16' }
-        @{ Id = 'garry-s-mod-vr'; Title = 'Garry''s Mod VR'; Released = '2026-03-10'; Added = '' }
-        @{ Id = 'gloomhaven-vr'; Title = 'Gloomhaven VR'; Released = '2026-10-30'; Added = '2026-09-16' }
+        @{ Id = 'garry-s-mod-vr'; Title = 'Garry''s Mod VR'; Released = '2025-06-17'; Added = '' }
+        @{ Id = 'gloomhaven-vr'; Title = 'Gloomhaven VR'; Released = '2026-11-22'; Added = '2026-09-16' }
         @{ Id = 'goldeneye-007-vr'; Title = 'GoldenEye 007 VR'; Released = '2026-10-23'; Added = '2026-09-18' }
         @{ Id = 'gothic-ii-vr'; Title = 'Gothic II VR'; Released = '2026-11-08'; Added = '2026-09-24' }
+        @{ Id = 'gothic-3-vr'; Title = 'Gothic 3 VR'; Released = '2026-11-19'; Added = '2026-11-11' }
         @{ Id = 'gran-turismo-2-pcvr'; Title = 'Gran Turismo 2 PCVR'; Released = '2026-11-03'; Added = '2026-10-03' }
-        @{ Id = 'grand-theft-auto-v-vr'; Title = 'Grand Theft Auto V VR'; Released = '2026-08-11'; Added = '' }
-        @{ Id = 'gta-iv-vr'; Title = 'GTA IV VR'; Released = '2026-11-03'; Added = '' }
+        @{Id='gran-turismo-2-pcvr-092'; Title='Gran Turismo 2 PCVR – Current'; Released='2026-11-24'; Added='2026-11-17'}
+        @{ Id = 'grand-theft-auto-v-vr'; Title = 'Grand Theft Auto V VR'; Released = '2026-11-18'; Added = '' }
+        @{ Id = 'gta-iv-vr'; Title = 'GTA IV VR'; Released = '2026-11-09'; Added = '' }
         @{ Id = 'gta-vice-city-vr'; Title = 'GTA Vice City VR'; Released = '2026-09-06'; Added = '' }
         @{ Id = 'gtfo-vr'; Title = 'GTFO VR'; Released = '2024-01-06'; Added = '' }
         @{ Id = 'gunfire-reborn'; Title = 'Gunfire Reborn'; Released = '2025-01-22'; Added = '' }
         @{ Id = 'halo-3-mcc-vr'; Title = 'Halo Master Chief Collection VR'; Released = '2026-09-19'; Added = '' }
-        @{ Id = 'heretic-vr'; Title = 'Heretic VR'; Released = '2025-01-24'; Added = '' }
-        @{ Id = 'hexen-vr'; Title = 'Hexen VR'; Released = '2025-01-24'; Added = '' }
+        @{ Id = 'heretic-vr'; Title = 'Heretic VR'; Released = '2026-11-25'; Added = '' }
+        @{ Id = 'hexen-vr'; Title = 'Hexen VR'; Released = '2026-11-25'; Added = '' }
         @{ Id = 'hexen-ii-vr'; Title = 'Hexen II VR'; Released = ''; Added = '' }
         @{ Id = 'high-entropy-challenges-vr'; Title = 'High Entropy: Challenges VR'; Released = '2026-09-28'; Added = '2026-10-03' }
         @{ Id = 'hitman-blood-money-vr'; Title = 'Hitman: Blood Money VR'; Released = '2026-10-31'; Added = '2026-10-22' }
-        @{ Id = 'mass-effect-1-le-vr'; Title = 'Mass Effect 1 LE VR'; Released = '2026-11-08'; Added = '' }
+        @{ Id = 'mass-effect-1-le-vr'; Title = 'Mass Effect 1 LE VR'; Released = '2026-11-21'; Added = '' }
         @{ Id = 'how-to-fish-xr'; Title = 'How to Fish XR'; Released = '2026-09-07'; Added = '2026-09-07' }
         @{ Id = 'house-of-the-dead-remake-vr'; Title = 'House of the Dead Remake VR'; Released = '2026-08-07'; Added = '' }
         @{ Id = 'house-of-the-dead-2-remake-vr'; Title = 'House of the Dead 2 Remake VR'; Released = ''; Added = '' }
         @{ Id = 'ratchet-clank-1-vr'; Title = 'Ratchet & Clank 1 VR'; Released = '2026-10-31'; Added = '2026-10-28' }
         @{ Id = 'resident-evil-5-vr'; Title = 'Resident Evil 5 VR'; Released = '2026-09-29'; Added = '2026-10-31' }
-        @{ Id = 'resident-evil-code-veronica-x-vr'; Title = 'Resident Evil Code: Veronica X VR'; Released = '2026-11-08'; Added = '2026-10-31' }
-        @{ Id = 'house-of-the-dead-2-original-vr'; Title = 'The House of the Dead 2'; Released = '2026-10-03'; Added = '2026-10-07' }
+        @{ Id = 'resident-evil-code-veronica-x-vr'; Title = 'Resident Evil Code: Veronica X VR'; Released = '2026-11-22'; Added = '2026-10-31' }
+        @{ Id = 'house-of-the-dead-2-original-vr'; Title = 'The House of the Dead 2'; Released = '2026-10-27'; Added = '2026-10-07' }
         @{ Id = 'hytale-vr'; Title = 'Hytale VR'; Released = '2026-08-24'; Added = '' }
         @{ Id = 'i-can-gun-vr'; Title = 'I Can Gun VR'; Released = ''; Added = '' }
         @{ Id = 'idols-of-ash-vr'; Title = 'Idols of Ash VR'; Released = '2026-05-07'; Added = '' }
@@ -132,22 +154,27 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'kerbal-space-program'; Title = 'Kerbal Space Program'; Released = '2025-10-14'; Added = '' }
         @{ Id = 'killing-floor-2-vr'; Title = 'Killing Floor 2 VR'; Released = '2026-11-06'; Added = '2026-10-16' }
         @{ Id = 'left-4-dead-2-vr'; Title = 'Left 4 Dead 2 VR'; Released = '2026-08-13'; Added = '' }
-        @{ Id = 'legend-of-zelda-ocarina-of-time-vr'; Title = 'Legend of Zelda: Ocarina of Time VR'; Released = '2026-08-13'; Added = '' }
-        @{ Id = 'legend-of-zelda-twilight-princess'; Title = 'Legend of Zelda: Twilight Princess'; Released = '2026-10-19'; Added = '' }
+        @{ Id = 'legend-of-zelda-ocarina-of-time-vr'; Title = 'Legend of Zelda: Ocarina of Time VR'; Released = '2026-10-06'; Added = '' }
+        @{ Id = 'legend-of-zelda-twilight-princess'; Title = 'Legend of Zelda: Twilight Princess'; Released = '2026-11-18'; Added = '' }
         @{ Id = 'lethal-company-vr'; Title = 'Lethal Company VR'; Released = ''; Added = '' }
         @{ Id = 'life-is-strange-bts'; Title = 'Life is Strange: BtS'; Released = '2026-05-14'; Added = '' }
         @{ Id = 'little-witch-nobeta-vr'; Title = 'Little Witch Nobeta VR'; Released = '2026-10-01'; Added = '2026-09-26' }
         @{ Id = 'lunacid-vr'; Title = 'Lunacid VR'; Released = ''; Added = '' }
+        @{ Id = 'mafia-ii-classic-vr'; Title = 'Mafia II (Classic) VR'; Released = '2026-11-13'; Added = '2026-11-11' }
         @{ Id = 'mage-arena-vr'; Title = 'Mage Arena VR'; Released = ''; Added = '' }
-        @{ Id = 'mario-kart-wii-vr'; Title = 'Mario Kart Wii VR'; Released = '2026-10-22'; Added = '2026-10-03' }
-        @{ Id = 'max-payne-2-vr'; Title = 'Max Payne 2 VR'; Released = '2026-11-03'; Added = '2026-09-07' }
-        @{ Id = 'metal-gear-solid-v-the-phantom-pain-vr'; Title = 'Metal Gear Solid V: The Phantom Pain VR'; Released = '2026-10-28'; Added = '2026-09-11' }
+        @{ Id = 'mario-kart-wii-vr'; Title = 'Mario Kart Wii VR'; Released = '2026-11-14'; Added = '2026-10-03' }
+        @{ Id = 'max-payne-1-vr'; Title = 'Max Payne 1 VR'; Released = '2026-11-26'; Added = '2026-11-16' }
+        @{ Id = 'max-payne-2-vr'; Title = 'Max Payne 2 VR'; Released = '2026-11-14'; Added = '2026-09-07' }
+        @{ Id = 'metal-gear-solid-v-the-phantom-pain-vr'; Title = 'Metal Gear Solid V: The Phantom Pain VR'; Released = '2026-11-12'; Added = '2026-09-11' }
         @{ Id = 'metal-hellsinger-vr'; Title = 'Metal: Hellsinger VR'; Released = '2023-03-29'; Added = '' }
-        @{ Id = 'metroid-prime-vr'; Title = 'Metroid Prime VR'; Released = '2026-11-07'; Added = '' }
+        @{ Id = 'metro-exodus-vr'; Title = 'Metro Exodus VR'; Released = '2026-11-17'; Added = '2026-11-17' }
+        @{ Id = 'metroid-prime-vr'; Title = 'Metroid Prime VR'; Released = '2026-11-21'; Added = '' }
+        @{ Id = 'metroid-prime-2-vr'; Title = 'Metroid Prime 2: Echoes VR'; Released = '2026-11-21'; Added = '2026-11-27' }
         @{ Id = 'mirrors-edge-vr'; Title = "Mirror's Edge VR"; Released = '2026-09-19'; Added = '2026-09-20' }
         @{ Id = 'miside-vr'; Title = 'MiSide VR'; Released = '2026-09-28'; Added = '2026-10-03' }
-        @{ Id = 'no-one-lives-forever-vr'; Title = 'No One Lives Forever VR'; Released = '2026-09-29'; Added = '2026-10-03' }
-        @{ Id = 'bannerlord-vr'; Title = 'Mount & Blade II: Bannerlord VR'; Released = '2026-11-06'; Added = '2026-09-24' }
+        @{ Id = 'moon-sweepers-vr'; Title = 'Moon Sweepers VR'; Released = '2026-11-25'; Added = '2026-11-17' }
+        @{ Id = 'no-one-lives-forever-vr'; Title = 'No One Lives Forever VR'; Released = '2026-10-15'; Added = '2026-10-03' }
+        @{ Id = 'bannerlord-vr'; Title = 'Mount & Blade II: Bannerlord VR'; Released = '2026-11-26'; Added = '2026-09-24' }
         @{ Id = 'moros-protocol-vr'; Title = 'Moros Protocol VR'; Released = ''; Added = '' }
         @{ Id = 'mouse-p-i-for-hire-vr'; Title = 'Mouse P.I. For Hire VR'; Released = ''; Added = '' }
         @{ Id = 'my-friendly-neighborhood-vr'; Title = 'My Friendly Neighborhood VR'; Released = '2026-08-29'; Added = '' }
@@ -158,19 +185,19 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'painkiller-overdose-vr'; Title = 'Painkiller: Overdose VR'; Released = '2026-09-19'; Added = '2026-09-20' }
         @{ Id = 'panzer-dragoon-remake'; Title = 'Panzer Dragoon Remake'; Released = '2026-08-06'; Added = '' }
         @{ Id = 'pathfinder-kingmaker'; Title = 'Pathfinder: Kingmaker'; Released = '2025-01-13'; Added = '' }
-        @{ Id = 'peak-vr'; Title = 'PEAK VR'; Released = '2026-10-17'; Added = '' }
+        @{ Id = 'peak-vr'; Title = 'PEAK VR'; Released = '2026-11-19'; Added = '' }
         @{ Id = 'penumbra-black-plague-vr'; Title = 'Penumbra: Black Plague VR'; Released = '2026-10-29'; Added = '2026-10-13' }
-        @{ Id = 'penumbra-overture-vr'; Title = 'Penumbra: Overture VR'; Released = '2026-09-02'; Added = '' }
+        @{ Id = 'penumbra-overture-vr'; Title = 'Penumbra: Overture VR'; Released = '2026-10-29'; Added = '' }
         @{ Id = 'penumbra-requiem-vr'; Title = 'Penumbra: Requiem VR'; Released = '2026-10-29'; Added = '2026-10-13' }
         @{ Id = 'perfect-dark-vr'; Title = 'Perfect Dark VR'; Released = '2026-10-11'; Added = '' }
         @{ Id = 'pokemon-gen-1-vr'; Title = 'Pokemon Dramatic Shape VR'; Released = '2026-09-21'; Added = '' }
-        @{ Id = 'portal-2-vr'; Title = 'Portal 2 VR'; Released = '2026-02-19'; Added = '' }
+        @{ Id = 'portal-2-vr'; Title = 'Portal 2 VR'; Released = '2026-11-23'; Added = '' }
         @{ Id = 'powerslave-exhumed-vr'; Title = 'PowerSlave / Exhumed VR'; Released = '2026-10-31'; Added = '2026-09-11' }
         @{ Id = 'powerwash-simulator-vr'; Title = 'PowerWash Simulator VR'; Released = '2026-10-03'; Added = '2026-10-07' }
         @{ Id = 'powerwash-simulator-2-vr'; Title = 'PowerWash Simulator 2 VR'; Released = '2026-10-10'; Added = '2026-09-20' }
-        @{ Id = 'prey-2006-vr'; Title = 'Prey (2006) VR'; Released = '2026-11-08'; Added = '2026-09-17' }
+        @{ Id = 'prey-2006-vr'; Title = 'Prey (2006) VR'; Released = '2026-11-10'; Added = '2026-09-17' }
         @{ Id = 'project-zomboid-vr'; Title = 'Project Zomboid VR'; Released = '2026-10-16'; Added = '2026-10-17' }
-        @{ Id = 'quake-vr'; Title = 'Quake VR'; Released = '2026-10-11'; Added = '2026-09-03' }
+        @{ Id = 'quake-vr'; Title = 'Quake VR'; Released = '2026-11-16'; Added = '2026-09-03' }
         @{ Id = 'quake-2-vr'; Title = 'Quake 2 VR'; Released = '2026-10-28'; Added = '' }
         @{ Id = 'quake-3-vr'; Title = 'Quake 3 VR'; Released = '2026-02-07'; Added = '' }
         @{ Id = 'r-e-p-o-vr'; Title = 'R.E.P.O. VR'; Released = '2026-07-03'; Added = '' }
@@ -178,16 +205,16 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'ratchet-clank-vr'; Title = 'Ratchet & Clank VR'; Released = ''; Added = '' }
         @{ Id = 'ready-or-not-vr'; Title = 'Ready Or Not VR'; Released = '2026-06-15'; Added = '' }
         @{ Id = 'receiver-vr'; Title = 'Receiver VR'; Released = '2020-06-26'; Added = '' }
-        @{ Id = 'red-dead-redemption-vr'; Title = 'Red Dead Redemption VR'; Released = '2026-11-08'; Added = '2026-10-08' }
+        @{ Id = 'red-dead-redemption-vr'; Title = 'Red Dead Redemption VR'; Released = '2026-11-24'; Added = '2026-10-08' }
         @{ Id = 'red-faction-vr'; Title = 'Red Faction VR'; Released = '2026-08-29'; Added = '' }
         @{ Id = 'redneck-rampage-vr'; Title = 'Redneck Rampage VR'; Released = '2026-10-31'; Added = '2026-09-11' }
         @{ Id = 'return-to-castle-wolfenstein-vr'; Title = 'Return to Castle Wolfenstein VR'; Released = '2026-10-10'; Added = '2026-10-13' }
         @{ Id = 'richard-burns-rally-vr'; Title = 'Richard Burns Rally VR'; Released = ''; Added = '' }
-        @{ Id = 'risk-of-rain-2'; Title = 'Risk of Rain 2'; Released = '2026-11-01'; Added = '' }
+        @{ Id = 'risk-of-rain-2'; Title = 'Risk of Rain 2'; Released = '2026-11-29'; Added = '' }
         @{ Id = 'road-to-vostok-vr'; Title = 'Road to Vostok VR'; Released = '2026-05-02'; Added = '' }
         @{ Id = 'rustler-vr'; Title = 'Rustler VR'; Released = ''; Added = '2026-10-20' }
         @{ Id = 'saints-row-the-third-vr'; Title = 'Saints Row: The Third VR'; Released = ''; Added = '' }
-        @{ Id = 'scrap-mechanic-vr'; Title = 'Scrap Mechanic VR'; Released = '2026-10-12'; Added = '' }
+        @{ Id = 'scrap-mechanic-vr'; Title = 'Scrap Mechanic VR'; Released = '2026-11-18'; Added = '' }
         @{ Id = 'selaco-vr'; Title = 'Selaco VR'; Released = '2025-06-01'; Added = '' }
         @{ Id = 'shadow-warrior-vr'; Title = 'Shadow Warrior VR'; Released = '2026-10-31'; Added = '2026-09-11' }
         @{ Id = 'silent-hill-3-vr'; Title = 'Silent Hill 3 VR'; Released = '2026-09-20'; Added = '2026-09-03' }
@@ -198,16 +225,20 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'sons-of-the-forest'; Title = 'Sons of the Forest'; Released = '2026-08-24'; Added = '' }
         @{ Id = 'soma-vr'; Title = 'SOMA VR'; Released = '2026-11-05'; Added = '2026-10-03' }
         @{ Id = 'spec-ops-the-line-vr'; Title = 'Spec Ops: The Line VR'; Released = '2026-11-01'; Added = '2026-10-17' }
-        @{ Id = 'spiderman-remastered-spidy-vr'; Title = 'Spider-Man Remastered VR'; Released = '2026-11-08'; Added = '2026-10-08' }
+        @{ Id = 'spiderman-remastered-spidy-vr'; Title = 'Spider-Man Remastered VR'; Released = '2026-11-25'; Added = '2026-10-08' }
         @{ Id = 'star-wars-episode-i-racer'; Title = 'Star Wars Episode I Racer'; Released = '2026-10-28'; Added = '2026-09-03' }
+        @{ Id = 'x-wing-alliance-vr'; Title = 'Star Wars: X-Wing Alliance VR'; Released = '2026-11-02'; Added = '2026-11-17' }
         @{ Id = 'stardew-valley-vr'; Title = 'Stardew Valley VR'; Released = '2026-08-22'; Added = '' }
-        @{ Id = 'strife-vr'; Title = 'Strife VR'; Released = '2025-01-24'; Added = '' }
+        @{ Id = 'strife-vr'; Title = 'Strife VR'; Released = '2026-11-25'; Added = '' }
         @{ Id = 'subnautica-vr'; Title = 'Subnautica VR'; Released = '2026-10-15'; Added = '' }
         @{ Id = 'subnautica-below-zero'; Title = 'Subnautica: Below Zero'; Released = '2025-08-15'; Added = '' }
         @{ Id = 'super-mario-3d-world-vr'; Title = 'Super Mario 3D World VR'; Released = '2026-10-11'; Added = '2026-10-03' }
         @{ Id = 'teardown-vr'; Title = 'Teardown VR'; Released = '2026-10-17'; Added = '2026-10-17' }
         @{ Id = 'techtonica-vr'; Title = 'Techtonica VR'; Released = '2024-05-03'; Added = '' }
+        @{ Id = 'the-darkness-ii-vr'; Title = 'The Darkness II VR'; Released = '2026-11-09'; Added = '2026-11-11' }
         @{ Id = 'the-witness'; Title = 'The Witness'; Released = '2026-09-01'; Added = '2026-09-08' }
+        @{ Id = 'tiny-tinas-wonderlands-vr'; Title = "Tiny Tina's Wonderlands"; Released = '2026-11-10'; Added = '2026-11-11' }
+        @{ Id = 'wind-waker-hd-vr'; Title = 'The Legend of Zelda: The Wind Waker HD VR'; Released = '2026-11-21'; Added = '2026-11-17' }
         @{ Id = 'titanfall-2-vr'; Title = 'Titanfall 2 VR'; Released = '2026-09-12'; Added = '2026-09-13' }
         @{ Id = 'tomb-raider-1-vr'; Title = 'Tomb Raider 1 VR'; Released = '2024-10-04'; Added = '' }
         @{ Id = 'tomb-raider-legend-vr'; Title = 'Tomb Raider: Legend VR'; Released = '2026-10-28'; Added = '2026-10-25' }
@@ -216,13 +247,15 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'trombone-champ-vr'; Title = 'Trombone Champ VR'; Released = ''; Added = '' }
         @{ Id = 'tribes-2-vr'; Title = 'Tribes 2 VR'; Released = '2026-09-15'; Added = '2026-09-18' }
         @{ Id = 'turok-vr'; Title = 'Turok VR'; Released = '2026-10-05'; Added = '2026-09-24' }
-        @{ Id = 'ultrakill-vr'; Title = 'ULTRAKILL VR'; Released = '2026-04-14'; Added = '' }
+        @{Id='twisted-tower-vr'; Title='Twisted Tower VR'; Released='2026-10-04'; Added='2026-11-17'}
+        @{ Id = 'ultrakill-vr'; Title = 'ULTRAKILL VR'; Released = '2026-11-26'; Added = '' }
         @{ Id = 'unreal-revived-vr'; Title = 'Unreal Revived'; Released = '2026-09-25'; Added = '2026-09-25' }
+        @{Id='bloodrush-pcvr'; Title='Until Dawn: Rush of Blood VR'; Released='2026-11-03'; Added='2026-11-17'}
         @{ Id = 'valheim-vr'; Title = 'Valheim VR'; Released = '2026-10-19'; Added = '' }
         @{ Id = 'vampire-bloodlines-vr'; Title = 'Vampire: The Masquerade - Bloodlines VR'; Released = '2026-10-20'; Added = '2026-10-22' }
         @{ Id = 'vampire-hunters-vr'; Title = 'Vampire Hunters VR'; Released = '2026-10-17'; Added = '2026-10-22' }
         @{ Id = 'virtua-cop-2-vr'; Title = 'Virtua Cop 2 VR'; Released = '2026-09-02'; Added = '' }
-        @{ Id = 'warhammer-40k-darktide-vr'; Title = 'Warhammer 40K: Darktide VR'; Released = '2026-10-17'; Added = '2026-09-13' }
+        @{ Id = 'warhammer-40k-darktide-vr'; Title = 'Warhammer 40K: Darktide VR'; Released = '2026-11-26'; Added = '2026-09-13' }
         @{ Id = 'warhammer-40k-rogue-trader-vr'; Title = 'Warhammer 40K: Rogue Trader VR'; Released = '2026-10-03'; Added = '' }
         @{ Id = 'white-knuckle-vr'; Title = 'White Knuckle VR'; Released = '2026-10-18'; Added = '' }
         @{ Id = 'wolfenstein-3d-vr'; Title = 'Wolfenstein 3D VR'; Released = ''; Added = '' }
@@ -234,7 +267,7 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'alba-vr'; Title = 'Alba VR'; Released = '2023-01-03'; Added = '' }
         @{ Id = 'another-crab-s-treasure'; Title = 'Another Crab''s Treasure'; Released = ''; Added = '' }
         @{ Id = 'apollo-justice-ace-attorney-trilogy-vr'; Title = 'Apollo Justice: Ace Attorney Trilogy VR'; Released = '2026-09-12'; Added = '' }
-        @{ Id = 'art-of-rally-vr'; Title = 'Art of Rally VR'; Released = ''; Added = '' }
+        @{ Id = 'art-of-rally-vr'; Title = 'Art of Rally VR'; Released = '2026-11-16'; Added = '' }
         @{ Id = 'assassin-s-creed-mirage-vr'; Title = 'Assassin''s Creed Mirage VR'; Released = '2026-01-25'; Added = '' }
         @{ Id = 'assassin-s-creed-odyssey-vr'; Title = 'Assassin''s Creed Odyssey VR'; Released = '2026-01-25'; Added = '' }
         @{ Id = 'assassin-s-creed-valhalla-vr'; Title = 'Assassin''s Creed Valhalla VR'; Released = '2026-01-25'; Added = '' }
@@ -242,6 +275,7 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'atomic-heart-vr'; Title = 'Atomic Heart VR'; Released = ''; Added = '' }
         @{ Id = 'avatar-frontiers-of-pandora-vr'; Title = 'Avatar: Frontiers of Pandora VR'; Released = ''; Added = '' }
         @{ Id = 'banjo-kazooie-vr'; Title = 'Banjo-Kazooie VR'; Released = '2026-08-20'; Added = '' }
+        @{Id='batman-arkham-knight-vr'; Title='Batman: Arkham Knight VR'; Released='2026-10-18'; Added='2026-11-17'}
         @{ Id = 'blade-of-darkness-vr'; Title = 'Blade of Darkness VR'; Released = '2026-10-17'; Added = '2026-10-03' }
         @{ Id = 'blur-vr'; Title = 'Blur VR'; Released = '2026-11-07'; Added = '2026-10-28' }
         @{ Id = 'bomb-rush-cyberfunk'; Title = 'Bomb Rush Cyberfunk'; Released = '2025-01-24'; Added = '' }
@@ -262,7 +296,8 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'doom-eternal-vr'; Title = 'Doom Eternal VR'; Released = ''; Added = '' }
         @{ Id = 'dragon-s-dogma-2-vr'; Title = 'Dragon''s Dogma 2 VR'; Released = '2026-09-12'; Added = '' }
         @{ Id = 'driftwood-vr'; Title = 'Driftwood VR'; Released = '2024-10-15'; Added = '' }
-        @{ Id = 'echo-generation-2-vr'; Title = 'Echo Generation 2 VR'; Released = ''; Added = '' }
+        @{ Id = 'echo-generation-vr'; Title = 'Echo Generation VR'; Released = '2026-11-21'; Added = '2026-11-21' }
+        @{ Id = 'echo-generation-2-vr'; Title = 'Echo Generation 2 VR'; Released = '2026-11-21'; Added = '' }
         @{ Id = 'elden-ring-real-vr'; Title = 'Elden Ring'; Released = ''; Added = '' }
         @{ Id = 'f-zero-x-vr'; Title = 'F-Zero X VR'; Released = '2026-08-20'; Added = '' }
         @{ Id = 'far-cry-4-vr'; Title = 'Far Cry 4 VR'; Released = ''; Added = '' }
@@ -273,16 +308,16 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'ff-vii-rebirth-vr'; Title = 'FF VII Rebirth VR'; Released = ''; Added = '' }
         @{ Id = 'ff-vii-remake-vr'; Title = 'FF VII Remake VR'; Released = ''; Added = '' }
         @{ Id = 'ff7-remake-intergrade-vr'; Title = 'Final Fantasy VII Remake Intergrade VR'; Released = '2026-11-04'; Added = '2026-10-25' }
-        @{ Id = 'grid-2019-vr'; Title = 'GRID (2019) VR'; Released = '2026-11-02'; Added = '2026-10-25' }
+        @{ Id = 'grid-2019-vr'; Title = 'GRID (2019) VR'; Released = '2026-10-15'; Added = '2026-10-25' }
         @{ Id = 'grid-legends-vr'; Title = 'GRID Legends VR'; Released = '2026-11-02'; Added = '2026-10-25' }
-        @{ Id = 'dirt-4-vr'; Title = 'DiRT 4 VR'; Released = '2026-11-02'; Added = '2026-10-25' }
-        @{ Id = 'forza-horizon-4-grayhorizon-vr'; Title = 'Forza Horizon 4 VR - GrayHorizon'; Released = '2026-11-08'; Added = '2026-10-24' }
-        @{ Id = 'forza-horizon-5-grayhorizon-vr'; Title = 'Forza Horizon 5 VR - GrayHorizon'; Released = '2026-11-08'; Added = '2026-10-24' }
-        @{ Id = 'forza-horizon-6-grayhorizon-vr'; Title = 'Forza Horizon 6 VR - GrayHorizon'; Released = '2026-11-08'; Added = '2026-10-24' }
+        @{ Id = 'dirt-4-vr'; Title = 'DiRT 4 VR'; Released = '2026-11-22'; Added = '2026-10-25' }
+        @{ Id = 'forza-horizon-4-grayhorizon-vr'; Title = 'Forza Horizon 4 VR - GrayHorizon'; Released = '2026-11-26'; Added = '2026-10-24' }
+        @{ Id = 'forza-horizon-5-grayhorizon-vr'; Title = 'Forza Horizon 5 VR - GrayHorizon'; Released = '2026-11-26'; Added = '2026-10-24' }
+        @{ Id = 'forza-horizon-6-grayhorizon-vr'; Title = 'Forza Horizon 6 VR - GrayHorizon'; Released = '2026-11-26'; Added = '2026-10-24' }
         @{ Id = 'forza-horizon-5-vr'; Title = 'Forza Horizon 5 VR'; Released = '2026-10-18'; Added = '' }
         @{ Id = 'forza-horizon-6-vr'; Title = 'Forza Horizon 6 VR'; Released = '2026-10-18'; Added = '' }
         @{ Id = 'ghost-of-tsushima-vr'; Title = 'Ghost of Tsushima VR'; Released = ''; Added = '' }
-        @{ Id = 'ghost-recon-wildlands-vr'; Title = 'Ghost Recon Wildlands VR'; Released = '2026-10-12'; Added = '' }
+        @{ Id = 'ghost-recon-wildlands-vr'; Title = 'Ghost Recon Wildlands VR'; Released = '2026-11-25'; Added = '' }
         @{ Id = 'ghosts-n-goblins-resurrection-vr'; Title = 'Ghosts n Goblins Resurrection VR'; Released = '2026-09-12'; Added = '' }
         @{ Id = 'ghostwire-tokyo-vr'; Title = 'Ghostwire: Tokyo VR'; Released = ''; Added = '' }
         @{ Id = 'grounded-vr'; Title = 'Grounded VR'; Released = ''; Added = '' }
@@ -301,8 +336,8 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'kunitsu-gami-path-of-the-goddess-vr'; Title = 'Kunitsu-Gami: Path of the Goddess VR'; Released = '2026-09-12'; Added = '' }
         @{ Id = 'lunistice-vr'; Title = 'Lunistice VR'; Released = '2026-01-30'; Added = '' }
         @{ Id = 'mario-kart-64-vr'; Title = 'Mario Kart 64 VR'; Released = '2026-08-20'; Added = '' }
-        @{ Id = 'mass-effect-2-le-vr'; Title = 'Mass Effect 2 LE VR'; Released = ''; Added = '' }
-        @{ Id = 'mass-effect-3-le-vr'; Title = 'Mass Effect 3 LE VR'; Released = ''; Added = '' }
+        @{ Id = 'mass-effect-2-le-vr'; Title = 'Mass Effect 2 LE VR'; Released = '2026-11-21'; Added = '' }
+        @{ Id = 'mass-effect-3-le-vr'; Title = 'Mass Effect 3 LE VR'; Released = '2026-11-21'; Added = '' }
         @{ Id = 'mega-man-star-force-legacy-vr'; Title = 'Mega Man Star Force Legacy VR'; Released = '2026-09-12'; Added = '' }
         @{ Id = 'mirage-feathers-vr'; Title = 'Mirage Feathers VR'; Released = ''; Added = '' }
         @{ Id = 'mirrors-edge-catalyst-vr'; Title = "Mirror's Edge Catalyst VR"; Released = '2026-10-20'; Added = '2026-10-21' }
@@ -311,17 +346,23 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'monster-hunter-wilds'; Title = 'Monster Hunter Wilds'; Released = '2026-09-12'; Added = '' }
         @{ Id = 'moto-rush-reborn-vr'; Title = 'Moto Rush Reborn VR'; Released = ''; Added = '' }
         @{ Id = 'muck-vr'; Title = 'Muck VR'; Released = '2024-06-28'; Added = '2026-09-07' }
+        @{ Id = 'nfsmw-2005-immersion-vr'; Title = 'Need for Speed: Most Wanted (2005) VR – Immersion Pack'; Released = '2026-10-28'; Added = '2026-11-17' }
+        @{ Id = 'nfsmw-2005-nexus-vr'; Title = 'Need for Speed: Most Wanted (2005) VR – underskincho'; Released = ''; Added = '2026-11-17' }
+        @{ Id = 'nfs-hot-pursuit-remastered-vr'; Title = 'Need for Speed: Hot Pursuit Remastered VR'; Released = '2026-10-11'; Added = '2026-11-19' }
+        @{ Id = 'nfsmw-2012-sqofer-vr'; Title = 'Need for Speed: Most Wanted (2012) VR – sqofer'; Released = '2026-10-21'; Added = '2026-11-17' }
         @{ Id = 'new-star-gp-vr'; Title = 'New Star GP VR'; Released = ''; Added = '' }
         @{ Id = 'no-one-lives-forever-2-vr'; Title = 'No One Lives Forever 2 VR'; Released = '2018-02-13'; Added = '' }
         @{ Id = 'nuclear-option-vr'; Title = 'Nuclear Option VR'; Released = '2026-09-09'; Added = '2026-09-03' }
     @{ Id = 'oblivion-2006-vr'; Title = 'Oblivion (2006)'; Released = '2026-10-16'; Added = '2026-09-21' }
         @{ Id = 'onimusha-2-vr'; Title = 'Onimusha 2 VR'; Released = '2026-09-12'; Added = '' }
+        @{ Id = 'ori-blind-forest-vr'; Title = 'Ori and the Blind Forest: Definitive Edition VR'; Released = '2026-11-12'; Added = '2026-11-17' }
         @{ Id = 'outbound-vr'; Title = 'Outbound VR'; Released = '2026-08-29'; Added = '' }
         @{ Id = 'outlast-vr'; Title = 'Outlast VR'; Released = '2026-10-22'; Added = '' }
         @{ Id = 'outlast-2-vr'; Title = 'Outlast 2 VR'; Released = '2026-09-14'; Added = '2026-09-25' }
         @{ Id = 'paperklay-vr'; Title = 'Paperklay VR'; Released = ''; Added = '' }
         @{ Id = 'paranoia-place-vr'; Title = 'Paranoia Place VR'; Released = ''; Added = '' }
-        @{ Id = 'pragmata-vr'; Title = 'Pragmata VR'; Released = '2026-11-08'; Added = '' }
+        @{ Id = 'persona-5-royal-vr'; Title = 'Persona 5 Royal VR'; Released = '2026-11-05'; Added = '2026-11-17' }
+        @{ Id = 'pragmata-vr'; Title = 'Pragmata VR'; Released = '2026-11-23'; Added = '' }
         @{ Id = 'rebel-galaxy-vr'; Title = 'Rebel Galaxy VR'; Released = '2026-08-15'; Added = '' }
         @{ Id = 'retrowave-2-vr'; Title = 'Retrowave 2 VR'; Released = '2026-08-25'; Added = '' }
         @{ Id = 'ring-racers-vr'; Title = 'Ring Racers VR'; Released = '2026-08-20'; Added = '' }
@@ -333,7 +374,7 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'skate-story-vr'; Title = 'Skate Story VR'; Released = ''; Added = '' }
         @{ Id = 'sonic-p-06-vr'; Title = 'Sonic P-06 VR'; Released = '2024-12-11'; Added = '' }
         @{ Id = 'sonic-robo-blast-2-vr'; Title = 'Sonic Robo Blast 2 VR'; Released = '2026-08-20'; Added = '' }
-        @{ Id = 'snowrunner-vr'; Title = 'SnowRunner VR'; Released = '2026-11-04'; Added = '2026-09-09' }
+        @{ Id = 'snowrunner-vr'; Title = 'SnowRunner VR'; Released = '2026-11-11'; Added = '2026-09-09' }
         @{ Id = 'spiderman-2-vr'; Title = 'Spiderman 2 VR'; Released = ''; Added = '' }
         @{ Id = 'spiderman-miles-morales-vr'; Title = 'Spiderman Miles Morales VR'; Released = ''; Added = '' }
         @{ Id = 'spiderman-remastered'; Title = 'Spiderman Remastered'; Released = ''; Added = '' }
@@ -364,12 +405,11 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'witcher-3-vr'; Title = 'Witcher 3 VR'; Released = '2026-10-04'; Added = '' }
         @{ Id = 'wreckfest-2-vr'; Title = 'Wreckfest 2 VR'; Released = '2026-10-28'; Added = '2026-10-28' }
         @{ Id = 'wreckfest-vr'; Title = 'Wreckfest VR'; Released = '2026-10-31'; Added = '2026-10-28' }
-        @{ Id = 'x4-foundations-vr'; Title = 'X4: Foundations VR'; Released = '2026-11-01'; Added = '2026-10-02' }
+        @{ Id = 'x4-foundations-vr'; Title = 'X4: Foundations VR'; Released = '2026-11-26'; Added = '2026-10-02' }
         @{ Id = 'yooka-laylee-vr'; Title = 'Yooka-Laylee VR'; Released = '2017-04-18'; Added = '' }
     )
     External = @(
         @{ Id = 'crysis-vr'; Title = 'Crysis VR'; Released = '2026-02-04'; Added = '' }
-        @{ Id = 'dead-space-2008-vr'; Title = 'Dead Space (2008) VR'; Released = '2026-11-07'; Added = '2026-11-08' }
         @{ Id = 'dolphin-vr-redux'; Title = 'Dolphin VR + ReduX'; Released = ''; Added = '' }
         @{ Id = 'fallout-4-vr'; Title = 'Fallout 4 VR'; Released = '2026-09-13'; Added = '' }
         @{ Id = 'far-cry-vr'; Title = 'Far Cry VR'; Released = '2023-11-21'; Added = '' }

@@ -100,7 +100,7 @@ if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
 $newRows = @("Action`tRelativePath`tInstalledSha256")
 New-Item -ItemType Directory -Path $targetTracks -Force | Out-Null
 foreach ($file in $trackFiles) {
-    $relative = $file.FullName.Substring($sourceTracks.TrimEnd('\').Length).TrimStart('\')
+    $relative = $file.FullName.Substring($sourceTracks.TrimEnd('\').Length).TrimStart('\','/')
     $target = Join-Path $targetTracks $relative
     $targetParent = Split-Path -Parent $target
     if (-not (Test-Path -LiteralPath $targetParent)) { New-Item -ItemType Directory -Path $targetParent -Force | Out-Null }
@@ -129,7 +129,7 @@ foreach ($file in $trackFiles) {
     $newRows += "$action`t$gameRelative`t$(Get-RacerSha256 $target)"
 }
 foreach ($file in $trackFiles) {
-    $relative = $file.FullName.Substring($sourceTracks.TrimEnd('\').Length).TrimStart('\')
+    $relative = $file.FullName.Substring($sourceTracks.TrimEnd('\').Length).TrimStart('\','/')
     if (-not (Test-Path -LiteralPath (Join-Path $targetTracks $relative) -PathType Leaf)) { throw "Track copy verification failed: $relative" }
 }
 [IO.File]::WriteAllLines($manifestPath, [string[]]$newRows, (New-Object Text.UTF8Encoding($false)))

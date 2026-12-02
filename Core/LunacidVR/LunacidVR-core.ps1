@@ -147,7 +147,7 @@ function Copy-MergeWithBackup {
     $backups = 0
     $items = Get-ChildItem -LiteralPath $Source -Recurse -File -ErrorAction Stop
     foreach ($item in $items) {
-        $rel  = $item.FullName.Substring($Source.Length).TrimStart('\')
+        $rel  = $item.FullName.Substring($Source.Length).TrimStart('\','/')
         $dest = Join-Path $Target $rel
         $destDir = Split-Path -Parent $dest
         if (-not (Test-Path -LiteralPath $destDir)) {

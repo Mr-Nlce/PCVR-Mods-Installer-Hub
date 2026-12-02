@@ -1,5 +1,36 @@
 ﻿@{
     Games = @{
+        'modern-warfare-remastered-vr' = @{AppIds=@('393080');InstallerFolders=@('MWRVR');Files=@('h1_sp64_ship.exe');FileSets=@(@{Files=@('h1_sp64_ship.exe')})}
+        'darkwatch-darker-vr' = @{AppIds=@();InstallerFolders=@('DarkwatchDarkerVR');Files=@('GameData\runtime\assets\packfile.pck','GameData\runtime\assets\audio.pck');FileSets=@(@{Files=@('GameData\runtime\assets\packfile.pck','GameData\runtime\assets\audio.pck')})}
+        'blood-dragon-vr' = @{AppIds=@('233270');InstallerFolders=@('BloodDragonVR');Files=@('bin\fc3_blooddragon_d3d11.exe');FileSets=@(@{Files=@('bin\fc3_blooddragon_d3d11.exe')})}
+        'borderlands-3-trilex-vr' = @{AppIds=@('397540');InstallerFolders=@('Borderlands3TrilexVR');Files=@('OakGame\Binaries\Win64\Borderlands3.exe');FileSets=@(@{Files=@('OakGame\Binaries\Win64\Borderlands3.exe')})}
+        'thief-2-darkproject-vr' = @{AppIds=@('211740');InstallerFolders=@('Thief2DarkProjectVR');Files=@('THIEF2.EXE|Thief2.exe|Thief2.EXE|thief2.exe');FileSets=@(@{Files=@('THIEF2.EXE|Thief2.exe|Thief2.EXE|thief2.exe')})}
+        'thief-gold-darkproject-vr' = @{AppIds=@('211600');InstallerFolders=@('ThiefGoldVR');Files=@('THIEF.EXE|Thief.exe|Thief.EXE|thief.exe');FileSets=@(@{Files=@('THIEF.EXE|Thief.exe|Thief.EXE|thief.exe')})}
+        'the-evil-within-2-vr' = @{AppIds=@('601430');InstallerFolders=@('TheEvilWithin2VR');Files=@('TEW2.exe');FileSets=@(@{Files=@('TEW2.exe')})}
+        'liberty-city-vr' = @{AppIds=@('12110');InstallerFolders=@('LibertyCityVR');Files=@('data/gta3.dat','models/gta3.img');FileSets=@(@{Files=@('data/gta3.dat','models/gta3.img')});ConfiguredRoots=@(@{Root='Runtime';File='pcvrhub-liberty-launch.json';Format='JSON';Section='';Key='Original';ValueType='Directory'})}
+        'fear-perseus-mandate-neuroloc-vr' = @{ AppIds=@('21120','21090'); InstallerFolders=@('FearPerseusMandateVR'); Files=@('FEARXP2.exe','FEAR_XP.Arch00|FEARM_XP.Arch00|FEARA_XP.Arch00|FEARL_XP.Arch00|FEARE_XP.Arch00') }
+
+        'fear-extraction-point-neuroloc-vr' = @{ AppIds=@('21110','21090'); InstallerFolders=@('FearExtractionPointVR'); Files=@('FEARXP.exe','FEAR_XP.Arch00|FEARA_XP.Arch00|FEARL_XP.Arch00|FEARE_XP.Arch00') }
+
+        'fear-neuroloc-vr' = @{ AppIds=@('21090'); InstallerFolders=@('FearNeuroLocVR'); Files=@('FEAR.exe','FEAR.Arch00|FEARA.Arch00|FEARL.Arch00|FEARE.Arch00|FEAR_1.Arch00|FEARA_1.Arch00|FEARL_1.Arch00|FEARE_1.Arch00|FEAR_2.Arch00|FEARA_2.Arch00|FEARL_2.Arch00|FEARE_2.Arch00|FEAR_3.Arch00|FEARA_3.Arch00|FEARL_3.Arch00|FEARE_3.Arch00|FEAR_4.Arch00|FEARA_4.Arch00|FEARL_4.Arch00|FEARE_4.Arch00|FEAR_5.Arch00|FEARA_5.Arch00|FEARL_5.Arch00|FEARE_5.Arch00|FEAR_6.Arch00|FEARA_6.Arch00|FEARL_6.Arch00|FEARE_6.Arch00|FEAR_7.Arch00|FEARA_7.Arch00|FEARL_7.Arch00|FEARE_7.Arch00|FEAR_8.Arch00|FEARA_8.Arch00|FEARL_8.Arch00|FEARE_8.Arch00') }
+
+        'transformers-war-for-cybertron-vr' = @{ AppIds=@('42650'); InstallerFolders=@('TransformersWFCVR'); Files=@('Binaries\TWFC.exe'); FileSets=@(@{Files=@('Binaries\TWFC.exe')}) }
+        'mgs2-pcvr' = @{ AppIds=@('2131640'); InstallerFolders=@('MGS2PCVR'); Files=@('METAL GEAR SOLID2.exe') }
+
+        'flatout-2-vr' = @{AppIds=@('2990'); InstallerFolders=@('FlatOut2VR'); Files=@('FlatOut2.exe','data.bfs|fo2a.bfs'); FileSets=@(@{Files=@('FlatOut2.exe','data.bfs|fo2a.bfs')})}
+        'twisted-tower-vr' = @{AppIds=@('1575990'); InstallerFolders=@('TwistedTowerVR'); Files=@('Twisted Tower.exe','GameAssembly.dll'); FileSets=@(@{Files=@('Twisted Tower.exe','GameAssembly.dll')})}
+        'batman-arkham-knight-vr' = @{AppIds=@('208650'); InstallerFolders=@('ArkhamKnightVR'); Files=@('Binaries\Win64\BatmanAK.exe'); FileSets=@(@{Files=@('Binaries\Win64\BatmanAK.exe')})}
+        'world-at-war-worldwarvr' = @{AppIds=@(); InstallerFolders=@('WorldWarVRPortable'); Files=@('CoDWaW.exe','main\iw_00.iwd'); FileSets=@(@{Files=@('CoDWaW.exe','main\iw_00.iwd')})}
+        'bf2142-vr' = @{AppIds=@(); InstallerFolders=@('BF2142VR'); Files=@('BF2142.exe','mods\bf2142\Objects\Weapons_client.zip'); FileSets=@(@{Files=@('BF2142.exe','mods\bf2142\Objects\Weapons_client.zip')})}
+        'wind-waker-hd-vr' = @{ AppIds=@(); InstallerFolders=@('WindWakerHDVR'); Files=@('data\install.json','data\bin\wwhd.exe') }
+        'nfsmw-2005-immersion-vr' = @{ AppIds=@(); InstallerFolders=@('NFSMW2005ImmersionVR'); Files=@('speed.exe','GLOBAL\GLOBALB.LZC') }
+        'nfsmw-2012-sqofer-vr' = @{ AppIds=@('1262560'); InstallerFolders=@('NFSMW2012VR'); Files=@('NFS13.exe') }
+        'nfsmw-2005-nexus-vr' = @{ AppIds=@(); InstallerFolders=@('NFSMW2005NexusVR'); Files=@('speed.exe','GLOBAL\GLOBALB.LZC') }
+        'moon-sweepers-vr' = @{ AppIds=@('5335510'); InstallerFolders=@('MoonSweepersVR'); Files=@('MoonSweepers.exe','GameAssembly.dll') }
+        'ori-blind-forest-vr' = @{ AppIds=@('387290'); InstallerFolders=@('OriVR'); Files=@('oriDE.exe','oriDE_Data\Managed\Assembly-CSharp.dll') }
+        'persona-5-royal-vr' = @{ AppIds=@('1687950'); InstallerFolders=@('Persona5RoyalVR'); Files=@('P5R.exe','CPK\BASE.CPK') }
+        'metro-exodus-vr' = @{ AppIds=@('412020'); InstallerFolders=@('MetroExodusVR'); Files=@('MetroExodus.exe','content.vfx') }
+        'x-wing-alliance-vr' = @{ AppIds=@('361670'); InstallerFolders=@('OpenXWAVR'); Files=@('XWingAlliance.exe','MISSIONS\MISSION.LST') }
         'mafia-ii-classic-vr' = @{
             AppIds=@('50130'); InstallerFolders=@('Mafia2ClassicVR')
             Files=@('pc\mafia2.exe','pc\sds\tables\tables.sds')
@@ -651,9 +682,9 @@
         'grand-theft-auto-v-vr' = @{
             AppIds = @('271590')
             InstallerFolders = @('GTAVR')
-            Files = @('GTA5.exe','x64a.rpf')
+            Files = @('GTA5.exe','x64a.rpf','common.rpf')
             FileSets = @(
-                @{ Files = @('GTA5.exe','x64a.rpf') }
+                @{ Files = @('GTA5.exe','x64a.rpf','common.rpf') }
             )
         }
         'gta-iv-vr' = @{
@@ -874,6 +905,12 @@
                 @{ Files = @('DATA/files/Race/Course/koopa_course.szs','DATA/files/Race/Course/boardcross_course.szs','DATA/sys/fst.bin') }
                 @{ Files = @('files/Race/Course/koopa_course.szs','files/Race/Course/boardcross_course.szs','sys/fst.bin') }
             )
+        }
+        'max-payne-1-vr' = @{
+            AppIds = @('12140')
+            InstallerFolders = @('MaxPayne1VR')
+            Files = @('maxpayne.exe','x_data.ras')
+            FileSets = @(@{ Files = @('maxpayne.exe','x_data.ras') })
         }
         'max-payne-2-vr' = @{
             AppIds = @('12150')
@@ -1830,6 +1867,7 @@
                 @{ Files = @('Driftwood.exe','Driftwood_Data/Managed/Assembly-CSharp.dll') }
             )
         }
+        'echo-generation-vr' = @{ AppIds=@('1072300'); InstallerFolders=@('EchoGenerationVR'); Files=@('Echo Generation.exe','Echo Generation_Data/globalgamemanagers') }
         'echo-generation-2-vr' = @{
             AppIds = @('1115990')
             InstallerFolders = @('EchoGeneration2VR')
@@ -2908,6 +2946,14 @@
             Files = @('sm64coopdx.exe','baserom.us.z64','baserom.z64')
             FileSets = @(
                 @{ Files = @(); Containers = @(@{ Directories = @('.','roms','data'); Patterns = @('*.z64','*.v64','*.n64'); Format = 'N64'; Entries = @('title/SUPER MARIO 64','cartridge/NSME|cartridge/NSMP|cartridge/NSMJ') }) }
+            )
+        }
+        'metroid-prime-2-vr' = @{
+            InstallerFolders = @('MetroidPrime2VR')
+            Files = @()
+            ConfiguredRoots = @(@{Root='Runtime';File='user/primedgun_launcher.ini';Format='INI';Section='General';Key='selected_disc';ValueType='File';RuntimeFiles=@('PrimedGunEchoes.exe','metroid_prime2_port.exe')})
+            FileSets = @(
+                @{Files=@();Containers=@(@{Directories=@('.','ROM','roms','game');Patterns=@('*.iso','*.gcm','*.rvz','*.wia','*.gcz','*.ciso','*.wbfs');Format='NINTENDO_DISC';Entries=@('disc/G2ME01|disc/G2MP01|disc/R3ME01|disc/R3MP01','system/gamecube|system/wii')})}
             )
         }
         'metroid-prime-vr' = @{

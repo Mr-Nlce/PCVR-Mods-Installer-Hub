@@ -32,22 +32,33 @@ function Get-PublisherVRTestContext {
     }
     return $c
 }
+function Get-MissingPublisherVRGameFiles($Profile,[string]$Root) {
+    foreach ($group in $Profile.Base) {
+        $found = $false
+        foreach ($name in ($group -split '\|')) {
+            if ($Root -and (Test-Path -LiteralPath (Join-Path $Root $name) -PathType Leaf)) {
+                $found = $true
+                break
+            }
+        }
+        if (-not $found) { $group }
+    }
+}
 function Test-PublisherVRGame($Profile,[string]$Root) {
-    if(-not $Root){return $false}
-    foreach($name in $Profile.Base){if(-not(Test-Path -LiteralPath (Join-Path $Root $name) -PathType Leaf)){return $false}}
-    return $true
+    return $Root -and -not @(Get-MissingPublisherVRGameFiles $Profile $Root).Count
 }
 function Get-PublisherVRGame($Profile,$Test) {
     if($Test){if(-not(Test-PublisherVRGame $Profile $Test.Game)){throw 'The isolated base game is incomplete.'};return [string]$Test.Game}
     $saved=Get-PCVRRememberedGameFolder -GameId $Profile.Id -StateNames @('installed_path','user_located') -ProbeFiles $Profile.Base
     if(Test-PublisherVRGame $Profile $saved){return $saved}
-    try{$steam=Find-SteamGameFolder -AppId $Profile.App -SteamFolderNames @($Profile.Folder) -ProbeExe $Profile.Exe -HubGameId $Profile.Id;if(Test-PublisherVRGame $Profile $steam){return $steam}}catch{}
+    try{$steam=Find-SteamGameFolder -AppId $Profile.App -SteamFolderNames @($Profile.Folder) -ProbeExe $Profile.Exe -HubGameId $Profile.Id -GogNames @($Profile.GogNames | Where-Object { $_ });if(Test-PublisherVRGame $Profile $steam){return $steam}}catch{}
     if($Profile.Key -eq 'DeadSpace2'){
         foreach($path in @('C:\Program Files\EA Games\Dead Space 2','C:\Program Files (x86)\Origin Games\Dead Space 2')){if(Test-PublisherVRGame $Profile $path){return $path}}
     }
-    $picked=Get-GameFolderInteractive -GameName $Profile.Folder -ProbeFile $Profile.Exe
+    $picked=Get-GameFolderInteractive -GameName $Profile.Folder -ProbeFile $Profile.Exe -HubGameId $Profile.Id
+    if ($picked -eq 'skip') { throw 'Game folder selection skipped.' }
     if(-not(Test-PublisherVRGame $Profile $picked)){
-        $missing=@($Profile.Base|Where-Object{-not $picked -or -not(Test-Path -LiteralPath (Join-Path $picked $_) -PathType Leaf -ErrorAction SilentlyContinue)})
+        $missing=@(Get-MissingPublisherVRGameFiles $Profile $picked)
         throw ("Required game files were not found: "+($missing -join ', ')+"`n  Checked folder: "+$picked+"`n  Choose the installed game folder containing "+$Profile.Exe+' and its game data.')
     }
     [void](Save-HubRememberedGameFolder -GameId $Profile.Id -Title $Profile.Title -GameDir $picked -ProbeFiles $Profile.Base -UserSelected)
@@ -116,14 +127,26 @@ function Get-PublisherVRArchive([string]$Repo,[string[]]$Patterns,[string]$Label
 }
 function Expand-PublisherVRArchive($Archive,[string]$Destination) {
     $safe=Test-ZipArchiveEntrySafety -ArchivePath $Archive.Path -DestinationFolder $Destination
-    if(-not $safe.Safe -or -not $safe.Inspectable){throw ('The ZIP cannot be safely extracted: '+$safe.Reason)}
+    if(-not $safe.Inspectable){throw 'The publisher ZIP could not be read. Download it again or choose a readable ZIP from the official release.'}
+    if(-not $safe.Safe){throw ('The publisher ZIP contains an unsafe path: '+$safe.Entry+'. Choose the official publisher ZIP before retrying.')}
     Write-Host '  Inspecting and extracting the publisher package; this may take a few seconds.' -ForegroundColor Cyan
     if((Expand-ArchiveOrFallback -ArchivePath $Archive.Path -DestinationFolder $Destination -Label 'Publisher package' -AllowSkip:$false -QuietProgress) -ne 'ok'){throw 'The publisher ZIP could not be extracted.'}
     return $Destination
 }
 function Find-PublisherVRPayload([string]$Root,[string]$Required) {
-    foreach($path in @($Root)+@(Get-ChildItem -LiteralPath $Root -Directory -Recurse|Select-Object -ExpandProperty FullName)){
-        if(Test-Path -LiteralPath (Join-Path $path $Required) -PathType Leaf){return $path}
+    if([IO.Path]::DirectorySeparatorChar -eq '\'){
+        $scanRoot=ConvertTo-PCVROwnedIOPath $Root -Force
+        foreach($path in @($scanRoot)+@(Get-ChildItem -LiteralPath $scanRoot -Directory -Recurse|Select-Object -ExpandProperty FullName)){
+            if([IO.File]::Exists([IO.Path]::Combine($path,$Required.Replace('/','\')))){
+                if($path.StartsWith('\\?\UNC\',[StringComparison]::OrdinalIgnoreCase)){return ('\\'+$path.Substring(8))}
+                if($path.StartsWith('\\?\')){return $path.Substring(4)}
+                return $path
+            }
+        }
+    }else{
+        foreach($path in @($Root)+@(Get-ChildItem -LiteralPath $Root -Directory -Recurse|Select-Object -ExpandProperty FullName)){
+            if(Test-Path -LiteralPath (Join-Path $path $Required) -PathType Leaf){return $path}
+        }
     }
     throw ('Publisher package is missing required file '+$Required)
 }
@@ -163,10 +186,18 @@ function Set-AmongSleepConfigUpdatePlan($Group,[string]$Version) {
         }
         $backupRoot=Join-Path $Group.Root ('.pcvrhub_'+$Group.Identity+'_settings_backups\'+(Get-Date -Format 'yyyyMMdd-HHmmssfff')+'-'+[guid]::NewGuid().ToString('N'))
         $backup=Join-OwnedRelativePath $backupRoot $relative
-        [void][IO.Directory]::CreateDirectory((Split-Path $backup -Parent))
-        Copy-Item -LiteralPath $target -Destination $backup -ErrorAction Stop
-        if((Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash -ne $currentHash){throw ('The settings backup could not be verified: '+$relative)}
-        $Group.SettingsBackups+=@($backup)
+        # Preserve the existing explicit Y decision and backup location. The
+        # generated suffix can exceed MAX_PATH even when the game path is usable.
+        $backupIo=$backup
+        if([IO.Path]::DirectorySeparatorChar -eq '\' -and $backup.Length -ge 248 -and -not $backup.StartsWith('\\?\')){
+            $backupIo=if($backup.StartsWith('\\')){'\\?\UNC\'+$backup.Substring(2)}else{'\\?\'+$backup}
+        }
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($backupIo))
+        [IO.File]::Copy($target,$backupIo,$false)
+        $stream=[IO.File]::OpenRead($backupIo);$sha=[Security.Cryptography.SHA256]::Create()
+        try{$copiedHash=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')}finally{$stream.Dispose();$sha.Dispose()}
+        if($copiedHash -ne $currentHash){throw ('The settings backup could not be verified: '+$relative)}
+        $Group.SettingsBackups+=@($backupIo)
         $Group.ReplaceChanged+=@($relative)
         Write-Host ('  [OK] Settings backed up: '+$backup) -ForegroundColor Green
     }
@@ -276,9 +307,27 @@ function Invoke-PublisherVRSetup([string]$Key,[string]$InstallerFolder) {
                 $groups+=$markerGroup
             }
         }elseif($Key -eq 'AmongSleep'){
-            $stage=Find-PublisherVRPayload $expanded 'winhttp.dll'
+            $plugin='BepInEx\plugins\ATSVR\ATSVR.dll'
+            $stage=Find-PublisherVRPayload $expanded $plugin
+            $menuVersion=''
+            if(-not(Test-Path -LiteralPath (Join-Path $stage 'winhttp.dll') -PathType Leaf)){
+                $patchPlugin=Join-Path $stage $plugin
+                # Read the serialized BepInPlugin version without loading or running the DLL.
+                $metadata=[Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($patchPlugin))
+                $attribute=[regex]::Match($metadata,'\x01\x00\x10amongthesleep\.vr\x12Among the Sleep VR(?<length>[\x05-\x1f])(?<version>\d+(?:\.\d+)+)\x00\x00')
+                if($attribute.Success -and [int][char]$attribute.Groups['length'].Value -eq $attribute.Groups['version'].Length){
+                    $menuVersion='v'+$attribute.Groups['version'].Value
+                }else{
+                    $menuVersion=$a.Tag
+                }
+                Write-Host '  The menu update includes the VR plugin. Setup will also download the complete base package.' -ForegroundColor Cyan
+                $base=Get-PublisherVRArchive $p.Repo @('(?i)^AmongtheSleepVR(?!.*menu).*\.zip$') 'Among the Sleep VR base' $work $test 'Base'
+                $stage=Find-PublisherVRPayload (Expand-PublisherVRArchive $base (Join-Path $work 'base')) 'winhttp.dll'
+                Copy-Item -LiteralPath $patchPlugin -Destination (Join-Path $stage $plugin) -Force
+            }
             $cfg=[IO.File]::ReadAllText((Join-Path $stage 'BepInEx\config\amongthesleep.vr.cfg'))
             if($cfg -notmatch '(?im)^## Settings file was created by plugin Among the Sleep VR v(\d+(?:\.\d+)+)'){throw 'The publisher package does not identify its plugin version.'};$version='v'+$Matches[1]
+            if($menuVersion){$version=$menuVersion}
             if(Test-Path -LiteralPath (Join-Path $game 'GameAssembly.dll')){throw 'This mod needs the 32-bit Mono game; IL2CPP is not supported.'}
             $groups+=New-PublisherVRGroup $game $stage $p.Identity $p.Required @('doorstop_config.ini')
         }elseif($Key -eq 'BloodWest'){
@@ -365,7 +414,13 @@ function Invoke-PublisherVRSetup([string]$Key,[string]$InstallerFolder) {
         Write-Host '  1. Use Start in VR in the Hub.' -ForegroundColor Green
         if($Key -eq 'DeadSpace2'){Write-Host ('  Start SteamVR first. Alternative: start Dead Space 2 through '+$route+'.') -ForegroundColor White;Write-Host '  In game: Settings > VR Settings. Keep your VR resolution reasonable; this mod is still CPU-limited.' -ForegroundColor Yellow}
         elseif($Key -eq 'Balatro'){Write-Host '  The Hub starts the VR client and Balatro through Steam. Alternative: use the Balatro VR desktop shortcut.' -ForegroundColor White;Write-Host '  If the client says Waiting for Balatro, open Mods in Balatro and enable Balatro in VR.' -ForegroundColor Yellow;Write-Host '  Low FPS: VR Menu > Performance Mode, or Background > Black.' -ForegroundColor White}
-        elseif($Key -eq 'AmongSleep'){Write-Host '  Start your OpenXR runtime first. Alternative: launch Among the Sleep through Steam.' -ForegroundColor White;Write-Host '  At the main menu, hold right stick click to recenter at toddler height.' -ForegroundColor Cyan;Write-Host '  Hold Y + left stick click for VR settings. If VR stays flat, see the guided D3D11 launch-option step in Help.' -ForegroundColor Yellow}
+        elseif($Key -eq 'AmongSleep'){
+            Write-Host '  Start your OpenXR runtime first. Alternative: launch Among the Sleep through Steam.' -ForegroundColor White
+            Write-Host '  At the main menu, hold right stick click to recenter at toddler height.' -ForegroundColor Cyan
+            if($menuVersion){Write-Host '  The new VR settings shortcut defaults to holding Y for two seconds.' -ForegroundColor Yellow}
+            else{Write-Host '  Hold Y + left stick click for VR settings.' -ForegroundColor Yellow}
+            Write-Host '  If VR stays flat, see the guided D3D11 launch-option step in Help.' -ForegroundColor Yellow
+        }
         else{Write-Host '  Start your OpenXR runtime first. Alternative: launch Blood West through Steam.' -ForegroundColor White;Write-Host '  Hold both stick clicks for 1.2 seconds to open VR settings. Menus use controller buttons.' -ForegroundColor Cyan}
         if($Key -eq 'AmongSleep'){
             Write-Host ''

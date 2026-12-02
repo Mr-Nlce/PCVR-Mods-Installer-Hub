@@ -104,8 +104,7 @@ Write-Header
 Write-Host " DawnVR by TrevTV adds VR support to Life is Strange: Before the" -ForegroundColor White
 Write-Host " Storm (Original or Remastered). Bundles MelonLoader 0.5.7" -ForegroundColor White
 Write-Host " (required - no other version works)." -ForegroundColor White
-Write-Host "  Unsigned VR files can trigger antivirus warnings. If required files" -ForegroundColor Gray
-Write-Host "  are missing, setup will stop and offer recovery without claiming why." -ForegroundColor Gray
+Show-AntivirusNotice
 Write-Host ""
 Write-Step 1 4 "Choose Your Game Edition"
 

@@ -357,12 +357,12 @@ $window.Add_ContentRendered({
         if ($global:HubLoadStart) {
             $secs = ([DateTime]::UtcNow - $global:HubLoadStart).TotalSeconds
             if ($secs -gt 0.5 -and $secs -lt 300) {
-                Set-Content -Path (Join-Path $startupTemp "PCVRHub_lastload.txt") -Value ([string]([Math]::Round($secs, 2))) -ErrorAction SilentlyContinue
+                Set-Content -LiteralPath (Join-Path $startupTemp "PCVRHub_lastload.txt") -Value ([string]([Math]::Round($secs, 2))) -ErrorAction SilentlyContinue
             }
         }
     } catch { }
     try {
-        Set-Content -Path (Join-Path $startupTemp "PCVRHub_ready.flag") -Value "1" -ErrorAction SilentlyContinue
+        Set-Content -LiteralPath (Join-Path $startupTemp "PCVRHub_ready.flag") -Value "1" -ErrorAction SilentlyContinue
         Write-HubTiming "window activated; launcher ready signal written"
     } catch { }
     try {
@@ -703,6 +703,17 @@ try {
     })
 } catch {}
 
+$window.Add_ContentRendered({
+    if ($script:HubGameShortcutRepairStarted -or $env:PCVR_HUB_TEST_MODE -eq '1') { return }
+    $script:HubGameShortcutRepairStarted = $true
+    try {
+        $repair = Join-Path $PSScriptRoot 'Repair-GameShortcuts.ps1'
+        $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+        Start-Process -FilePath $powershell -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "' + $repair + '"') -ErrorAction Stop
+    } catch {
+        Write-HubTiming ('Desktop shortcut repair could not start. ' + $_.Exception.Message)
+    }
+})
 $window.ShowDialog() | Out-Null
 
 try { Complete-FavoriteSave } catch { }

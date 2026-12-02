@@ -4,13 +4,38 @@
 
 ## About the Game
 
-Two independent VR setups for your own copy of Grand Theft Auto V
-Legacy. The current GTAVR by DeployAbi is option 1 and adds motion
-controls. The older R.E.A.L. r7 + VRV patcher remains available as
-option 2 for existing users and gamepad play. This entry is not for
-GTA V Enhanced.
+Explore Los Santos and play the GTA V story with motion controllers. Both mods require GTA V Legacy.
 
-## Option 1 - Current GTA V Legacy - GTAVR by DeployAbi (recommended)
+## Option 1 - GTAVXR by LVL
+
+**GTA V Legacy 1.0.3889.0, 64-bit Windows and Story Mode.** GTAVXR supports OpenXR and SteamVR. The Suite includes the VR payload and manages installation, updates and VR profiles.
+
+1. Choose **GTAVXR** in the Hub. Press Enter to get the latest stable Suite from GitHub. If the download fails, the recovery menu can open GitHub and accept the official EXE by drag-and-drop.
+2. Press Enter to open the Suite. Approve the Windows administrator prompt (UAC) with your current Windows account.
+3. Choose the Legacy game folder containing GTA5.exe. You can put **Suite data** on another drive. For an update, select your existing Suite library to keep your profiles and saves.
+4. Click **Install GTAVXR** or **Update GTAVXR**. Close the administrator Suite when it finishes so the Hub can confirm the installation.
+5. Select **Start GTAVXR** in the Hub to open the Suite normally. In **Settings > Headset > Change**, choose your runtime or use **Automatic**. Connect the headset, select a Story Mode profile and click **Play**.
+
+### GTAVXR controls
+
+| Button | Action |
+|---|---|
+| [[Left Stick]] | Move on foot |
+| [[Right Stick]] | Turn on foot |
+| [[Left Menu]] | Open the VR menu on OpenXR and recenter from the menu |
+| [[Left Stick Click]] + [[Right Stick Click]] or [[F9]] | Open or close the VR menu in SteamVR |
+| [[F10]] | Toggle VR while the game window has focus |
+| [[Y]] | Enter or exit a vehicle |
+| [[Right Stick Click]] twice | Switch the driving camera |
+| [[Grip]] over either shoulder | Hold for the weapon wheel or tap to draw or holster |
+| [[Trigger]] on the weapon hand | Fire |
+| [[B]] | Quick reload in Quick mode |
+
+Version **1.0.5** adds Stereo Theatre for supported Story cutscenes; change it under **VR Menu > Settings > Camera > Cutscenes**. Center both sticks, press [[Left Stick Click]] + [[Right Stick Click]] within about 0.1 seconds, then release: this recenters outside SteamVR and toggles the VR menu on SteamVR. Separate clicks retain their normal actions. The Suite repairs incomplete runtime inventories through **Check files** or **Update GTAVXR**. [1.0.5 release notes](https://github.com/LVL-VR/GTAVXR/releases/tag/v1.0.5).
+
+Use the publisher's controls guide for calibration, rebinding and realistic reloads.
+
+## Option 2 - GTAVR by DeployAbi
 
 This is the current-build route now published on [DeployAbi's GitHub releases](https://github.com/DeployAbi/GTAVR/releases).
 The Hub follows the prerelease channel so its update indicator tracks the
@@ -72,7 +97,7 @@ author launcher contains the VR payload and obtains its own prerequisites.
 
 ### Playing and controls
 
-Use Play GTAVR Motion on the game page. The Hub parks the older R.E.A.L.
+Use **Play DeployAbi** on the game page. The Hub parks the older R.E.A.L.
 hooks, enables DeployAbi and opens the same author launcher. Click Play
 Story Mode there.
 
@@ -101,99 +126,19 @@ The author app stores its settings and logs in `%LOCALAPPDATA%\GTAVR`. This
 is behavior of the external mod launcher, not a relocation of the portable
 Hub's own data.
 
-## Option 2 - R.E.A.L. r7 plus VRV patcher (older alternative)
-
-This route installs Luke Ross's R.E.A.L. r7, ScriptHookV and a community
-VRV compatibility patcher. It is retained for existing setups and offers a
-gamepad/OpenXR launcher plus the former optional `GTAVR.asi` motion overlay.
-Compatibility depends on the exact GTA V Legacy build; option 1 is the
-recommended current route.
-
-### Requirements and installation
-
-- Start GTA V Legacy once into Story Mode and close it before installing.
-- The installer downloads ScriptHookV and the newest SanguShellz VRV patcher,
-  with Francisco Manzanilla's pinned build as the antivirus fallback.
-- It runs `RealConfig.bat`, lets you choose a graphics preset and locks the
-  generated `settings.xml` read-only so GTA cannot immediately replace the
-  square VR resolution.
-- The optional older motion overlay is downloaded manually and contributes
-  only `GTAVR.asi`; its incompatible `openvr_api.dll` is not copied.
-
-### R.E.A.L. launch choices
-
-- Play R.E.A.L. Gamepad selects OpenXR (`VRAPI = 3`) and parks the old
-  motion overlay.
-- Play R.E.A.L. Motion selects OpenVR (`VRAPI = 2`) and enables
-  `GTAVR.asi`. This older overlay remains work in progress.
-
-For R.E.A.L., turn off Steam's Use Desktop Game Theatre while SteamVR is
-active option. Aiming is normally head-driven. Shake your head briefly from
-side to side to recenter; in a vehicle, the look-behind action realigns the
-car view.
-
-R.E.A.L. hotkeys are disabled at startup. Press [[F11]] once to enable them:
-
-| Button | Action |
-|---|---|
-| [[F11]] | Enable or disable R.E.A.L. hotkeys |
-| [[Num /]] | Recenter headset |
-| [[Num 0]] | Toggle position tracking |
-| [[Num 2]] | Toggle alternate-eye stereo |
-| [[Num .]] | Change zoom override |
-| [[T]] | Select dominant aiming eye |
-| [[Y]] | Change heading control |
-| [[U]] | Toggle pitch control |
-| [[I]] | Toggle decoupled third-person camera |
-| [[End]] | Toggle vehicle-view gyro stabilization |
-
-## Switching when both setups are installed
-
-Both generations may remain on disk. Use only the Hub's named play buttons:
-
-- Selecting GTAVR Motion renames `RealVR.asi` and `GTAVR.asi` to their
-  reversible `.off` forms, then removes the author's `gtavr.disabled` marker.
-- Selecting either R.E.A.L. mode restores `RealVR.asi` and creates
-  `gtavr.disabled`, the inert marker recognized by DeployAbi's own loader.
-- Nothing is deleted while switching. A running `GTA5.exe` blocks the change,
-  so two hook generations can never be changed under a live game process.
-
-Launching `PlayGTAV.exe` or GTA directly bypasses this protection. When both
-mods are installed, always start the desired VR route from the Hub.
-
-## Updating
-
-DeployAbi now publishes the Setup EXE on GitHub. The Hub follows its current
-prereleases and compares that release with the installed DeployAbi version.
-A downloaded publisher EXE can be chosen directly when GitHub is unavailable.
-
-The older VRV patcher continues to resolve its GitHub release at install time.
-Its GitHub update check is scoped to `RealVR.asi`, so it cannot raise an update
-for somebody who installed only DeployAbi.
-
 ## Safe removal
 
-For DeployAbi, open
-`VRLaunch\DeployAbi\GTAVR-Setup-and-Play.exe` and use its own Uninstall
-action. It owns `gtavr_install_manifest.txt` and removes its recorded payload.
+- **GTAVXR:** Close GTA and open the Suite. Choose **Settings > GTAVXR in the game > Uninstall** to retain your VR saves and profiles. The next Hub scan clears the VR status once the Suite removes its game files. You can then delete the Hub launcher folder VRLaunch/GTAVXR if you no longer need it.
+- **DeployAbi:** Open GTAVR-Setup-and-Play.exe in VRLaunch/DeployAbi and use the publisher's **Uninstall** action.
+- Keep your GTA V Legacy game files and Rockstar saves. Use separate Legacy folders if you want to keep both VR setups available without combining their game files.
 
-For the older R.E.A.L. route, compare against its installed package and remove
-only its files: `RealVR.ini`, `RealVR.asi` or `RealVR.asi.off`, the `asi`
-folder, `RealRepo`, `RealConfig.bat` and its launch files. Restore a
-package-created `settings_ori.xml` if one exists. `ScriptHookV.dll`,
-`dinput8.dll` and `openvr_api.dll` are shared loader names; verify ownership
-before removing them. Never delete GTA V, its whole folder, saves or Rockstar
-profile data merely to remove a VR mod.
+## Links
 
-## Support and credits
+- [GTAVXR releases](https://github.com/LVL-VR/GTAVXR/releases/latest)
+- [GTAVXR installation and recovery](https://github.com/LVL-VR/GTAVXR/blob/v1.0.2/docs/INSTALLATION.md)
+- [GTAVXR controls](https://github.com/LVL-VR/GTAVXR/blob/v1.0.2/docs/VR_CONTROLS.md)
+- [DeployAbi releases](https://github.com/DeployAbi/GTAVR/releases)
 
-- Flat2VR Modding invite: https://discord.gg/uAeQkYBM4n
-- GTAVR information and support thread: https://discord.com/channels/747967102895390741/1545350924237668453
-- Official current downloads: https://github.com/DeployAbi/GTAVR/releases
-- GTAVR Setup and Play by DeployAbi / Sauce; support: https://ko-fi.com/deployabi
-- R.E.A.L. VR mod by Luke Ross: https://www.patreon.com/realvr
-- GTA-VRV-Patcher fork by SanguShellz: https://github.com/SanguShellz/GTA-VRV-Patcher
-- Original compatibility patcher by Francisco Manzanilla: https://github.com/FranciscoManzanilla/GTA-VRV-Patcher
-- ScriptHookV by Alexander Blade: https://dev-c.com/gtav/scripthookv/
+## GTAVXR Suite relaunch
 
->>> Pull off the heist, outrun the stars, and own the streets of Los Santos.
+The publisher recommends beginning your first VR session in Story Mode at **Franklin and Lamar** or later. With GTA V closed, use the Suite's update if a relaunch reports **Access is denied**. Version 1.0.5 fixes this for recently exited GTA processes. If the message persists, keep the latest Suite session log. [GTAVXR 1.0.5 notes](https://github.com/LVL-VR/GTAVXR/releases/tag/v1.0.5)

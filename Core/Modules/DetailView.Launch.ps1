@@ -3,6 +3,25 @@
 # keeps genuine custom-store overrides intact.
 . (Join-Path $PSScriptRoot 'StoreLaunch.ps1')
 . (Join-Path $PSScriptRoot 'DawnVRGame.ps1')
+. (Join-Path $PSScriptRoot 'GameShortcut.ps1')
+
+function global:Start-PCVRConfiguredRoute {
+    param([string]$Path,[string]$Arguments,[string]$Root)
+    if ([IO.Path]::GetExtension($Path) -ieq '.ps1') {
+        if ($env:PCVR_LINUX_SHIM) {
+            & $Path
+        } else {
+            $invocation = Get-PCVRGameShortcutInvocation $Path $Arguments
+            Start-Process -FilePath $invocation.FilePath -ArgumentList $invocation.Arguments -WorkingDirectory $Root -WindowStyle Hidden -ErrorAction Stop
+        }
+        return
+    }
+    if ($Arguments) {
+        Start-Process -FilePath $Path -ArgumentList $Arguments -WorkingDirectory $Root
+    } else {
+        Start-Process -FilePath $Path -WorkingDirectory $Root
+    }
+}
 
 function global:Start-HubDawnVRGame {
     param($Game,[string]$Root)
@@ -713,7 +732,7 @@ function global:Start-GameInVR {
                     $appidRelative = if ($Game.DepotSteamAppIdFile) { [string]$Game.DepotSteamAppIdFile } else { 'steam_appid.txt' }
                     $appidFile = [System.IO.Path]::Combine(([string]$depotRoot).TrimEnd([char[]]"\/"), $appidRelative.TrimStart([char[]]"\/"))
                     if (-not (Test-Path -LiteralPath $appidFile)) {
-                        try { Set-Content -Path $appidFile -Value $Game.SteamId -Encoding ASCII -NoNewline -Force } catch { }
+                        try { Set-Content -LiteralPath $appidFile -Value $Game.SteamId -Encoding ASCII -NoNewline -Force } catch { }
                     }
                 }
                 $depotWorkingDirectory = $depotRoot
@@ -725,12 +744,8 @@ function global:Start-GameInVR {
                     if ($global:window) { $global:window.WindowState = [System.Windows.WindowState]::Minimized }
                 } catch { }
                 try {
-                    if ($Game.DepotLaunchArgs) {
-                        Start-Process -FilePath $depotExe -ArgumentList $Game.DepotLaunchArgs -WorkingDirectory $depotWorkingDirectory
-                    } else {
-                        Start-Process -FilePath $depotExe -WorkingDirectory $depotWorkingDirectory
-                    }
-                } catch { }
+                    Start-PCVRConfiguredRoute $depotExe $Game.DepotLaunchArgs $depotWorkingDirectory
+                } catch { Write-HubActionFailure -Action ('Start ' + $Game.Title + ' in VR') -ErrorRecord $_ }
                 return
             }
         }
@@ -756,12 +771,8 @@ function global:Start-GameInVR {
                         if ($global:window) { $global:window.WindowState = [System.Windows.WindowState]::Minimized }
                     } catch { }
                     try {
-                        if ($Game.CurrentLaunchArgs) {
-                            Start-Process -FilePath $currentExe -ArgumentList $Game.CurrentLaunchArgs -WorkingDirectory $currentWorkingDirectory
-                        } else {
-                            Start-Process -FilePath $currentExe -WorkingDirectory $currentWorkingDirectory
-                        }
-                    } catch { }
+                        Start-PCVRConfiguredRoute $currentExe $Game.CurrentLaunchArgs $currentWorkingDirectory
+                    } catch { Write-HubActionFailure -Action ('Start ' + $Game.Title + ' in VR') -ErrorRecord $_ }
                     return
                 }
             }
@@ -786,23 +797,26 @@ function global:Start-GameInVR {
     # Start in VR (no Mode) launches whichever single mod is present, or
     # falls back to mod A when both exist.
     if ($Game.TwoMods) {
-        if ($Game.Id -eq 'mass-effect-1-le-vr') {
+        if ($Game.Id -match '^mass-effect-([123])-le-vr$') {
+            $titleNumber = [int]$Matches[1]
             try {
                 $state = $global:gameStateMap[$Game.Title]
                 $slot = if ($Mode -eq 'ModB' -or (-not $Mode -and $state -and -not $state.ModAPresent -and $state.ModBPresent)) { 'B' } else { 'A' }
                 $specific = Get-AlternativeModValue -Source $state -Name ('Mod' + $slot + 'Root')
                 $root = if ($specific) { [string]$specific } elseif ($state -and $state.GameDir) { [string]$state.GameDir } else { Read-InstalledPath -Game $Game }
-                if (-not $root -or -not [IO.File]::Exists((Join-Path $root 'Game\ME1\Binaries\Win64\MassEffect1.exe'))) { throw 'Locate Mass Effect Legendary Edition first.' }
-                $steam = $root -match '(?i)\\steamapps\\common\\'
-                $win64 = Join-Path $root 'Game\ME1\Binaries\Win64'
+                if (-not $root -or -not [IO.File]::Exists((Join-Path $root "Game\ME$titleNumber\Binaries\Win64\MassEffect$titleNumber.exe"))) { throw 'Locate Mass Effect Legendary Edition first.' }
+                $steam = $root -match '(?i)[\\/]steamapps[\\/]common[\\/]'
+                $win64 = Join-Path $root "Game\ME$titleNumber\Binaries\Win64"
                 if ($slot -eq 'A') {
                     . (Join-Path (Split-Path $PSScriptRoot -Parent) 'MassEffect1VR\MEVR-State.ps1')
                     $setup = Join-Path $win64 'ASI\MEVR-Setup.exe'
-                    if (-not (Get-MEVRInstalledVersion $root) -or -not [IO.File]::Exists($setup) -or -not [IO.File]::Exists((Join-Path $win64 'ASI\LE1MEVR.asi'))) { throw 'MEVR is incomplete. Run the Motion Controls installer to repair it.' }
+                    if (-not (Get-MEVRInstalledVersion $root $titleNumber) -or -not [IO.File]::Exists($setup) -or -not [IO.File]::Exists((Join-Path $win64 "ASI\LE${titleNumber}MEVR.asi"))) { throw 'MEVR is incomplete. Run the Motion Controls installer to repair it.' }
                     $source = if ($steam) { 'Steam' } else { 'Folder' }
-                    Start-GameProcess -FilePath $setup -Arguments ('--launch --game "{0}" --source {1}' -f $root.TrimEnd('\'),$source) -WorkingDirectory $root -Game $Game
+                    $select = if ($titleNumber -eq 1) { '' } else { " --for LE$titleNumber" }
+                    Start-GameProcess -FilePath $setup -Arguments ('--launch{2} --game "{0}" --source {1}' -f $root.TrimEnd('\','/'),$source,$select) -WorkingDirectory $root -Game $Game
                 } else {
-                    foreach ($file in @('dxgi.dll','openxr_loader.dll','MELEVR.ini')) {
+                    $rendererIni = if ($titleNumber -eq 1) { 'MELEVR.ini' } else { "MELE${titleNumber}VR.ini" }
+                    foreach ($file in @('dxgi.dll','openxr_loader.dll',$rendererIni)) {
                         if (-not [IO.File]::Exists((Join-Path $win64 $file))) { throw 'MELE-VR is incomplete or parked by MEVR. Remove MEVR or repair the Gamepad installation.' }
                     }
                     $target = if ($steam) { 'steam://rungameid/1328670' } else { Join-Path $root 'Game\Launcher\MassEffectLauncher.exe' }
@@ -810,6 +824,21 @@ function global:Start-GameInVR {
                     Start-GameProcess -FilePath $target -WorkingDirectory $root -Game $Game
                 }
             } catch { Write-HubActionFailure -Action ('Start ' + $Game.Title + ' in VR') -ErrorRecord $_ }
+            return
+        }
+        if ($Game.Id -eq 'portal-2-vr') {
+            try {
+                $portalState = $global:gameStateMap[$Game.Title]
+                $slot = if ($Mode -eq 'ModB' -or (-not $Mode -and $portalState -and -not $portalState.ModAPresent -and $portalState.ModBPresent)) { 'B' } else { 'A' }
+                $routeRoot = Get-AlternativeModValue -Source $portalState -Name ('Mod'+$slot+'Root')
+                $portalRoot = if ($routeRoot) { [string]$routeRoot } elseif ($portalState -and $portalState.GameDir) { [string]$portalState.GameDir } else { Read-InstalledPath -Game $Game }
+                if (-not $portalRoot) { throw 'Locate Portal 2 before starting VR.' }
+                $portalCore = if ($script:scriptDir) { [string]$script:scriptDir } else { Split-Path $PSScriptRoot -Parent }
+                . (Join-Path $portalCore $Game.HubLaunchScript)
+                Start-Portal2VRRoute -Game $Game -Root $portalRoot -Slot $slot
+            } catch {
+                Write-HubActionFailure -Action ('Start '+$Game.Title+' in VR') -Message $_.Exception.Message -ErrorRecord $_
+            }
             return
         }
         if($Game.TeardownDualLaunch){
@@ -867,6 +896,25 @@ function global:Start-GameInVR {
                 if(-not(Test-Path -LiteralPath $gtaScript -PathType Leaf)){throw 'The Hub GTA IV launch controller is missing.'}
                 $gtaQuoted=([IO.Path]::GetFullPath($gtaRoot) -replace '(\\+)$','${1}${1}')
                 Start-GameProcess -FilePath 'powershell.exe' -Arguments ('-WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File "'+$gtaScript+'" -GameDirectory "'+$gtaQuoted+'" -Mod '+$gtaMod) -WorkingDirectory $gtaRoot -Game $Game
+            } catch { Write-HubActionFailure -Action ('Start '+$Game.Title+' in VR') -ErrorRecord $_ }
+            return
+        }
+        if ($Game.Id -eq 'fallout-new-vegas-vr') {
+            try {
+                $fnvState = $global:gameStateMap[$Game.Title]
+                $fnvSlot = if ($Mode -eq 'ModB' -or (-not $Mode -and $fnvState.ModBPresent -and -not $fnvState.ModAPresent)) { 'B' } else { 'A' }
+                $fnvRoot = if ($fnvState) { [string]$fnvState["Mod${fnvSlot}Root"] }
+                if (-not $fnvRoot) { $fnvRoot = Read-InstalledPath -Game $Game }
+                if (-not $fnvRoot -or -not [IO.File]::Exists((Join-Path $fnvRoot 'FalloutNV.exe'))) { throw 'Locate the New Vegas game folder or repair the selected VR mod.' }
+                . (Join-Path $PSScriptRoot '..\FNVVR\FNVVR-profiles.ps1')
+                $fnvProfile = if ($fnvSlot -eq 'B') { 'MCassador' } else { 'Reborn' }
+                Set-FNVActiveProfile -GameRoot $fnvRoot -Profile $fnvProfile
+                if ($fnvRoot.Replace('\','/') -match '(?i)/steamapps/common/') {
+                    Start-Process 'steam://rungameid/22380' -ErrorAction Stop
+                } else {
+                    Start-Process -FilePath (Join-Path $fnvRoot 'FalloutNV.exe') -WorkingDirectory $fnvRoot -ErrorAction Stop
+                }
+                try { if ($global:window) { $global:window.WindowState = [System.Windows.WindowState]::Minimized } } catch {}
             } catch { Write-HubActionFailure -Action ('Start '+$Game.Title+' in VR') -ErrorRecord $_ }
             return
         }
@@ -980,6 +1028,11 @@ function global:Start-GameInVR {
                 if ($definition.Mode -eq 'ModA' -and [IO.File]::Exists((Join-Path $candidateRoot 'Binaries\dinput8.dll'))) { continue }
             }
             $candidatePath = $null
+            if ($Game.DoomVrLaunchers -and $definition.Slot -eq 'B') {
+                $candidatePath = Get-PCVRDoomVRLaunchTarget -Game $Game -Root $candidateRoot
+                if ($candidatePath) { $tmPaths[[string]$definition.Mode] = $candidatePath }
+                continue
+            }
             if ($candidateRoot -and (Test-Path -LiteralPath $candidateRoot -PathType Container) -and $definition.Sub -and ($definition.Launch -or $definition.LaunchAlt)) {
                 $sub = Join-Path $candidateRoot ([string]$definition.Sub)
                 if (Test-Path -LiteralPath $sub -PathType Container) {
@@ -1012,11 +1065,34 @@ function global:Start-GameInVR {
             }
         }
         if ($tmPick) {
+            if ($Game.Id -eq 'grand-theft-auto-v-vr' -and $tmPick -eq $tmPaths['ModA']) {
+                $gtavxrCore = if ($script:scriptDir) { $script:scriptDir } else { Split-Path $PSScriptRoot -Parent }
+                . (Join-Path $gtavxrCore 'GTAVR/GTAVXR-state.ps1')
+                if (Test-GTAVXRSuiteRunning) {
+                    Write-HubActionFailure -Action 'Start GTAVXR' -Message 'GTAVXR is already open. Use the open Suite window. If it was opened as administrator during setup, close it and click Start GTAVXR again.'
+                    return
+                }
+            }
             try { if ($global:window) { $global:window.WindowState = [System.Windows.WindowState]::Minimized } } catch { }
             try {
                 $targetRoot = Split-Path -Parent $tmPick
-                if ($Game.Id -eq 'fallout-new-vegas-vr' -and (Split-Path -Leaf $tmPick) -ieq 'FalloutNV.exe' -and (Test-UseSteamBootstrapForInstall -Game $Game -GameRoot $targetRoot)) {
-                    Start-Process -FilePath ('steam://rungameid/' + $Game.SteamId) -ErrorAction Stop
+                $registeredSteam = $false
+                if ($Game.Id -eq 'echo-generation-2-vr' -and $tmPick.Replace([char]92, '/').ToLowerInvariant().Contains('/steamapps/common/')) {
+                    $steamCopy = Find-SteamGameFolder -AppId $Game.SteamId -SteamFolderNames @($Game.SteamFolder) -ProbeExe $Game.GameExe
+                    $registeredSteam = $steamCopy -and [IO.Path]::GetFullPath($steamCopy).TrimEnd('\','/') -ieq [IO.Path]::GetFullPath($targetRoot).TrimEnd('\','/')
+                }
+                $selectedMode=if($tmPick -eq $tmPaths['ModA']){'ModA'}else{'ModB'}
+                $adminField=$selectedMode+'LaunchAsAdmin'
+                $hasRouteAdmin=if($Game -is [Collections.IDictionary]){$Game.Contains($adminField)}else{$null -ne $Game.PSObject.Properties[$adminField]}
+                if ($hasRouteAdmin) {
+                    $start=@{FilePath=$tmPick;WorkingDirectory=$targetRoot;ErrorAction='Stop'}
+                    if($Game[$adminField]){$start.Verb='RunAs'}
+                    Start-Process @start
+                } elseif ($registeredSteam) {
+                    Start-Process ('steam://rungameid/' + $Game.SteamId)
+                } elseif ($Game.DoomVrLaunchers -or $Game.Id -eq 'echo-generation-2-vr') {
+                    $arguments = if ($tmPick -eq $tmPaths['ModA']) { [string]$Game.ModALaunchArgs } else { '' }
+                    Start-GameProcess -FilePath $tmPick -Arguments $arguments -WorkingDirectory $targetRoot -Game $Game
                 } else {
                     Start-Process -FilePath $tmPick -WorkingDirectory $targetRoot -ErrorAction Stop
                 }
@@ -1199,6 +1275,9 @@ function global:Start-GameInVR {
         if ($replacementOverride) {
             Write-PersistentGameStateValue -Game $Game -Name 'launch_exe' -Value $replacementOverride
             $launchOverride = $replacementOverride
+        }
+        if ($launchOverride -and [IO.Path]::GetExtension($launchOverride) -ieq '.vbs') {
+            $launchOverride = $null
         }
         if ($launchOverride -and (Test-Path -LiteralPath $launchOverride)) {
             if ($Game.LaunchRequiresVrEvidence) {
@@ -1400,7 +1479,7 @@ function global:Start-GameInVR {
             if ($Game.SteamId -and $Game.Title -ne "Scrap Mechanic VR" -and -not $Game.SeparateLauncherBaseGame -and ($isDepotInstall -or $isOutsideSteamCommon) -and -not $Game.NoSteamAppIdSidecar) {
                 $appidFile = Join-Path $gameDir "steam_appid.txt"
                 if (-not (Test-Path -LiteralPath $appidFile)) {
-                    try { Set-Content -Path $appidFile -Value $Game.SteamId -Encoding ASCII -NoNewline -Force } catch { }
+                    try { Set-Content -LiteralPath $appidFile -Value $Game.SteamId -Encoding ASCII -NoNewline -Force } catch { }
                 }
             }
             try {

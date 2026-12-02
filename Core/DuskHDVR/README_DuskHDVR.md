@@ -1,5 +1,7 @@
 # Dusk HD (DLC) VR Installer
 
+## About the Game
+
 Automated installer for Dusk_HD_VR v1.0.0 by Astienth - VR conversion of the **DUSK HD** DLC, a remastered version of DUSK with updated visuals.
 
 **This mod is for the DUSK HD DLC only, NOT classic DUSK.** You need the DLC owned and installed.
@@ -50,17 +52,23 @@ If left-handed mode is enabled, the right-hand weapon goes to the left hand and 
 ## Controls
 
 VR controllers are mapped as an Xbox gamepad **with these exceptions**:
-- **VR [[Left Grip]]** = Xbox **RB** (= weapon wheel by default)
-- **VR [[Right Grip]]** = Xbox **R3** (= run, when autorun is off)
-- **VR [[Right Stick]] click** = Xbox **LB**
+
+| Button | Action |
+|---|---|
+| [[Left Grip]] | Xbox RB: weapon wheel by default |
+| [[Right Grip]] | Xbox R3: run when autorun is off |
+| [[Right Stick Click]] | Xbox LB |
 
 **Aim with your dominant hand** to shoot, interact with objects, switches, doors. **Dual-wielded weapons are separated** - one in each hand. The "can shoot" cooldown still applies, so you can't fire both weapons at the exact same instant, but you can chain shots fast.
 
 ### Hotkey gesture (important!)
 Hold your **left controller close to the left side of your head**. The controller vibrates while the hotkey is active. While the hotkey is held:
-- **[[Left Stick]]** becomes the **D-Pad**
-- **[[Left Stick]] click** becomes the **Back / View** button
-- **[[Right Stick]] click** becomes the **Start / Menu** button
+
+| Button | Action |
+|---|---|
+| [[Left Stick]] | D-Pad |
+| [[Left Stick Click]] | Back / View |
+| [[Right Stick Click]] | Start / Menu |
 
 ### Layout reference
 
@@ -83,6 +91,7 @@ Download post: https://discord.com/channels/1001138422972432597/1449484957671227
 To install: extract the ZIP into `DLC\DUSK HD\` inside the DUSK game folder (the same folder as the main mod). Read the included PDF for usage.
 
 ## Known issues (from Astienth)
+- **Turning and movement:** rotate with [[Right Stick]]. The author confirms no head-oriented movement or roomscale; play seated or standing in one place. Looking around does not change the movement reference. Source: [publisher support thread](https://discord.com/channels/1001138422972432597/1449484957671227555).
 - No weapon zoom.
 - No backflips (decoupled pitch).
 - Custom maps may not work because they may not follow the game's naming pattern.

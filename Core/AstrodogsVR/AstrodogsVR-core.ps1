@@ -73,7 +73,7 @@ function Get-SteamPath {
  )) {
  try {
  $p = (Get-ItemProperty -Path $reg -ErrorAction Stop).InstallPath
- if ($p -and (Test-Path $p)) { return $p }
+ if ($p -and (Test-Path -LiteralPath $p)) { return $p }
  } catch {}
  }
  return $null
@@ -85,10 +85,10 @@ function Get-SteamLibraries {
  if (-not $SteamPath) { return $libs }
  $libs += $SteamPath
  $vdf = Join-Path $SteamPath "steamapps\libraryfolders.vdf"
- if (Test-Path $vdf) {
- [regex]::Matches((Get-Content $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
+ if (Test-Path -LiteralPath $vdf) {
+ [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"') | ForEach-Object {
  $l = $_.Groups[1].Value -replace '\\\\', '\'
- if (Test-Path $l) { $libs += $l }
+ if (Test-Path -LiteralPath $l) { $libs += $l }
  }
  }
  return ($libs | Select-Object -Unique)
@@ -106,7 +106,7 @@ function Find-AstrodogsGamePath {
  foreach ($folder in @("Astrodogs", "AstroDogs", "astrodogs", "Astrodogs Demo")) {
  $candidate = Join-Path $lib "steamapps\common\$folder"
  if (Test-Path -LiteralPath "$candidate\astrodogs_Data") { if (Test-PCVRGameInstallProof -GameId 'astrodogs-vr' -Root $candidate) { return $candidate } }
- if (Test-Path $candidate) { if (Test-PCVRGameInstallProof -GameId 'astrodogs-vr' -Root $candidate) { return $candidate } }
+ if (Test-Path -LiteralPath $candidate) { if (Test-PCVRGameInstallProof -GameId 'astrodogs-vr' -Root $candidate) { return $candidate } }
  }
  }
  return $null
@@ -202,7 +202,7 @@ while (-not $modZip) {
  Write-Host " or paste/type its full path, then press Enter:" -ForegroundColor White
  $r = (Read-Host " ZIP path").Trim().Trim('"')
  if (-not $r) { continue }
- if (Test-Path $r) {
+ if (Test-Path -LiteralPath $r) {
  if ($r -match '\.zip$|\.7z$|\.rar$') {
  $modZip = $r
  Write-OK "Archive located: $modZip"
@@ -242,29 +242,22 @@ Write-Step 3 4 "Installing mod files"
 $tempExtract = Join-Path $env:TEMP "AstrodogsVR_$([System.IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tempExtract | Out-Null
 
-try {
- Write-Host " Extracting archive..." -ForegroundColor Gray
- Expand-Archive -Path $modZip -DestinationPath $tempExtract -Force
-} catch {
- Write-Fail "Extract failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$modZip' with 7-Zip or Windows Explorer, and extract its contents into '$tempExtract'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder (Split-Path "$modZip" -Parent) `
- -DestFolder "$tempExtract" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
+$extracted=$false
+while(-not $extracted){
+ try {
+  Write-Host " Extracting archive..." -ForegroundColor Gray
+  Expand-Archive -LiteralPath $modZip -DestinationPath $tempExtract -Force -ErrorAction Stop
+  $extracted=$true
+ } catch {
+  Write-Fail "Extract failed: $_"
+  $__fb=Invoke-InstallerFallback -Action 'mod archive extraction' `
+   -Instructions "Correct the extraction problem, then choose Retry. The selected archive is '$modZip'." `
+   -SourceFolder (Split-Path -Parent $modZip) -DestFolder $tempExtract -AllowSkip $false
+  if([string]$__fb -ne 'retry'){throw 'Mod archive extraction was cancelled.'}
  }
- # User chose Skip - continue at own risk
 }
 
-$rootEntries = Get-ChildItem -Path $tempExtract
+$rootEntries = Get-ChildItem -LiteralPath $tempExtract
 $srcRoot = $tempExtract
 if ($rootEntries.Count -eq 1 -and $rootEntries[0].PSIsContainer) {
  if ($rootEntries[0].Name -ne "BepInEx") {
@@ -312,7 +305,7 @@ Write-Host " Astienth mod, Virtual Desktop, or any controller-emulation" -Foregr
 Write-Host " software), you can safely skip this." -ForegroundColor White
 Write-Host ""
 
-$vigemExe = Get-ChildItem -Path (Join-Path $gamePath "BepInEx\redist") -Filter "ViGEmBus_*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+$vigemExe = Get-ChildItem -LiteralPath (Join-Path $gamePath "BepInEx\redist") -Filter "ViGEmBus_*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 
 # Detect an existing ViGEmBus install so users who already have it
 # (very common - it ships with many VR mods, Virtual Desktop, DS4Windows,

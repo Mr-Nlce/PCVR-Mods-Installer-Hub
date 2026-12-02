@@ -24,15 +24,15 @@ function global:Test-BannerlordGameRoot([string]$Path){
 function global:Assert-BannerlordCompatibleGameVersion([string]$NativeXmlPath){
     $nativeText=Get-Content -LiteralPath $NativeXmlPath -Raw -ErrorAction Stop
     if($nativeText -match '(?i)<Version\s+value\s*=\s*["'']v?(\d+(?:\.\d+){2,3})["'']'){
-        if($Matches[1] -notmatch '^1\.(?:4\.8|5\.6)(?:\.\d+)?$'){
-            throw "Bannerlord $($Matches[1]) is installed; the current VR release supports v1.4.8 stable or v1.5.6. No game files were changed."
+        if($Matches[1] -notmatch '^1\.(?:4\.8|5\.[67])(?:\.\d+)?$'){
+            throw "Bannerlord $($Matches[1]) is installed; the current VR release supports v1.4.8 stable or v1.5.6/v1.5.7. No game files were changed."
         }
-        if($Matches[1] -match '^1\.5\.6(?:\.\d+)?$'){
-            Write-Host '  v1.5.6 is listed by the publisher, but the latest ZIP was built against v1.4.8 stable.' -ForegroundColor Yellow
+        if($Matches[1] -match '^1\.5\.[67](?:\.\d+)?$'){
+            Write-Host '  v1.5.6/v1.5.7 is listed by the publisher, but the latest ZIP was built against v1.4.8 stable.' -ForegroundColor Yellow
         }
         return
     }
-    Write-Host '  Could not read the game version. Confirm v1.4.8 or v1.5.6 before playing.' -ForegroundColor Yellow
+    Write-Host '  Could not read the game version. Confirm v1.4.8 or v1.5.6/v1.5.7 before playing.' -ForegroundColor Yellow
 }
 function global:Wait-BannerlordCompatibleGameVersion([string]$NativeXmlPath,[scriptblock]$ReadInput=$null,[scriptblock]$OpenUrl=$null){
     while($true){
@@ -41,7 +41,7 @@ function global:Wait-BannerlordCompatibleGameVersion([string]$NativeXmlPath,[scr
             if ($_.Exception.Message -notmatch '^Bannerlord .+ is installed;') { throw }
             Write-Host ('  '+$_.Exception.Message) -ForegroundColor Yellow
             Write-Host '  In Steam Properties > Betas, select None for v1.4.8 stable,' -ForegroundColor White
-            Write-Host '  or select the supported v1.5.6 beta.' -ForegroundColor White
+            Write-Host '  or select the supported v1.5.6/v1.5.7 beta.' -ForegroundColor White
             Write-Host '  Wait until Steam finishes the game update before continuing here.' -ForegroundColor White
             [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open Bannerlord Steam Properties...' -ReadInput $ReadInput)
             if($OpenUrl){& $OpenUrl "steam://gameproperties/$APP_ID"}
@@ -190,7 +190,7 @@ function global:Install-BannerlordHarmonyShared([string]$SourceFolder,[string]$G
         $stageProblems=@(Get-BannerlordHarmonyProblems -Folder $stage)
         if($stageProblems.Count -gt 0){throw ('Copied Harmony is incomplete: '+($stageProblems -join ', '))}
         foreach($file in @(Get-ChildItem -LiteralPath $SourceFolder -Recurse -File -Force -ErrorAction Stop)){
-            $relative=$file.FullName.Substring($SourceFolder.Length).TrimStart('\')
+            $relative=$file.FullName.Substring($SourceFolder.Length).TrimStart('\','/')
             $copied=Join-Path $stage $relative
             if(-not(Test-Path -LiteralPath $copied -PathType Leaf) -or
                 (Get-FileHash -LiteralPath $copied -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash){
@@ -248,7 +248,7 @@ function global:Invoke-BannerlordVRInstaller {
         Write-Host '  Mount & Blade II: Bannerlord VR - Installer' -ForegroundColor Cyan
         Write-Host '============================================================' -ForegroundColor Magenta
         Write-Host '  Alpha; current package built for Bannerlord v1.4.8 stable.' -ForegroundColor Yellow
-        Write-Host '  The publisher also lists v1.5.6; exact-package testing is pending.' -ForegroundColor Yellow
+        Write-Host '  The publisher also lists v1.5.6/v1.5.7; exact-package testing is pending.' -ForegroundColor Yellow
         Write-Host '  Enabled Bannerlord.Harmony and tracked controllers are required.' -ForegroundColor Yellow
         Write-Host '  Steam: BLSE is optional; download Harmony only from its Nexus Files tab.' -ForegroundColor White
         Write-Host '  VDXR, SteamVR and Meta/Oculus OpenXR are listed by the publisher.' -ForegroundColor Yellow
@@ -313,6 +313,13 @@ function global:Invoke-BannerlordVRInstaller {
         # TaleWorlds loads the numeric module version. The package release can
         # include a hotfix revision (for example 0.3.1.1 ships module 0.3.1).
         $stage=Join-Path $work 'stage'
+        # Install the publisher's entire module, including new native dependencies,
+        # ModuleData and GUI resources; the old six-file list is only a minimum.
+        $moduleFiles=@(Get-ChildItem -LiteralPath (Join-Path $payload $MOD_ROOT) -Recurse -File)
+        $payloadPrefix=[IO.Path]::GetFullPath($payload).TrimEnd('\')+'\'
+        $packageRequired=@($moduleFiles|ForEach-Object{$_.FullName.Substring($payloadPrefix.Length)})
+        $script:REQUIRED=@($REQUIRED+$packageRequired|Select-Object -Unique)
+        $contract.RequiredInstalledFileGroups=@($REQUIRED+$HARMONY_REQUIRED+@('.pcvrhub_bannerlordvr_ownership.csv'))
         foreach($relative in $REQUIRED){$target=Join-Path $stage $relative;[void][IO.Directory]::CreateDirectory((Split-Path -Parent $target));Copy-Item -LiteralPath (Join-Path $payload $relative) -Destination $target -Force}
         Write-Host "  [OK] Publisher package $($release.Version) verified." -ForegroundColor Green
 

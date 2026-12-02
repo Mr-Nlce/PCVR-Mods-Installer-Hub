@@ -78,4 +78,11 @@ Native Start in VR opens PrimedGun.exe in C:\Games\Metroid Prime VR 2 (or your c
 - Windows releases including prereleases: https://github.com/iChris4/MetroidPrimePortVR/releases
 - Legacy application and save-transfer source: https://github.com/Nobbie248/PrimedGun
 
+## Native disc formats and textures
+
+Select your own GameCube Metroid Prime image, not a Wii Trilogy or Remastered image. The native launcher accepts ISO/GCM, NKit, RVZ, CISO and WBFS. The engine can read GCZ/WIA, but the launcher currently does not accept those extensions; use a supported launcher format. Extract ZIP/7z archives before selecting a disc.
+
+For an optional texture pack choose **Port Config > Open Texture Pack Folder**, copy the extracted PNG/DDS textures with their original names into its `user/user_textures` folder, then restart. Do not place the texture ZIP itself there. Use one pack/version at a time to avoid conflicts. This does not patch the disc. [Publisher disc/save guide](https://github.com/iChris4/MetroidPrimePortVR#supported-discs-and-saves)
+
+
 >>> Scan the unknown, lock on, and let the arm cannon do the talking.

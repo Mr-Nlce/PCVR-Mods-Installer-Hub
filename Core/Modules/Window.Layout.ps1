@@ -5,7 +5,7 @@ $xaml = @"
 <Window
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="PCVR Mods Installer Hub"
+    Title="PCVR Mods Installer Hub (PowerShell Edition)"
     Width="1120" Height="720" MinWidth="500" MinHeight="400"
     WindowStartupLocation="CenterScreen"
     ResizeMode="CanResize"
@@ -56,7 +56,7 @@ $xaml = @"
                                        Foreground="White" FontFamily="Segoe UI" VerticalAlignment="Center">
                                 <Run Text="PCVR "/><Run Text="MODS" Foreground="#ff8a22"/>
                             </TextBlock>
-                            <TextBlock x:Name="HeaderHubSubtitle" Grid.Row="1" Text="I N S T A L L E R  H U B" FontSize="11" FontWeight="SemiBold"
+                            <TextBlock x:Name="HeaderHubSubtitle" Grid.Row="1" Text="INSTALLER HUB | POWERSHELL EDITION" FontSize="10" FontWeight="SemiBold"
                                        Foreground="#c8d2e0" FontFamily="Segoe UI" VerticalAlignment="Top"/>
                             <TextBlock x:Name="HeaderHubTitleCompact" Grid.RowSpan="2" Text="PCVR Hub" FontSize="27" FontWeight="Bold"
                                        Foreground="White" FontFamily="Segoe UI" Visibility="Collapsed" VerticalAlignment="Center"/>
@@ -1009,6 +1009,58 @@ $xaml = @"
                 <WrapPanel x:Name="ExternalGameList" Margin="0,22,0,0"
                            HorizontalAlignment="Center"/>
 
+                <Border x:Name="ClassicOwnedSection" Margin="0,38,0,0" CornerRadius="7"
+                        BorderBrush="#3b4c47" BorderThickness="1" Background="#171b1b" Padding="12">
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Button x:Name="ClassicOwnedMenu" DockPanel.Dock="Right" Content="&#x25BE;"
+                                    ToolTip="Library options" AutomationProperties.Name="Library options"
+                                    MinWidth="32" Margin="8,0,0,0" Background="#333b39" Foreground="#f0f3f1">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="ClassicOwnedPlaynite" Header="Import from Playnite"/>
+                                        <MenuItem x:Name="ClassicOwnedPlayniteFolder" Header="Choose Playnite library folder"/>
+                                        <Separator/>
+                                        <MenuItem x:Name="ClassicOwnedRefresh" Header="Refresh from stores"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                            <ToggleButton x:Name="ClassicOwnedToggle" HorizontalContentAlignment="Left"
+                                          Foreground="#eff6f0" Background="#232e29" BorderBrush="#45684f"
+                                          Padding="10,6" ToolTip="Owned games from local Steam, GOG and Epic libraries and accounts linked in GOG Galaxy. Playnite import is optional.">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Not installed" FontWeight="SemiBold" FontSize="14"/>
+                                    <TextBlock Text="VR mod available" Margin="12,0,0,0" Foreground="#a9dbb7" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </DockPanel>
+                        <TextBlock x:Name="ClassicOwnedStatus" Visibility="Collapsed" TextWrapping="Wrap"
+                                   Margin="2,8,2,0" Foreground="#c7d7cd"/>
+                        <ListBox x:Name="ClassicOwnedTiles" Visibility="Collapsed" Margin="0,8,0,0"
+                                 MaxHeight="380" BorderThickness="0" Background="Transparent"
+                                 ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Tag="{Binding Game}" HorizontalContentAlignment="Left" Cursor="Hand"
+                                            Background="#252e2b" BorderBrush="#426352" Foreground="#eff6f0" Padding="12,7" Margin="0,0,0,4">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Stores}" Foreground="#a9dbb7" FontSize="11"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+
                 <!-- Finished Hub installers awaiting a real game / headset test. -->
                 <Border x:Name="UntestedInstallerSection" Margin="0,120,0,12" CornerRadius="7"
                         BorderBrush="#455b6570" BorderThickness="1" Background="#38000000"
@@ -1047,7 +1099,7 @@ $xaml = @"
                                     </StackPanel>
                                 </WrapPanel>
                                 <TextBlock x:Name="UntestedInstallerDescription" Margin="0,7,12,0" MaxWidth="730" HorizontalAlignment="Left"
-                                           Text="The Hub is community driven. These installers are finished release candidates, but have not yet been confirmed on a real copy of the game. Own one? Install it, play a few minutes in VR, choose Provide feedback to open the GitHub form and the Hub report folder (Core\Logs\Untested). Drag your game-title-test-result.txt into the Installer log field. Once confirmed, the game moves to the regular section. (Click text to un/hide untested titles)"
+                                           Text="The Hub is community driven. These installers are finished release candidates, but have not yet been confirmed on a real copy of the game. Own one? Install it, play a few minutes in VR, choose Provide feedback to open the GitHub form and select your test result. Attach that TXT in the Installer log field. Once confirmed, the game moves to the regular section. (Click text to un/hide untested titles)"
                                            Foreground="#d6d0c6" FontSize="13" FontWeight="SemiBold" FontFamily="Segoe UI" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="UntestedInstallerEmpty" Margin="0,8,0,0" Text="No installers are awaiting a tester right now."
                                            Foreground="#a4adb7" FontSize="11" FontFamily="Segoe UI"/>
@@ -1588,6 +1640,8 @@ $xaml = @"
             </Border>
         </Grid>
 
+        <Grid Grid.Row="2" x:Name="ClassicOptionsHost" Panel.ZIndex="80" Visibility="Collapsed" Background="#0f0f12"/>
+
         <!-- Help & Feedback menu overlay (in-window, not a Popup). Spans all
              rows and sits on top (ZIndex). The scrim is near-transparent but
              hit-testable, so a click outside the menu closes it and goes
@@ -1601,6 +1655,9 @@ $xaml = @"
                     Padding="6" Margin="0,60,200,0"
                     HorizontalAlignment="Right" VerticalAlignment="Top">
                 <StackPanel Width="224">
+                    <Border x:Name="MiOptions" Background="Transparent" CornerRadius="7" Padding="8,9" Cursor="Hand">
+                        <TextBlock Text="Options &amp; help" FontSize="13" Foreground="#d8dee3" FontFamily="Segoe UI"/>
+                    </Border>
                     <TextBlock Text="HELP &amp; FEEDBACK" FontSize="10"
                                Foreground="#555568" FontFamily="Segoe UI"
                                Margin="8,6,0,4"/>

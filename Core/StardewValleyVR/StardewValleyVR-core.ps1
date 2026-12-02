@@ -318,4 +318,6 @@ Write-Host " Hotkeys: F5 flat 3D, F8 VR, F9 recenter, F10 wrist HUD," -Foregroun
 Write-Host " F7 writes debug info for bug reports. You can switch between" -ForegroundColor Gray
 Write-Host " 2D, 3D and VR at any time." -ForegroundColor Gray
 Write-Host ""
+Write-Host ''
+Write-Host '  Tend the farm in first person, then swing the scythe with your own arm.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit." | Out-Null

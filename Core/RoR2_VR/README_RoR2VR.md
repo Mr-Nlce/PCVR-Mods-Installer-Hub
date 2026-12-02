@@ -6,7 +6,9 @@ The installer keeps three independent routes. The detail-page tile splits **Curr
 
 ### What the installer does
 
-The Hub finds the normal Steam installation, asks Thunderstore for the newest Resurrected VRMod release, reads every manifest and recursively resolves its dependency chain. The package's own 1.0.4 manifest still names an obsolete dependency set, so the installer also applies the mod author's published r2modman-profile versions as minimum compatibility requirements: RoR2BepInExPack 1.43.0, FixPluginTypesSerialization 1.0.4, BepInEx GUI 3.0.3, SeekersPatcher 1.4.1 and MiscFixes 1.5.9. A newer main-package manifest may raise these versions, but never silently downgrade them. The installer warns when the main package or any dependency is marked deprecated, preserves existing BepInEx configuration and leaves unrelated mods alone.
+The Hub finds the normal Steam installation, asks Thunderstore for the current Resurrected VRMod release and reads its complete dependency chain. Each dependency uses its current publisher release at or above the manifest's required minimum. Current has no fixed Hub dependency versions and does not use the outdated September profile. Only the separate Depot routes stay pinned. If a dependency cannot be resolved, setup offers recovery and does not copy a partial package chain.
+
+The complete selected loader, patchers, plugins and runtime data are copied to their loader-relative locations and checked before completion. Existing BepInEx configuration is preserved. Shared dependencies and unrelated mods remain separate from the VR mod.
 
 Do not also load a separate r2modman profile containing DrBibop's original VRMod or a second Resurrected VRMod copy.
 
@@ -16,7 +18,7 @@ Select the OpenXR runtime for the headset: VDXR for Virtual Desktop, Meta/Oculus
 
 Use [[Start Current]] in the split button, [[Start in VR]] when only this route exists, or launch normally through Steam. The first run places the native OpenXR files; if the headset stays black, close the game and try once more.
 
-If `BepInEx\LogOutput.log` reports that `Newtonsoft.Json, Version=12.0.0.0` cannot be loaded, or shows RoR2BepInExPack 1.9.0, the obsolete dependency graph is still present. Run Current again; a successful repair installs RoR2BepInExPack 1.43.0 and its Newtonsoft runtime in the package-isolated r2modman layout before the Hub marks the route VR Ready. The bare `BepInEx\plugins\RoR2BepInExPack` layout is not valid here because the current preloader removes it during startup.
+If `BepInEx\LogOutput.log` reports a missing `jumpWasClaimed` field, a missing Newtonsoft assembly, or obsolete dependency versions, run Current again to replace the old dependency set with the current publisher releases. RoR2BepInExPack and its companion data stay together in a package-isolated directory. Include the new `BepInEx\LogOutput.log` when reporting a runtime problem. VR Ready confirms the checked installed files and launch route, it does not establish headset or controller compatibility on every PC.
 
 ## Option 2 — Last confirmed working version — game 1.4.1 / Resurrected VRMod 1.0.3
 
@@ -42,24 +44,72 @@ Use [[Start Legacy]] on the detail page or the `Risk of Rain 2 Legacy VR` deskto
 
 ## Controls and settings
 
-- [[Left Stick]] — move
-- [[Right Stick]] — turn
-- [[Right Trigger]] — primary skill
-- [[Left Trigger]] — secondary skill
-- [[Left Grip]] — utility skill
-- [[Right Grip]] — special skill
-- [[A]] — interact / confirm
-- [[B]] — jump / back
-- [[X]] — equipment / ready
-- [[Y]] — pause; hold for scoreboard
-- [[Left Stick Click]] — sprint
-- [[Right Stick Click]] — ping and recenter
+These are the publisher's default Quest/Touch bindings for Current. Use the in-game **BINDINGS** tab to change them. The original Legacy route keeps its own controller setup.
 
-The game settings contain a VR tab for Auto Sprint, dominant hand, turn mode, aim pitch, HUD and seated mode. The configuration is `BepInEx\config\com.DrBibop.VRMod.cfg`; the maintained fork keeps the old internal plugin name for compatibility.
+| Button | Action |
+|---|---|
+| [[Left Stick]] | Move |
+| [[Right Stick]] | Turn |
+| [[Right Trigger]] | Primary skill |
+| [[Left Trigger]] | Secondary skill |
+| [[Left Grip]] | Utility skill |
+| [[Right Grip]] | Special skill |
+| [[A]] | Interact, optionally jump when nothing is in reach |
+| [[B]] | Jump |
+| [[X]] | Use equipment |
+| [[Y]] | Tap for pause, hold for scoreboard |
+| [[Left Stick Click]] | Sprint |
+| [[Right Stick Click]] | Ping and recenter |
+| [[X]] + [[B]] | Use the carried key item |
+| [[X]] + [[Right Stick Left]] / [[Right Stick Right]] | Previous or next element |
+| [[X]] + [[A]] | Switch equipment set |
+
+### Current menus and keyboard
+
+Current supports hands and a laser in menus. Gaze selection is optional in the VR tab and hides the menu hands and laser while enabled.
+
+| Button | Action |
+|---|---|
+| [[Laser Hand Trigger]] | Click, hold and drag sliders or scroll bars |
+| [[Other Hand Trigger]] | Switch the laser hand |
+| [[Laser Hand Stick]] | Scroll the list under the laser |
+| [[Left Stick]] | Move the menu or keyboard selection |
+| [[A]] | Confirm, select or type a key |
+| [[B]] | Back, close the keyboard, or send chat |
+| [[X]] | Ready or alternate confirm, backspace on the keyboard |
+| [[Y]] | Pause or skip the intro, space on the keyboard |
+| [[Left Trigger]] | Previous page or return to the survivor grid |
+| [[Right Trigger]] | Next page or open expansions and artifacts |
+| [[Left Grip]] / [[Right Grip]] | Previous or next settings tab |
+| [[Left Stick Click]] | Open chat, send an open chat message |
+
+On character select, [[A]] selects the survivor. Press [[A]] again on the highlighted Ready control to ready up. With Gaze selection, look at a control and press [[A]]. Select **DONE** on the keyboard to confirm the text box.
+
+### Other controller layouts
+
+The publisher describes these wand mappings as untested. Index trackpad directions, centre press and touch can be assigned in **BINDINGS**.
+
+| Button | Action |
+|---|---|
+| [[Right Trackpad Lower Click]] | Interact or confirm |
+| [[Right Trackpad Upper Click]] | Jump or back |
+| [[Left Trackpad Upper Click]] | Equipment or ready |
+| [[Left Trackpad Lower Click]] | Sprint |
+| [[Right Menu]] | Ping |
+| [[Left Menu]] | Pause, hold for scoreboard |
+| [[Steam Frame Right A]] | Interact |
+| [[Steam Frame Right Y]] | Jump |
+| [[Steam Frame Left D-Pad Down]] | Equipment |
+| [[Steam Frame Left D-Pad Up]] | Pause or scoreboard |
+| [[Steam Frame Left View]] | Menu |
+
+While controlling a drone after dying in multiplayer, [[Left Stick]] flies and strafes, [[Right Grip]] climbs and [[Left Grip]] descends. Left-handed mode mirrors the skill buttons. Restart the run after changing the dominant hand. Rebinding accepts individual buttons, combinations, taps, holds and stick flicks.
+
+The VR tab contains Auto Sprint, dominant hand, turn mode, aim pitch, HUD, seated mode and optional performance settings. Current uses `BepInEx\config\VRMod.cfg`. The maintained fork keeps the old internal plugin ID for compatibility. Do not enable the obsolete Oculus mode option. PICO Connect users should start SteamVR before the game and recenter in SteamVR if the height is wrong.
 
 ## Removal
 
-For Current, remove only Resurrected VRMod's seven inventoried DLLs: `VRMod.dll`, `VRAPI.dll`, `Unity.XR.OpenXR.dll`, `Unity.XR.CoreUtils.dll`, `Unity.XR.Management.dll`, `Unity.InputSystem.dll` and `VRPatcher.dll`, plus `BepInEx\.ts_versions\Blowntobytes-Resurrected_VRMod`. Keep shared BepInEx, dependencies, configuration, saves and unrelated mods. For either depot, verify the dedicated folder name first and remove only that separate copy plus its matching shortcut. Never delete the normal Steam folder merely to remove VR.
+For Current, remove only Resurrected VRMod's seven inventoried DLLs: `VRMod.dll`, `VRAPI.dll`, `Unity.XR.OpenXR.dll`, `Unity.XR.CoreUtils.dll`, `Unity.XR.Management.dll`, `Unity.InputSystem.dll` and `VRPatcher.dll`, plus `BepInEx\.ts_versions\Blowntobytes-Resurrected_VRMod` and `.pcvrhub_ror2_runtime.json`. Keep shared BepInEx, dependencies, configuration, saves and unrelated mods. For either depot, verify the dedicated folder name first and remove only that separate copy plus its matching shortcut. Never delete the normal Steam folder merely to remove VR.
 
 ## More information
 

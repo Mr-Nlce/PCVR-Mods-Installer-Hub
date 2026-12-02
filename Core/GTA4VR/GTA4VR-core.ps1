@@ -5,6 +5,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '..\Modules\OwnedModFiles.ps1')
 . (Join-Path $PSScriptRoot '..\Modules\PublisherZipTransaction.ps1')
 . (Join-Path $PSScriptRoot '..\Modules\GTA4VRProfiles.ps1')
+. (Join-Path $PSScriptRoot '..\Modules\GameShortcut.ps1')
 function Invoke-GTA4Install {
 param([string]$Mod)
 $Host.UI.RawUI.WindowTitle='GTA IV VR Installer'
@@ -75,7 +76,7 @@ foreach($choice in $selected){
  Assert-GTA4Payload $stage $choice
  [void](Wait-PCVRExplicitEnter -Message ('Press Enter to install '+$p.Name+'; existing files and settings are backed up...'))
  $launch=Join-Path $game '_vrmods\VRLaunch'
- $extra=@('_vrmods\active.json','_vrmods\mode.ini','UNINSTALL_GTA4VR.bat','.pcvrhub_version_b')+@('OwnedModFiles.ps1','PublisherZipTransaction.ps1','GTA4VRProfiles.ps1','Start-GTA4VR.ps1','UNINSTALL_GTA4VR.ps1','Start GTA4 bordplate.vbs','Start GTA4 gamepad.vbs'|ForEach-Object {'_vrmods\VRLaunch\'+$_})
+ $extra=@('_vrmods\active.json','_vrmods\mode.ini','UNINSTALL_GTA4VR.bat','.pcvrhub_version_b')+@('OwnedModFiles.ps1','PublisherZipTransaction.ps1','GTA4VRProfiles.ps1','GameShortcut.ps1','Start-GTA4VR.ps1','UNINSTALL_GTA4VR.ps1'|ForEach-Object {'_vrmods\VRLaunch\'+$_})
  $gameSnapshot=Save-PCVRPublisherZipSnapshot -GameRoot $game -Stage $stage -Identity gta4active -SnapshotRoot (Join-Path $work ($choice+'-game-rollback')) -ExtraPaths $extra
  $store=Join-Path $game ('_vrmods\'+$choice);[void][IO.Directory]::CreateDirectory($store)
  $storeSnapshot=Save-PCVRPublisherZipSnapshot -GameRoot $store -Stage $stage -Identity ('gta4store_'+$choice) -SnapshotRoot (Join-Path $work ($choice+'-store-rollback')) -ExtraPaths @('.profile.json')
@@ -86,23 +87,16 @@ foreach($choice in $selected){
  try{
  Install-GTA4Profile -Game $game -Stage $stage -Mod $choice -Version $installedVersion
  $launch=Join-Path $game '_vrmods\VRLaunch';[void][IO.Directory]::CreateDirectory($launch)
- foreach($file in @('OwnedModFiles.ps1','PublisherZipTransaction.ps1','GTA4VRProfiles.ps1')){Copy-GTA4Verified (Join-Path $PSScriptRoot ('..\Modules\'+$file)) (Join-Path $controlLaunch $file)}
+ foreach($file in @('OwnedModFiles.ps1','PublisherZipTransaction.ps1','GTA4VRProfiles.ps1','GameShortcut.ps1')){Copy-GTA4Verified (Join-Path $PSScriptRoot ('..\Modules\'+$file)) (Join-Path $controlLaunch $file)}
  foreach($file in @('Start-GTA4VR.ps1','UNINSTALL_GTA4VR.ps1')){Copy-GTA4Verified (Join-Path $PSScriptRoot $file) (Join-Path $controlLaunch $file)}
- foreach($route in @('bordplate','gamepad')){
-  $vbs='Set sh=CreateObject("WScript.Shell")'+"`r`n"+'sh.Run "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""'+(Join-Path $launch 'Start-GTA4VR.ps1')+'"" -Mod '+$route+'", 0, False'
-  [IO.File]::WriteAllText((Join-Path $controlLaunch ('Start GTA4 '+$route+'.vbs')),$vbs)
- }
  $mode=Join-Path $controlStage '_vrmods\mode.ini';if(-not [IO.File]::Exists($mode)){[IO.File]::WriteAllText($mode,"[Hub]`r`nMode=VR`r`n")}
  [IO.File]::WriteAllText((Join-Path $controlStage 'UNINSTALL_GTA4VR.bat'),'@echo off'+"`r`n"+'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0_vrmods\VRLaunch\UNINSTALL_GTA4VR.ps1" %*')
  [void](Install-OwnedModPayload -SourceRoot $controlStage -GameRoot $game -Identity gta4controllers -KeepExistingRelativePaths @('_vrmods\mode.ini'))
  $desktop=if($test){$test.Desktop}else{[Environment]::GetFolderPath('Desktop')}
  [void][IO.Directory]::CreateDirectory($desktop)
- $shortcutPath=Join-Path $desktop ('GTA IV VR ('+$choice+').lnk');$shell=New-Object -ComObject WScript.Shell
- $shortcut=$shell.CreateShortcut($shortcutPath);$target=Join-Path $env:WINDIR 'System32\wscript.exe'
- if(Test-Path -LiteralPath $shortcutPath){if($shortcut.TargetPath -ine $target -or $shortcut.Arguments -notlike ('*'+$launch+'*')){throw 'An unrelated shortcut has the same name. Rename it, then Retry.'}}
- $shortcut.TargetPath=$target;$shortcut.Arguments='"'+(Join-Path $launch ('Start GTA4 '+$choice+'.vbs'))+'"';$shortcut.WorkingDirectory=$game;$shortcut.IconLocation=(Join-Path $game 'GTAIV.exe')+',0';$shortcut.Save()
+ Set-PCVRGameShortcut -Path $shortcutPath -Root $game -ScriptPath (Join-Path $launch 'Start-GTA4VR.ps1') -OldScript (Join-Path $launch ('Start GTA4 '+$choice+'.vbs')) -ScriptArguments ('-Mod '+$choice) -Icon ((Join-Path $game 'GTAIV.exe')+',0')
  $ship=@(Get-ChildItem -LiteralPath $stage -Recurse -File|ForEach-Object {$_.FullName.Substring($stage.TrimEnd('\').Length+1)})
- $proof=@('GTAIV.exe','pc\models\cdimages\vehicles.img')+@($ship|ForEach-Object {'_vrmods\'+$choice+'\'+$_})+@(('_vrmods\'+$choice+'\.profile.json'),('_vrmods\VRLaunch\Start GTA4 '+$choice+'.vbs'),'_vrmods\VRLaunch\Start-GTA4VR.ps1')
+ $proof=@('GTAIV.exe','pc\models\cdimages\vehicles.img')+@($ship|ForEach-Object {'_vrmods\'+$choice+'\'+$_})+@(('_vrmods\'+$choice+'\.profile.json'),'_vrmods\VRLaunch\Start-GTA4VR.ps1')
  foreach($rel in $proof){if(-not(Test-Path -LiteralPath (Join-Path $game $rel) -PathType Leaf)){throw ('Required GTA IV file is missing: '+$rel)}}
  if($test -and $test.Failure -eq 'copy'){Remove-Item -LiteralPath (Join-Path $store $p.Required[0]) -Force}
  $requiredPaths=@($ship|ForEach-Object {Join-Path $store $_})

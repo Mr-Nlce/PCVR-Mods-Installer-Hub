@@ -212,7 +212,7 @@ try {
  }
 } catch {}
 
-Write-Host " [2] Older game version (pinned depot / CWVR 1.2.0)" -ForegroundColor White
+Write-Host " [2] Older game version (never update), pinned depot / CWVR 1.2.0" -ForegroundColor White
 if ($depotInstalledStatus) { Write-Host " $depotInstalledStatus" -ForegroundColor $depotInstalledColor }
 Write-Host " Default game folder: $DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host " Use this if the current version above is marked as deprecated." -ForegroundColor White

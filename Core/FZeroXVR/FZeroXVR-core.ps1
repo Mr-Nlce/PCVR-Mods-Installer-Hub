@@ -24,6 +24,7 @@
 # ============================================================
 
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot '..\Modules\RomStorage.ps1')
 
 $Host.UI.RawUI.WindowTitle = "F-Zero X VR Installer"
 
@@ -102,7 +103,11 @@ if ($mvrhExe) {
     Write-Host "  a slider - nothing needs a restart." -ForegroundColor Gray
     Write-Host "  See the README for the ROM details and the camera modes." -ForegroundColor Gray
     Write-Host ""
+    [void](Request-PCVRPublisherRomStorage -GameId 'f-zero-x-vr' -GameRoot (Split-Path $mvrhExe -Parent))
+    [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open Multiverse VR Hub and select your game data...')
     try { Start-Process -FilePath $mvrhExe -WorkingDirectory (Split-Path $mvrhExe -Parent) } catch {}
 }
+Write-Host ''
+Write-Host '  Thirty machines, no brakes, one energy bar.' -ForegroundColor Magenta
 Pause-User "Press Enter to exit."
 exit 0

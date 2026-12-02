@@ -12,7 +12,6 @@ try{
     foreach($candidate in @($roots|Where-Object{$_}|Select-Object -Unique)){
         try{
             $full=[IO.Path]::GetFullPath($candidate).TrimEnd([char[]]'\/')
-            if((Split-Path -Leaf $full) -cne 'Star Fox Enhanced PCVR'){continue}
             if(-not(Test-Path -LiteralPath (Join-Path $full '.pcvrhub_starfoxenhanced_ownership.csv') -PathType Leaf)){continue}
             $item=Get-Item -LiteralPath $full -Force
             if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){continue}

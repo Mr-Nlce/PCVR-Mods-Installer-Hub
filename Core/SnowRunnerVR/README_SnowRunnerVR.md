@@ -63,6 +63,8 @@ Publisher testing mainly covers Quest 3 with Virtual Desktop/VDXR and SteamVR. O
 
 The Hub updates only the selected copy and preserves generated settings. Flat / VR parks that copy's proxy. Use the detail page's Uninstall Guide for removal; the base game, saves and independent depot game data are retained.
 
+Current v1.2 adds FSR 3/4 upscaling and fixes a depth-map memory leak, UI masks including damage circles, and force-feedback wheels steering fully right in Synched Sequential. The separate pinned depot remains on its documented older mod.
+
 ## Credits and support
 
 [SnowRunner VR project](https://github.com/Timguin-87/Snowrunner-VR) · [Publisher releases](https://github.com/Timguin-87/Snowrunner-VR/releases) · [Flat2VR Modding](https://discord.gg/flat2vr) · [SnowRunner VR discussion](https://discord.com/channels/747967102895390741/1542980041061695598)

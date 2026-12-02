@@ -20,6 +20,17 @@ function Test-FC2Game([string]$Root) {
 
     return [bool]($Root -and (Test-Path -LiteralPath (Join-Path $Root 'bin\FarCry2.exe') -PathType Leaf))
 }
+function Test-FC2ExistingVr([string]$Game){
+    foreach($name in @('bin\dinput8.dll','bin\dinput8.dll.disabled')){
+        $path=Join-Path $Game $name
+        if(-not [IO.File]::Exists($path)){continue}
+        try{
+            $bytes=[IO.File]::ReadAllBytes($path)
+            if($bytes.Length -ge 64 -and $bytes[0] -eq 77 -and $bytes[1] -eq 90 -and [Text.Encoding]::ASCII.GetString($bytes) -match '(?i)fc2vr|FarCry2VR'){return $true}
+        }catch{}
+    }
+    return $false
+}
 function Start-FC2FlatForDX10([string]$Game,[string]$Route) {
     Write-Host ''
     Write-Host ('='*60) -ForegroundColor Magenta
@@ -173,7 +184,10 @@ function New-FC2EmbeddedStage([string]$Exe,[string]$Work) {
     if(-not $seven){throw '7-Zip is needed to read the publisher launcher.'}
     $resources=Join-Path $Work 'embedded';[void][IO.Directory]::CreateDirectory($resources)
     $payload=Join-Path $Work 'payload';[void][IO.Directory]::CreateDirectory((Join-Path $payload 'bin\fc2vr_dlss'))
-    Invoke-FC2UnpackTool -Tool $seven -Arguments ('e -y -bd -tPE -o"'+$resources+'" "'+$Exe+'" ".rsrc\RCDATA\101" ".rsrc\RCDATA\102" ".rsrc\RCDATA\103" ".rsrc\RCDATA\104" ".rsrc\RCDATA\105"')
+    # Linux Hub only: p7zip/7zz list PE resources with "/" (".rsrc/RCDATA/101"); Windows 7-Zip uses "\".
+    $rsrcSep = if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) { '/' } else { '\' }
+    $rsrcArgs = (101..105 | ForEach-Object { '".rsrc' + $rsrcSep + 'RCDATA' + $rsrcSep + $_ + '"' }) -join ' '
+    Invoke-FC2UnpackTool -Tool $seven -Arguments ('e -y -bd -tPE -o"'+$resources+'" "'+$Exe+'" '+$rsrcArgs)
     $map=@{101='bin\dinput8.dll';102='bin\openxr_loader.dll';103='bin\fc2vr_dlss\fc2vr_dlss_host64.exe';104='bin\fc2vr_dlss\nvngx_dlss.dll';105='bin\fc2vr.ini'}
     foreach($id in $map.Keys){
         $compressed=Join-Path $resources ([string]$id)
@@ -231,7 +245,7 @@ function Invoke-FC2Installer {
         $found=Get-FC2Game;$game=$found.Root
         Write-Host "  [OK] Game ($($found.Route)): $game" -ForegroundColor Green
         if(Get-Process -Name FarCry2,FarCry2VR -ErrorAction SilentlyContinue){throw 'Close Far Cry 2 before installing or updating VR.'}
-        Start-FC2FlatForDX10 -Game $game -Route $found.Route
+        if(-not(Test-FC2ExistingVr $game)){Start-FC2FlatForDX10 -Game $game -Route $found.Route}
         if(-not(Test-InstallerTargetWritable $game)){throw 'The Far Cry 2 folder is not writable.'}
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to check and download the current Far Cry 2 VR release...')
         $work=New-PCVRInstallerTempSession -BasePath ([IO.Path]::GetTempPath())

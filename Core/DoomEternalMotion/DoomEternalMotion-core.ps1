@@ -7,7 +7,7 @@ $script:GameId='doom-eternal-motion-vr'
 $script:GameTitle='DOOM Eternal VR - Motion'
 $script:Quip='Rip and tear. The chainsaw finally has a reach of its own.'
 $script:Slots=@{
-    argent=@{Name='KHARVOX: ARGENT';Repo='CactusVRStudios/KHARVOX-ARGENT';Pattern='(?i)^ARGENT-[0-9].*\.zip$';Tag='v1.01a';Folder='ARGENT';Launcher='ArgentLauncher.exe';Identity='doomargent';Receipt='.installed_path_a';State='mod_a_path';VersionSlot='Primary';Required=@('ArgentLauncher.exe','ArgentLayer.dll','ArgentLayer.json','openxr_loader.dll','build-info.json')}
+    argent=@{Name='KHARVOX: ARGENT';Repo='CactusVRStudios/KHARVOX-ARGENT';Pattern='(?i)^ARGENT-[0-9].*\.zip$';Tag='v1.01a';Folder='ARGENT';Launcher='ArgentLauncher.exe';Identity='doomargent';Receipt='.installed_path_a';State='mod_a_path';VersionSlot='Primary';Required=@('ArgentLayer.dll')}
     eternal=@{Name='EternalVR';Repo='ArcadaLabs-Jason/EternalVR';Pattern='(?i)^EternalVR-alpha-[0-9].*\.zip$';Tag='v0.1.75';Folder='EternalVR';Launcher='EternalVR.Launcher.exe';Identity='doometernalvr';Receipt='.installed_path_b';State='mod_b_path';VersionSlot='Secondary';Required=@('EternalVR.Launcher.exe','EternalVR.Launcher.Core.dll','BUILD-INFO.txt','layer\EternalVR.dll','layer\openxr_loader.dll','layer\VK_LAYER_ETERNALVR.json')}
 }
 
@@ -112,10 +112,18 @@ function Assert-DoomPayloadVersion([string]$Payload,[string]$Key,[string]$Releas
             $prior=[regex]::Match((Get-Content -LiteralPath $installed -Raw -ErrorAction Stop),'(?im)^EternalVR alpha ([0-9]+(?:\.[0-9]+)+)\s*$')
             if($prior.Success -and [version]$prior.Groups[1].Value -gt [version]$actual){throw "EternalVR $($prior.Groups[1].Value) is already installed. The older $ReleaseTag package cannot replace it."}
         }
-    }else{
-        $info=Get-Content -LiteralPath (Join-Path $Payload 'build-info.json') -Raw -ErrorAction Stop | ConvertFrom-Json
-        $actual=[string]$info.release
-        if($actual -cne ('ARGENT-'+$selected)){throw "ARGENT package version $actual does not match selected release $ReleaseTag. No VR files were changed."}
+    }
+}
+function Get-DoomPreservedConfigPaths([string]$Payload,[string]$Target,[string]$Identity){
+    $prior=@{}
+    $manifest=Join-Path $Target ('.pcvrhub_'+$Identity+'_ownership.csv')
+    if([IO.File]::Exists($manifest)){foreach($row in @(Import-Csv -LiteralPath $manifest)){$prior[[string]$row.RelativePath]=$row}}
+    foreach($file in Get-ChildItem -LiteralPath $Payload -Recurse -File | Where-Object Extension -in @('.cfg','.ini')){
+        $relative=$file.FullName.Substring($Payload.TrimEnd('\').Length+1)
+        $existing=Join-Path $Target $relative
+        if(-not [IO.File]::Exists($existing)){continue}
+        $row=$prior[$relative]
+        if(-not $row -or -not $row.InstalledSha256 -or (Get-FileHash -LiteralPath $existing -Algorithm SHA256).Hash -ine [string]$row.InstalledSha256){$relative}
     }
 }
 function Save-DoomSlotSnapshot([string]$Target,[string]$Snapshot){
@@ -182,12 +190,12 @@ function Invoke-DoomEternalMotionInstaller {
         $snapshot=Save-DoomSlotSnapshot -Target $target -Snapshot (Join-Path $work 'rollback')
         [void][IO.Directory]::CreateDirectory($target)
         $changed=$true
-        $keep=if($Mod -eq 'argent'){@('hand_models.cfg','hand_pose_calibration_default.cfg','weapon_pose_calibration_default.cfg')}else{@()}
+        $keep=if($Mod -eq 'argent'){@(Get-DoomPreservedConfigPaths -Payload $payload -Target $target -Identity ([string]$slot.Identity))}else{@()}
         [void](Install-OwnedModPayload -SourceRoot $payload -GameRoot $target -Identity ([string]$slot.Identity) -AdoptIdenticalExisting -KeepExistingRelativePaths $keep -ReplaceChangedOwnedRelativePaths @('ArgentLayer.json'))
         $watch=@($slot.Required | ForEach-Object {Join-Path $target $_})
         $recopy={ [void](Install-OwnedModPayload -SourceRoot $payload -GameRoot $target -Identity ([string]$slot.Identity) -AdoptIdenticalExisting -KeepExistingRelativePaths $keep -ReplaceChangedOwnedRelativePaths @('ArgentLayer.json')) }.GetNewClosure()
         if(-not(Confirm-PlacedFilesSurvive -Paths $watch -GameDir $target -Recopy $recopy)){throw 'The required launcher files did not survive the post-copy check.'}
-        $required=@($slot.Required)+@('.pcvrhub_'+$slot.Identity+'_ownership.csv')
+        $required=if($Mod -eq 'argent'){@($slot.Required)}else{@($slot.Required)+@('.pcvrhub_'+$slot.Identity+'_ownership.csv')}
         $contract=New-PCVRInstallerContract -Id ($script:GameId+'-'+$Mod) -GameName ([string]$slot.Name) -Acquisition GitHub -AntivirusNotice -ReleasePageUrl ([string]$release.PageUrl) -RequiredInstalledFileGroups $required
         if(-not(Save-HubRememberedGameFolder -GameId $script:GameId -Title $script:GameTitle -GameDir $game -ProbeFiles @('DOOMEternalx64vk.exe') -StateName 'base_game_path')){throw 'The proven retail game path could not be remembered.'}
         if(-not(Save-HubRememberedGameFolder -GameId $script:GameId -Title $script:GameTitle -GameDir $target -ProbeFiles @([string]$slot.Launcher) -StateName ([string]$slot.State))){throw 'The selected launcher path could not be remembered.'}

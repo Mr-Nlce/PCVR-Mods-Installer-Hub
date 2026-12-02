@@ -46,7 +46,7 @@ if ([string]$env:PCVR_HUB_PARALLEL_PARSE -ne '0' -and [Environment]::ProcessorCo
         $__parseList = @(
             'Catalog.ps1','CatalogIndex.ps1','DiscordChannels.ps1','BannerColors.ps1','Helpers.ps1','Favorites.ps1',
             'CardTile.ps1','CardTile.Core.ps1','CardTile.Lazy.ps1','CardTile.Frosted.ps1',
-            'Window.ps1','Window.Layout.ps1','Window.BannerEffects.ps1','Window.Controls.ps1',
+            'Window.ps1','Window.Layout.ps1','Window.BannerEffects.ps1','Window.Controls.ps1','Window.Options.ps1','Window.Library.ps1',
             'ScanSpinner.ps1','DiscoverInit.ps1','UninstallGuide.ps1','ReadmeLinks.ps1','EldenRingSaveUI.ps1',
             '..\EldenRingVR\EldenRingSaveManager.ps1','..\EldenRingVR\EldenRingSettings.ps1',
             'DetailView.ps1','DetailView.Tiles.ps1','DetailView.Power.ps1','DetailView.Actions.ps1',
@@ -461,7 +461,7 @@ else { Write-HubTiming "parse prefetch: off (PCVR_HUB_PARALLEL_PARSE=0 or fewer 
 # -------------------------------------------------------
 # Version & Update check
 # -------------------------------------------------------
-$HUB_VERSION = "0.8.8.8"
+$HUB_VERSION = try { [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'version.txt')).Trim() } catch { '0.0.0' }
 $global:HubCurrentVersion = $HUB_VERSION
 
 $updateInfoFile  = Get-HubUpdateInfoPath

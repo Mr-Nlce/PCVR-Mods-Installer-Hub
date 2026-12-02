@@ -54,34 +54,37 @@ function Get-FearGogFolder {
 }
 
 function Get-FearRememberedFolder {
-    $canonical = Get-HubLocatedGameFolder -GameId $HUB_GAME_ID -ProbeFiles @($GAME_EXE)
-    if ($canonical) { return $canonical }
-    # Migration bridge for existing Hub folders: older builds wrote these
-    # receipts but never read them. Once an update completes, the path is also
-    # committed to checksummed LocalAppData and survives Hub replacement.
+    # Prefer the selected mod's own root over a generic association shared
+    # with another installed F.E.A.R. mod.
+    $canonical = Get-PCVRRememberedGameFolder -GameId $HUB_GAME_ID -StateNames @('mod_b_path') -ProbeFiles @($GAME_EXE,$MOD_MARKER)
+    if ($canonical -and -not (Test-FearDr89Payload $canonical)) { return $canonical }
     foreach ($name in @('.installed_path_gog','.installed_path')) {
         $receipt = Join-Path $PSScriptRoot $name
-        if (-not (Test-Path -LiteralPath $receipt -PathType Leaf)) { continue }
-        try {
-            $candidate = ('' + (Get-Content -LiteralPath $receipt -Raw -ErrorAction Stop)).Trim().Trim('"')
-            if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate $GAME_EXE) -PathType Leaf)) {
-                return (Get-Item -LiteralPath $candidate -ErrorAction Stop).FullName
-            }
-        } catch {}
+        if (-not [IO.File]::Exists($receipt)) { continue }
+        $candidate = [IO.File]::ReadAllText($receipt).Trim().Trim('"')
+        if ($candidate -and [IO.File]::Exists((Join-Path $candidate $GAME_EXE)) -and
+            [IO.File]::Exists((Join-Path $candidate $MOD_MARKER)) -and -not (Test-FearDr89Payload $candidate)) {
+            return [IO.Path]::GetFullPath($candidate)
+        }
     }
+    $located = Get-HubLocatedGameFolder -GameId $HUB_GAME_ID -ProbeFiles @($GAME_EXE)
+    if ($located -and -not (Test-FearDr89Payload $located)) { return $located }
     return $null
 }
 
 function Get-FearSteamFolder {
     $roots = [Collections.Generic.List[string]]::new()
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT -PathType Container)) {
+        $roots.Add($env:PCVR_STEAM_ROOT)
+    }
     foreach ($registryPath in @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam','HKLM:\SOFTWARE\Valve\Steam','HKCU:\SOFTWARE\Valve\Steam')) {
         try {
             $steam = [string](Get-ItemProperty -Path $registryPath -Name InstallPath -ErrorAction Stop).InstallPath
             if ($steam -and (Test-Path -LiteralPath $steam -PathType Container)) { $roots.Add($steam) }
         } catch {}
     }
-    foreach ($steam in @($roots)) {
-        $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
+    foreach ($steam in $roots.ToArray()) {
+        $vdf = Join-Path (Join-Path $steam 'steamapps') 'libraryfolders.vdf'
         if (-not (Test-Path -LiteralPath $vdf -PathType Leaf)) { continue }
         try {
             foreach ($match in [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s*"([^"]+)"')) {
@@ -91,8 +94,9 @@ function Get-FearSteamFolder {
         } catch {}
     }
     foreach ($root in @($roots | Select-Object -Unique)) {
+        $common = Join-Path (Join-Path $root 'steamapps') 'common'
         foreach ($folder in @('FEAR Ultimate Shooter Edition','F.E.A.R. - Ultimate Shooter Edition','F.E.A.R. Ultimate Shooter Edition','FEAR','F.E.A.R.')) {
-            $candidate = Join-Path $root "steamapps\common\$folder"
+            $candidate = Join-Path $common $folder
             if (Test-Path -LiteralPath (Join-Path $candidate $GAME_EXE) -PathType Leaf) { return $candidate }
         }
     }
@@ -100,7 +104,7 @@ function Get-FearSteamFolder {
         'C:\Program Files (x86)\Steam\steamapps\common\FEAR Ultimate Shooter Edition',
         'C:\Program Files\Steam\steamapps\common\FEAR Ultimate Shooter Edition'
     )) {
-        if (Test-Path -LiteralPath (Join-Path $candidate $GAME_EXE) -PathType Leaf) { return $candidate }
+        if (Test-Path -LiteralPath ($candidate + '\' + $GAME_EXE) -PathType Leaf) { return $candidate }
     }
     return $null
 }
@@ -118,6 +122,10 @@ function Get-FearSupportedCopies {
         if ($seen.ContainsKey($full.ToLowerInvariant())) { continue }
         $seen[$full.ToLowerInvariant()] = $true
         $item.Path = $full
+        if (Test-FearDr89Payload $full) {
+            Write-Warn ("$($item.Store): DR-89 is installed in $full. Choose another copy for thefreemike.")
+            continue
+        }
         Write-Output $item
     }
 }

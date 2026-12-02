@@ -7,7 +7,7 @@
 #      the injector; Setup.bat picks the runtime and writes
 #      resolution/FOV/windowed into Bioshock.ini before the game can
 #      overwrite them again.
-#   B) balouza   - github.com/mohamad-balouza/bioshock-vr
+#   B) balouza   - github.com/VR-Stereo-Hub/bioshock-trilogy-vr
 #      xinput1_3.dll (injector) + bioshockvr.dll, plus a preset folder.
 #      Motion controllers, F10 overlay, settings in %LOCALAPPDATA%\BioshockVR.
 #
@@ -44,7 +44,7 @@ $REPO_A         = "BioVRDev/Bioshock-Remastered-VR"
 $RELEASES_API_A = "https://api.github.com/repos/$REPO_A/releases/latest"
 $RELEASES_URL_A = "https://github.com/$REPO_A/releases"
 
-$REPO_B         = "mohamad-balouza/bioshock-vr"
+$REPO_B         = "VR-Stereo-Hub/bioshock-trilogy-vr"
 $RELEASES_API_B = "https://api.github.com/repos/$REPO_B/releases/latest"
 $RELEASES_URL_B = "https://github.com/$REPO_B/releases"
 

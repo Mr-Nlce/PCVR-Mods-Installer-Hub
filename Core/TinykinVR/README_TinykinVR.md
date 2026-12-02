@@ -1,5 +1,7 @@
 # Tinykin VR
 
+## About the Game
+
 A delightful third-person 3D platformer about Milo, a tiny human exploring a world of giant rooms, with a colourful cast of bug-people and the titular tinykin who carry, climb, and combine to solve puzzles. Now playable in stereoscopic VR for added depth.
 
 **Mod**: TinykinVR v1.0.0 - by Astienth, distributed by Astienth via Discord  
@@ -43,6 +45,16 @@ vrApi = OpenXR
 ```
 
 (Default is `OpenVR`. Both runtimes are supported.)
+
+## Optional world-scale build
+
+The [publisher support thread](https://discord.com/channels/1001138422972432597/1276919154678693908) also contains a separate world-scale DLL. It is an optional manual variant, not the normal package installed by the Hub. Use it only if you need its camera/scale features; the author recommends keeping the normal DLL otherwise. For the normal build, recenter in SteamVR or your headset before launching.
+
+The following camera controls apply **only to the optional world-scale DLL**:
+
+| Button | Action |
+|---|---|
+| [[F6]] / [[F7]] | Adjust distance from the game camera |
 
 ## Discord
 

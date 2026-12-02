@@ -23,7 +23,10 @@
 # Load installer-safety helpers (Invoke-SafeDownload,
 # Invoke-InstallerFallback, Get-GameFolderInteractive).
 # These replace hard "exit 1" aborts with manual fallback prompts.
-. (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\OwnedModFiles.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\PublisherZipTransaction.ps1")
+. (Join-Path $PSScriptRoot "UltrakillVR-current.ps1")
 
 $Host.UI.RawUI.WindowTitle = "ULTRAKILL VR Installer"
 $ErrorActionPreference = "Stop"
@@ -85,6 +88,15 @@ function Pause-User { param($text = "Press Enter to continue...", $Color = "Yell
 # STEP 1: Steam Depot Download
 # -------------------------------------------------------
 Write-Header
+Write-Host '  [1] Current Steam game - VRTRAKILL by NathanKneT' -ForegroundColor Cyan
+Write-Host '      Installs into the ULTRAKILL folder already managed by Steam.' -ForegroundColor Gray
+Write-Host '  [2] Separate Steam depot (never update) - VRTRAKILL_FRAUD v2.0.0 by Squaresweets' -ForegroundColor Cyan
+Write-Host '  [Q] Quit' -ForegroundColor Gray
+Write-Host ''
+do { $choice = ('' + (Read-Host '  Select 1, 2 or Q')).Trim() } until ($choice -in @('1','2','Q'))
+if ($choice -eq 'Q') { return }
+if ($choice -eq '1') { Install-UltrakillCurrent; return }
+
 Write-Host " VRTRAKILL_FRAUD by Squaresweets - full motion-controlled VR for" -ForegroundColor White
 Write-Host " ULTRAKILL. Pins the required Steam build (current version unsupported)." -ForegroundColor White
 Write-Host " Default game folder: $DEFAULT_PATH (or choose another)." -ForegroundColor Gray
@@ -145,6 +157,7 @@ Write-Host ""
 Write-Host " Locating depot folder..." -ForegroundColor White
 
 $steamInstallPath = $null
+if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $env:PCVR_STEAM_ROOT -and (Test-Path -LiteralPath $env:PCVR_STEAM_ROOT)) { $steamInstallPath = $env:PCVR_STEAM_ROOT } # Linux Hub only
 foreach ($reg in @(
  "HKLM:\SOFTWARE\WOW6432Node\Valve\Steam",
  "HKLM:\SOFTWARE\Valve\Steam",
@@ -195,6 +208,9 @@ Write-Host " (Recommended. C:\games\ keeps the install off the Steam" -Foregroun
 Write-Host "  library and away from any 'Program Files' UAC weirdness.)" -ForegroundColor DarkGray
 Write-Host ""
 $targetPath = Select-PCVRDepotInstallPath -DefaultPath $DEFAULT_PATH
+if (Test-UltrakillSteamRoot $targetPath) {
+    throw 'Choose a separate folder for the depot. Option 1 installs VR into the regular Steam game.'
+}
 
 $targetParent = Get-PathParentLexical $targetPath
 if (-not (Test-InstallerTargetWritable -TargetPath $targetPath)) {

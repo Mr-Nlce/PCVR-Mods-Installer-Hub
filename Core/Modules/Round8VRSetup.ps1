@@ -8,10 +8,10 @@
 $script:Round8ModuleRoot=$PSScriptRoot
 function Get-Round8VRProfile([string]$Key) {
  switch($Key){
-  'BlackWhite' {return @{Key=$Key;Id='black-white-vr';Folder='BlackWhiteVR';Title='Black & White VR';Repo='BW1-VR/BW1-VR';Exe='runblack.exe';Game='Black & White';App='';Base=@('runblack.exe');Required=@('ddraw.dll','openxr_loader.dll','Black & White VR Mod.exe','dxwrapper\ddraw.dll','dxwrapper\dxwrapper.dll','dxwrapper\dxwrapper.ini','dxwrapper\ddraw.ini','Black & White VR Mod readme.txt','Black & White VR Mod notices.txt');Identity='blackwhitevr';Quip='Please do not teach the Creature to eat the villagers.'}}
+  'BlackWhite' {return @{Key=$Key;Id='black-white-vr';Folder='BlackWhiteVR';Title='Black & White VR';Repo='BW-VR/BW1-VR';Exe='runblack.exe';Game='Black & White';App='';Base=@('runblack.exe');Required=@('ddraw.dll','openxr_loader.dll','Black & White VR Mod.exe','dxwrapper\ddraw.dll','dxwrapper\dxwrapper.dll','dxwrapper\dxwrapper.ini','dxwrapper\ddraw.ini');Identity='blackwhitevr';Quip='Please do not teach the Creature to eat the villagers.'}}
   'Dementium' {return @{Key=$Key;Id='dementium-ii-hd-vr';Folder='DementiumIIHDVR';Title='Dementium II HD VR';Repo='King-EJ/Dementium-II-HD-VR';Exe='DII_Beta.exe';Game='Dementium 2';App='217100';Base=@('DII_Beta.exe','DII_Beta_Data\Managed\Assembly-CSharp.dll');Required=@('version.dll','doorstop_config.ini','BepInEx\core\BepInEx.dll','BepInEx\core\BepInEx.Preloader.dll','BepInEx\plugins\D2VR\D2VR.dll','BepInEx\plugins\D2VR\d2xr.dll');Identity='dementiumvr';Quip='The hospital discharge paperwork may take a while.'}}
   'TombLegend' {return @{Key=$Key;Id='tomb-raider-legend-vr';Folder='TombRaiderLegendVR';Title='Tomb Raider: Legend VR';Repo='RototRobot/Tomb-Raider-Legend-VR-Port';Exe='trl.exe';Game='Tomb Raider Legend';App='7000';Base=@('trl.exe');Required=@('d3d9.dll','d3d9_dxvk.dll','openvr_api.dll','trlvr_launcher.exe','trlvr_actions.json','bindings_oculus_touch.json','bindings_knuckles.json','bindings_holographic_controller.json','bindings_hpmotioncontroller.json');Identity='trlvr';Quip='A grappling hook is cheaper than another plane ticket.'}}
-  'FF7' {return @{Key=$Key;Id='ff7-remake-intergrade-vr';Folder='FF7RemakeVR';Title='Final Fantasy VII Remake Intergrade VR';Repo='Gilleece/ff7-remake-vr';Exe='End\Binaries\Win64\ff7remake_.exe';Game='FINAL FANTASY VII REMAKE';App='1462040';Base=@('End\Binaries\Win64\ff7remake_.exe|End\Binaries\WinGDK\ff7remake_.exe');Required=@('xinput1_3.dll','ff7vr.ini','ff7vr-launcher.ps1','ff7vr-stores.ps1','start-vr.cmd','restore.cmd','collect-diagnostics.cmd','VERSION.txt');Identity='ff7vr';Quip='This train has no brakes. Barret checked.'}}
+  'FF7' {return @{Key=$Key;Id='ff7-remake-intergrade-vr';Folder='FF7RemakeVR';Title='Final Fantasy VII Remake Intergrade VR';Repo='Gilleece/ff7-remake-vr';Exe='End\Binaries\Win64\ff7remake_.exe';Game='FINAL FANTASY VII REMAKE';App='1462040';Base=@('End\Binaries\Win64\ff7remake_.exe|End\Binaries\WinGDK\ff7remake_.exe');Required=@('xinput1_3.dll','ff7vr.ini','ff7vr-launcher.ps1','ff7vr-stores.ps1');Identity='ff7vr';Quip='This train has no brakes. Barret checked.'}}
   'HotD2PC2VR' {return @{Key=$Key;Id='house-of-the-dead-2-original-vr';Folder='HotD2PC2VR';Title='The House of the Dead 2 - PC2VR';Repo='fjdiazt/hotd2-pc2vr';Exe='Hod2.exe';Game='The House of the Dead 2';App='';Base=@('Hod2.exe','Config.exe');Required=@('vr\HOTD2VR.exe','vr\HOTD2Bridge.dll','vr\injector.exe','vr\openxr_loader.dll','vr\gun.obj','vr\gun.mtl','vr\gun.bmp','vr\start.bat');Identity='hotd2pc2vr';Quip='Suffer like G did. Preferably with both guns loaded.'}}
   default {throw 'Unknown VR publisher profile.'}
  }
@@ -215,7 +215,12 @@ function Invoke-Round8VRSetup([string]$Key,[string]$InstallerFolder) {
     [IO.File]::WriteAllText((Join-Path $stage '.pcvrhub_trl_store.txt'),$store)
     $groups+=New-PublisherVRGroup $game $stage $p.Identity (@($p.Required)+@('.pcvrhub_trl_store.txt')) @('trlvr.ini')
    }elseif($Key -eq 'FF7'){
-    $stage=Find-PublisherVRPayload $expanded 'ff7vr-launcher.ps1';$v=[IO.File]::ReadAllText((Join-Path $stage 'VERSION.txt'));if($v -notmatch '(?im)^ff7vr\s+(v?\d+(?:\.\d+)+)'){throw 'The launcher package has no readable publisher version.'};$version=$Matches[1]
+    $stage=Find-PublisherVRPayload $expanded 'ff7vr-launcher.ps1'
+    # Prefer a usable embedded package version, including a manual handover.
+    # The diagnostic file is optional, the exact resolved tag is the fallback.
+    $versionFile=Join-Path $stage 'VERSION.txt'
+    try{if([IO.File]::Exists($versionFile) -and [IO.File]::ReadAllText($versionFile) -match '(?im)^ff7vr\s+(v?\d+(?:\.\d+)+)'){$version=$Matches[1]}}catch{}
+    if(-not(Test-IsTrackableInstalledVersion $version)){throw 'The selected FF7 publisher release has no trackable version. Retry the current release or hand over its launcher package.'}
     $local=if($test){$test.Local}else{$env:LOCALAPPDATA};$runtime=Join-Path $local 'PCVR Mods Installer Hub\FF7VR'
     Restore-Round8FF7Session $game $runtime $test
     Copy-Item -LiteralPath (Join-Path $InstallerFolder 'Start-FF7VR.ps1') -Destination $stage

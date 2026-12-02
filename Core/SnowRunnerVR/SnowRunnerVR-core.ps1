@@ -211,7 +211,7 @@ Write-SnowWarn 'SnowRunner updates can temporarily break this WIP mod.'
 Write-Host ''
 Write-Host '  [1] Current Steam version' -ForegroundColor Cyan
 Write-Host '      Uses your normal game and follows the current stable VR release.' -ForegroundColor Gray
-Write-Host "  [2] Last confirmed working version - $depotGameVersion (recommended fallback)" -ForegroundColor Cyan
+Write-Host "  [2] Last confirmed working game version - $depotGameVersion (never update), recommended fallback" -ForegroundColor Cyan
 Write-Host "      Downloads Steam build $depotBuild." -ForegroundColor Gray
 Write-Host "      Default game folder: $depotDefaultPath (or choose another)." -ForegroundColor Gray
 Write-Host '      Your normal Steam installation remains untouched.' -ForegroundColor Gray

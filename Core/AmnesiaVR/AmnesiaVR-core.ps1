@@ -170,7 +170,7 @@ function Install-AmnesiaBaseArchive {
         Write-Info 'Copying and verifying Sclerosis files. This can take several minutes.'
         try {
             foreach ($file in $files) {
-                $relative = $file.FullName.Substring($payload.Length).TrimStart('\')
+                $relative = $file.FullName.Substring($payload.Length).TrimStart('\','/')
                 $dest = Join-Path $GameRoot $relative
                 if ($relative -like 'Sclerosis_custom_translation\*' -and (Test-Path -LiteralPath $dest -PathType Leaf)) { continue }
                 if (Test-Path -LiteralPath $dest -PathType Container) { throw "A folder blocks the file: $relative" }

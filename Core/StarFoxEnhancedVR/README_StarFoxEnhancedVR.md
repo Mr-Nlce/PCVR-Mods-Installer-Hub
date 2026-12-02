@@ -6,14 +6,11 @@ Star Fox is Nintendo's space combat game for the Super Nintendo Entertainment Sy
 
 ## Install and start
 
-The reviewed Windows PCVR release is **v0.0.8.8.1**. It retains the independent
-scene effect controls, stereo and startup fixes from v0.0.8.6 and adds an
-optional experimental MODERN renderer. The asset builder and player must come from the same release;
-the Hub selects the PCVR package rather than the separate builder-only ZIP.
+The Hub selects the Windows PCVR package from the [publisher's releases](https://github.com/kandowontu2/starfox-enhanced/releases). The reviewed release is **v0.0.8.8.3**. The ZIP includes the player, matching asset builder and launch scripts.
 
-Use the Hub installer for PCVR updates. The publisher's in-game updater does not yet update the PCVR package automatically. Keep the builder and player together from the same release and rebuild the local asset bundle when updating.
-
-The Hub downloads only the [publisher's Windows PCVR ZIP](https://github.com/kandowontu2/starfox-enhanced/releases). It contains the matching `starfox_pcvr.exe`, `starfox_asset_builder.exe`, `BUILD-ASSETS.bat` and `LAUNCH-PCVR.bat`. The installer asks for a writable standalone destination and your own ROM, then runs the matching builder to create `Starfox-Assets.BIN` beside the player. A new release rebuilds that bundle; do not carry an older BIN into a newer build. The ROM stays at the path you selected and is never copied into the delivery ZIP.
+1. For an update, choose the folder containing your existing **LAUNCH-PCVR.bat**. The Hub can use the folder from a previous installation.
+2. At the archive prompt, drop the Windows PCVR ZIP, use **Browse**, or paste its full path. Enter downloads the release for you.
+3. At the ROM prompt, drop your own unmodified Star Fox or Starwing ROM file or paste its full path. If you have the ROM in an archive, extract it first. The builder creates a fresh **Starfox-Assets.BIN** for this player. Your original ROM stays where it was.
 
 Connect and wake the headset before starting. Select an active OpenXR runtime and use a Vulkan-capable GPU; for Valve Index, start SteamVR and set it as the active OpenXR runtime. Hub Play runs the publisher's `LAUNCH-PCVR.bat`, which keeps missing-asset and runtime errors visible and writes `pcvr-log.txt` beside the launcher. The in-game start menu chooses Original or EX. The PCVR build launches the game, not a short runtime diagnostic.
 

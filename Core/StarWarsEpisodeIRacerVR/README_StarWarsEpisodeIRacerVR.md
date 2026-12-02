@@ -61,8 +61,8 @@ The mod writes `vr_report.txt` beside the game EXE when VR startup fails.
 
 ## Links
 
-- [Racer PCVR mod page](https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PCVR)
-- [Racer PCVR releases](https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PCVR/releases)
+- [Racer PCVR mod page](https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PC)
+- [Racer PCVR releases](https://github.com/GameOrDie007/Star-Wars-Episode-I-Racer-PC/releases)
 - [Community improvement project](https://github.com/tim-tim707/SW_RACER_RE)
 
 >>> Now this is podracing. Sebulba still thinks the track is his.

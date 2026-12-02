@@ -352,7 +352,7 @@ if (Test-Path -LiteralPath $settingsDest) {
 
 $copied = 0; $backed = 0; $failed = @()
 Get-ChildItem -LiteralPath $srcRoot -Recurse -File | ForEach-Object {
-    $rel = $_.FullName.Substring($srcRoot.Length).TrimStart('\')
+    $rel = $_.FullName.Substring($srcRoot.Length).TrimStart('\','/')
     $dest = [System.IO.Path]::Combine($gamePath, $rel)
     $destDir = [System.IO.Path]::GetDirectoryName($dest)
     try {

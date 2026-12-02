@@ -312,6 +312,14 @@ $fearSteamPublicAdded = Test-FearVrMarker `
 # DR-89 targets the Steam Ultimate Shooter Edition. They are separate projects
 # and must not be mixed in the same game folder.
 Write-Host ""
+. (Join-Path $PSScriptRoot '..\Modules\InstallerChoiceStatus.ps1')
+$publicGogStatus=Get-PCVRInstallerChoiceStatus -Repo 'thefreemike31/fear-vr' -Roots @($fearGogRoot) -VersionFiles @('.pcvrhub_version_b') -Present ([bool]$fearGogPublicAdded)
+$publicSteamStatus=Get-PCVRInstallerChoiceStatus -Repo 'thefreemike31/fear-vr' -Roots @($fearSteamRoot) -VersionFiles @('.pcvrhub_version_b') -Present ([bool]$fearSteamPublicAdded)
+$drRoots=@($fearSteamRoot)
+foreach($recordPath in @((Join-Path $SCRIPT_DIR '.installed_path_dr89'),$legacyPathRecord)){if([IO.File]::Exists($recordPath)){$drRoots+=([IO.File]::ReadAllText($recordPath)).Trim()}}
+if($fearSteamRoot){$drRoots+=(Join-Path $fearSteamRoot 'FEARVR')}
+$drStatus=Get-PCVRInstallerChoiceStatus -Repo 'DR-89/fear-vr' -Roots $drRoots -VersionFiles @('.pcvrhub_version') -Present ([bool]$fearSteamModAdded) -Prerelease
+
 Write-Host "  Two separate VR mods exist for F.E.A.R.:" -ForegroundColor White
 Write-Host ""
 Write-Host "   [1] thefreemike " -NoNewline -ForegroundColor Cyan
@@ -325,16 +333,21 @@ if ($fearGogRoot) {
         Write-Host "       GAME INSTALLED (GOG) - VR MOD CAN BE ADDED" -ForegroundColor Green
     }
     Write-Host "       $fearGogRoot" -ForegroundColor DarkGreen
+    Write-Host ('       '+$publicGogStatus.Text) -ForegroundColor $(if($publicGogStatus.State -eq 'Update'){'Yellow'}else{'Gray'})
 } else {
     Write-Host "       GOG game not detected" -ForegroundColor DarkGray
 }
 if ($fearSteamRoot) {
     if ($fearSteamPublicAdded) {
         Write-Host "       GAME INSTALLED (STEAM) - VR MOD WAS ADDED" -ForegroundColor Green
+    } elseif ($fearSteamRoot -and ((Test-Path -LiteralPath (Join-Path $fearSteamRoot 'bin\x64\fearvr-host.exe') -PathType Leaf) -or
+        (Test-Path -LiteralPath (Join-Path $fearSteamRoot 'FEARVR\bin\x64\fearvr-host.exe') -PathType Leaf))) {
+        Write-Host "       DR-89 IS INSTALLED HERE - choose another copy for thefreemike" -ForegroundColor Yellow
     } else {
         Write-Host "       GAME INSTALLED (STEAM) - VR MOD CAN BE ADDED" -ForegroundColor Green
     }
     Write-Host "       $fearSteamRoot" -ForegroundColor DarkGreen
+    Write-Host ('       '+$publicSteamStatus.Text) -ForegroundColor $(if($publicSteamStatus.State -eq 'Update'){'Yellow'}else{'Gray'})
 } else {
     Write-Host "       Steam game not detected for this option" -ForegroundColor DarkGray
 }
@@ -349,6 +362,7 @@ if ($fearSteamRoot) {
         Write-Host "       GAME INSTALLED (STEAM) - VR MOD CAN BE ADDED" -ForegroundColor Green
     }
     Write-Host "       $fearSteamRoot" -ForegroundColor DarkGreen
+    Write-Host ('       '+$drStatus.Text) -ForegroundColor $(if($drStatus.State -eq 'Update'){'Yellow'}else{'Gray'})
 } else {
     Write-Host "       Steam game not detected" -ForegroundColor DarkGray
 }

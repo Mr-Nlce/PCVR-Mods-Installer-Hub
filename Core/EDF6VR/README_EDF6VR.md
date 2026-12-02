@@ -43,7 +43,7 @@ To adjust the weapon, hold the left controller beside a temple and hold left-sti
 
 ## Current installable package: 3.2.11
 
-Version 3.2.11 corrects Fencer aiming and Wing Diver trails, and includes EDF6MultiSlot 1.6.10. With the left controller beside your temple, press [[Left Stick Click]] to open the game menu (Start). The installer follows current releases, including prereleases. Its separately labelled reviewed direct fallback remains 3.2.9 if the live release cannot be resolved; that fallback is not presented as the latest version.
+Version 3.2.21 fixes the displaced Eiren laser cannon flash and aligns Nix arm-weapon flashes. With the left controller beside your temple, press [[Left Stick Click]] to open the game menu. The installer follows current releases, including prereleases. If the live release lookup fails, the direct fallback is 3.2.21. [Publisher release notes](https://github.com/momotori01/EARTH-DEFENSE-FORCE-6-VR-MOD/releases/tag/EDF6VR-3.2.21)
 
 The 1.2 and 1.3 series substantially improves the original package: spatial audio tearing is largely fixed, the held weapon remains visible while rolling, laser sights follow the gun again and rendering is reported as roughly 20–30% faster. The rendered field of view now fits the headset automatically from the previous launch; restart once after changing headsets if a black edge appears.
 

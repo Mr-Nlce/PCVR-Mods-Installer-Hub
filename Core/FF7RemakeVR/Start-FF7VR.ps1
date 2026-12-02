@@ -16,8 +16,15 @@ function Invoke-FF7HubPublisher($Plan,[string]$Action){
  $quotedGame=$Plan.Game -replace '(\\+)$','${1}${1}'
  $arguments='-NoProfile -ExecutionPolicy Bypass -File "'+$Plan.Publisher+'" '+$Action+' -GameDir "'+$quotedGame+'" -Store '+$Plan.Store
  if($Action -eq 'restore'){$arguments+=' -NoPause'}
- $process=Start-Process -FilePath $file -ArgumentList $arguments -WorkingDirectory $Plan.Runtime -Wait -PassThru -ErrorAction Stop
- if($null -eq $process.ExitCode -or $process.ExitCode -ne 0){throw ('FF7 publisher launcher did not complete (exit '+$process.ExitCode+').')}
+ # PowerShell 5.1 treats Start-Process WorkingDirectory as a wildcard.
+ # ProcessStartInfo keeps the exact path and the publisher's own console.
+ $start=[Diagnostics.ProcessStartInfo]::new()
+ $start.FileName=$file;$start.Arguments=$arguments
+ $start.WorkingDirectory=$Plan.Runtime;$start.UseShellExecute=$true
+ $process=[Diagnostics.Process]::Start($start)
+ if($null -eq $process){throw 'The FF7 publisher launcher could not be started.'}
+ try{$process.WaitForExit();$code=$process.ExitCode}finally{$process.Dispose()}
+ if($code -ne 0){throw ('FF7 publisher launcher did not complete (exit '+$code+').')}
 }
 try{
  $plan=Get-FF7HubLaunchPlan $GameDirectory $RuntimeRoot

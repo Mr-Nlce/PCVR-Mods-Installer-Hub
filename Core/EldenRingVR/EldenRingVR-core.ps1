@@ -45,6 +45,9 @@ Write-Host ("=" * 60) -ForegroundColor Magenta
 Write-Host " Elden Ring VR - Motion Controls" -ForegroundColor Cyan
 Write-Host ("=" * 60) -ForegroundColor Magenta
 Write-Host ""
+Write-Warn 'The official Hotbite download is currently unavailable. There is no announced return date.'
+Write-Info 'Choose Ilya ERVR for a new download. Choose Hotbite only if you already have the official ZIP.'
+Write-Host ""
 $currentGame = Get-EldenRingFolder
 if (Test-EldenRingRoot $currentGame) {
     Write-OK "Current Steam copy: $currentGame"
@@ -110,10 +113,6 @@ Write-Host ""
 Show-AntivirusNotice
 
 Write-Step 1 3 "Checking for an existing Hotbite archive"
-Write-Warn "The author hid the Hotbite Nexus download on 7 October 2026."
-Write-Host "  A new download is currently unavailable from its official page." -ForegroundColor White
-Write-Host "  If you already have the official Hotbite ZIP, this setup can use it." -ForegroundColor White
-Write-Host "  Otherwise choose the separate Ilya ERVR route from the Hub." -ForegroundColor White
 Pause-User "Press Enter to check Downloads for an existing Hotbite ZIP..." | Out-Null
 
 $downloads = Get-PCVRDownloadsFolder

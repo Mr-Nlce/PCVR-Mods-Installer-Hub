@@ -1,4 +1,11 @@
 ﻿. (Join-Path $PSScriptRoot 'GameInstallProof.ps1')
+function global:ConvertTo-PCVRFileSystemIOPath {
+    param([AllowNull()][AllowEmptyString()][string]$Path)
+    if([IO.Path]::DirectorySeparatorChar -ne '\' -or -not $Path -or $Path.Length -lt 240 -or $Path.StartsWith('\\?\')){return $Path}
+    $absolute=[IO.Path]::GetFullPath($Path)
+    if($absolute.StartsWith('\\')){return '\\?\UNC\'+$absolute.Substring(2)}
+    return '\\?\'+$absolute
+}
 $registryDiscoveryModule=Join-Path $PSScriptRoot 'RegistryDiscovery.ps1'
 if (Test-Path -LiteralPath $registryDiscoveryModule -PathType Leaf) { . $registryDiscoveryModule }
 # -------------------------------------------------------
@@ -109,6 +116,12 @@ function global:Show-PCVRClipboardManualFallback {
 # installers must wait for an explicit visible-console confirmation before they
 # tell the user to paste a download_depot command.
 function global:Get-PCVRSteamExecutable {
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) {
+        # Linux Hub only: the native Steam client ("steam -console", "steam -shutdown" work the same).
+        $linuxSteam = Get-Command steam -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($linuxSteam) { return $linuxSteam.Source }
+        return $null
+    }
     foreach ($process in @(Get-Process -Name steam -ErrorAction SilentlyContinue)) {
         try {
             if ($process.Path -and (Test-Path -LiteralPath $process.Path -PathType Leaf)) { return $process.Path }
@@ -195,6 +208,11 @@ function global:Open-PCVRSteamConsole {
     if ($SteamExecutable -and (Test-Path -LiteralPath $SteamExecutable -PathType Leaf)) {
         $methods += [pscustomobject]@{ Name = 'Steam client with -console'; File = $SteamExecutable; Arguments = @('-console') }
     }
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) {
+        # Linux Hub only: one steam:// link through xdg-open reaches the native
+        # client; explorer.exe and window activation do not exist here.
+        $methods = @($methods | Where-Object { $_.Name -in @('Steam Console link', 'Steam client with -console') })
+    }
 
     while ($true) {
         for ($round = 0; $round -lt 3; $round++) {
@@ -267,7 +285,7 @@ function global:Open-PCVRSteamConsole {
 # never proof that another game's depot or VR mod is installed. Keep only the
 # parent directory so every game still gets its own named child directory.
 function global:Get-PCVRLastCustomDepotParent {
-    $module = Join-Path $script:PCVRHubInstallerSafetyModuleRoot 'HubState.ps1'
+    $module = Join-Path (Get-PCVRHubInstallerSafetyModuleRoot) 'HubState.ps1'
     if (-not (Test-Path -LiteralPath $module -PathType Leaf)) { return $null }
     try {
         $parent = & {
@@ -288,7 +306,7 @@ function global:Save-PCVRLastCustomDepotParent {
     if (-not [IO.Path]::IsPathRooted($TargetPath)) { return $false }
     $parent = [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($TargetPath).TrimEnd([char[]]'\/'))
     if (-not $parent -or -not (Test-Path -LiteralPath $parent -PathType Container)) { return $false }
-    $module = Join-Path $script:PCVRHubInstallerSafetyModuleRoot 'HubState.ps1'
+    $module = Join-Path (Get-PCVRHubInstallerSafetyModuleRoot) 'HubState.ps1'
     if (-not (Test-Path -LiteralPath $module -PathType Leaf)) { return $false }
     try {
         return [bool](& {
@@ -302,6 +320,11 @@ function global:Save-PCVRLastCustomDepotParent {
 
 function global:Select-PCVRDepotInstallPath {
     param([Parameter(Mandatory=$true)][string]$DefaultPath)
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $DefaultPath -match '^[A-Za-z]:[\\/](.*)$') {
+        # Linux Hub only: the Windows convention "C:\Games\<Title>" becomes
+        # "~/Games/<Title>". Proton runs the result from any host folder.
+        $DefaultPath = [IO.Path]::Combine([Environment]::GetFolderPath('UserProfile'), ($Matches[1] -replace '\\','/'))
+    }
     if (-not [IO.Path]::IsPathRooted($DefaultPath)) { throw 'Depot default destination must be a full path.' }
     $default = [IO.Path]::GetFullPath($DefaultPath).TrimEnd([char[]]'\/')
     $lastParent = Get-PCVRLastCustomDepotParent
@@ -345,6 +368,15 @@ function global:Select-PCVRDepotInstallPath {
 # installer.  The value is used only to load the WPF-free durable-state reader
 # below; it never changes the installer's current directory.
 $script:PCVRHubInstallerSafetyModuleRoot = $PSScriptRoot
+# pwsh 7 (Linux Hub): when a core dot-sources this module and then starts a
+# shared script with "&", the global functions below no longer see that
+# script-scoped variable (Windows PowerShell 5.1 does). The global copy and
+# Get-PCVRHubInstallerSafetyModuleRoot keep the module root reachable.
+$global:PCVRHubInstallerSafetyModuleRoot = $PSScriptRoot
+function global:Get-PCVRHubInstallerSafetyModuleRoot {
+    if ($script:PCVRHubInstallerSafetyModuleRoot) { return $script:PCVRHubInstallerSafetyModuleRoot }
+    return $global:PCVRHubInstallerSafetyModuleRoot
+}
 if (-not (Get-Command Invoke-PCVRUniversalRecovery -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot 'InstallerRecovery.ps1')
 }
@@ -883,9 +915,13 @@ function global:Invoke-SafeDownload {
         [switch]$DisableGitHubAssetReresolution,
         # Opt-in for callers that verify functional game compatibility after
         # extraction. Historical file names/release identities are not gates.
-        [switch]$FunctionalPayloadOnly
+        [switch]$FunctionalPayloadOnly,
+        [switch]$AutomaticOnly,
+        [ValidateRange(0,120)][int]$NoProgressTimeoutSec=0
     )
     if ($null -ne $DownloadInfo) { $DownloadInfo.Clear() }
+    $transportOptions=@{}
+    if($NoProgressTimeoutSec){$transportOptions.NoProgressTimeoutSec=$NoProgressTimeoutSec}
     if (-not $ExpectedReleaseTag -and -not $FunctionalPayloadOnly) {
         $urlTags = @($Urls | ForEach-Object {
             if ([string]$_ -match '^https?://github\.com/[^/]+/[^/]+/releases/download/([^/?#]+)/') {
@@ -969,7 +1005,7 @@ function global:Invoke-SafeDownload {
         if (-not $QuietProgress) { $downloadPrefix=if($PlainProgress){'  '}else{'  [..] '};Write-Host ($downloadPrefix+"Downloading $Label") -ForegroundColor Gray }
         Write-Host "       From: $u [$($source.Kind)]" -ForegroundColor DarkGray
         try {
-            $transport = Invoke-PCVRDownloadTransportChain -Url $u -Destination $stage -Label $Label -Validator $validateCandidate
+            $transport = Invoke-PCVRDownloadTransportChain -Url $u -Destination $stage -Label $Label -Validator $validateCandidate @transportOptions
             if (& $commitCandidate $stage $u ([string]$source.Kind)) {
                 $stage = $null
                 Write-Host "  [OK] Downloaded $Label ($transport)" -ForegroundColor Green
@@ -1021,7 +1057,7 @@ function global:Invoke-SafeDownload {
             $stage=Join-Path $destinationDir ('.pcvr-download-' + [Guid]::NewGuid().ToString('N') + [IO.Path]::GetExtension($destinationFull))
             try {
                 if (-not $QuietProgress) { $downloadPrefix=if($PlainProgress){'  '}else{'  [..] '};Write-Host ($downloadPrefix+'Trying the same GitHub release through its asset API...') -ForegroundColor Gray }
-                $transport=Invoke-PCVRDownloadTransportChain -Url $apiAssetUrl -Destination $stage -Label $Label -GitHubApiAsset -Validator $validateCandidate
+                $transport=Invoke-PCVRDownloadTransportChain -Url $apiAssetUrl -Destination $stage -Label $Label -GitHubApiAsset -Validator $validateCandidate @transportOptions
                 if (& $commitCandidate $stage $originalUrl 'GitHub API asset') {
                     $stage=$null
                     if ($null -ne $DownloadInfo) { $DownloadInfo.TransportUrl=$apiAssetUrl }
@@ -1115,6 +1151,8 @@ function global:Invoke-SafeDownload {
         break   # only the first GitHub URL needs resolving
     }
     }
+
+    if ($AutomaticOnly) { return $false }
 
     # All sources failed - hand off to interactive fallback.
     # Derive the destination FOLDER from the file path so the
@@ -1265,6 +1303,50 @@ function global:Test-ZipArchiveEntrySafety {
     } finally { if ($zip) { $zip.Dispose() } }
 }
 
+# Linux only. ZIPs written by some Windows tools store entry names with
+# backslashes ("mods\vr-mod.vmz"); Windows unpacks them as folders, 7-Zip on
+# Linux writes ONE FILE literally named 'mods\vr-mod.vmz' and the installer
+# then misses mods/vr-mod.vmz (real case 2026-11-16: Road to Vostok VR
+# vr-mod-full.zip - "no trackable version in mod.txt"). The .NET route below
+# is immune because Join-Path turns the backslashes into '/'. This moves
+# such files and folders to the path their name spells.
+function global:Repair-PCVRBackslashEntryNames {
+    param([string]$Folder)
+    # .NET calls throughout: PowerShell's provider cmdlets (Test-Path, Move-Item)
+    # turn a backslash in a Linux path into '/', so they cannot address these files.
+    if (-not [IO.Directory]::Exists($Folder)) { return }
+    $options = [IO.EnumerationOptions]::new()
+    $options.RecurseSubdirectories = $true
+    $options.AttributesToSkip = [IO.FileAttributes]::ReparsePoint
+    $items = @([IO.Directory]::GetFileSystemEntries($Folder, '*', $options) | Where-Object { [IO.Path]::GetFileName($_).Contains('\') } | Sort-Object { $_.Length } -Descending)
+    foreach ($path in $items) {
+        try {
+            $name = [IO.Path]::GetFileName($path)
+            $relative = $name.Replace('\', '/')
+            $segments = $relative.Split('/')
+            if ([IO.Path]::IsPathRooted($relative) -or $segments -contains '..') { continue }
+            $target = [IO.Path]::GetDirectoryName($path)
+            foreach ($segment in $segments) {
+                $target = [IO.Path]::Combine($target, $segment)
+                if ([IO.FileInfo]::new($target).LinkTarget) { throw "Archive entry leads through a symbolic link." }
+            }
+            $parent = [IO.Path]::GetDirectoryName($target)
+            if ($parent) { [void][IO.Directory]::CreateDirectory($parent) }
+            if ([IO.Directory]::Exists($path)) {
+                [void][IO.Directory]::CreateDirectory($target)
+                foreach ($child in [IO.Directory]::GetFileSystemEntries($path)) {
+                    $dest = [IO.Path]::Combine($target, [IO.Path]::GetFileName($child))
+                    if ([IO.Directory]::Exists($child)) { [IO.Directory]::Move($child, $dest) }
+                    else { [IO.File]::Move($child, $dest, $true) }
+                }
+                [IO.Directory]::Delete($path, $true)
+            } elseif ([IO.File]::Exists($path)) {
+                [IO.File]::Move($path, $target, $true)
+            }
+        } catch { Write-Host "  [!!] Could not repair archive entry name '$name': $($_.Exception.Message)" -ForegroundColor Yellow }
+    }
+}
+
 function global:Expand-ArchiveOrFallback {
     param(
         [Parameter(Mandatory=$true)][string]$ArchivePath,
@@ -1275,6 +1357,17 @@ function global:Expand-ArchiveOrFallback {
         # Optional compact-output seam for newly governed installers.
         [switch]$QuietProgress
     )
+    # Use extended Windows paths only at filesystem I/O boundaries.
+    # Archive entry validation still uses canonical, unprefixed paths.
+    $zipIoPath = {
+        param([string]$Value)
+        $absolute = [IO.Path]::GetFullPath($Value)
+        if ([IO.Path]::DirectorySeparatorChar -eq '\' -and $absolute.Length -ge 248 -and -not $absolute.StartsWith('\\?\')) {
+            if ($absolute.StartsWith('\\')) { return '\\?\UNC\' + $absolute.Substring(2) }
+            return '\\?\' + $absolute
+        }
+        return $absolute
+    }
     if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) {
         Write-Host "  [!!] Archive not found at $ArchivePath" -ForegroundColor Yellow
         $r = Invoke-InstallerFallback `
@@ -1289,7 +1382,7 @@ function global:Expand-ArchiveOrFallback {
         return $r
     }
     if (-not (Test-Path -LiteralPath $DestinationFolder -PathType Container)) {
-        New-Item -ItemType Directory -Path $DestinationFolder -Force | Out-Null
+        [void][IO.Directory]::CreateDirectory((& $zipIoPath $DestinationFolder))
     }
 
     # Inspect ZIP paths before either extractor gets a chance to write. This
@@ -1340,6 +1433,7 @@ function global:Expand-ArchiveOrFallback {
                     -ArgumentList "x","-y","-bso0","-bsp0","`"$ArchivePath`"","-o`"$DestinationFolder`"" `
                     -Wait -PassThru -NoNewWindow
             if ($p.ExitCode -eq 0) {
+                if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux -and $zipSafety.Safe) { Repair-PCVRBackslashEntryNames -Folder $DestinationFolder }
                 Write-Host "  [OK] Extracted: $Label" -ForegroundColor Green
                 return "ok"
             }
@@ -1368,24 +1462,25 @@ function global:Expand-ArchiveOrFallback {
     try {
         Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
         if (-not (Test-Path -LiteralPath $DestinationFolder)) {
-            New-Item -ItemType Directory -Path $DestinationFolder -Force | Out-Null
+            [void][IO.Directory]::CreateDirectory((& $zipIoPath $DestinationFolder))
         }
         # The overwrite overload only exists from .NET 4.7.2 / PS 7 -
         # hence entry by entry, so a second run does not fail on an
         # already existing file.
-        $zf = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+        $zf = [System.IO.Compression.ZipFile]::OpenRead((& $zipIoPath $ArchivePath))
         try {
             $safeRoot = [IO.Path]::GetFullPath($DestinationFolder).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
             foreach ($en in $zf.Entries) {
                 $dest = [IO.Path]::GetFullPath((Join-Path $safeRoot $en.FullName))
                 if (-not $dest.StartsWith($safeRoot, [StringComparison]::OrdinalIgnoreCase)) { throw "Unsafe archive path rejected: $($en.FullName)" }
+                $destIo = & $zipIoPath $dest
                 if ([string]::IsNullOrEmpty($en.Name)) {
-                    if (-not (Test-Path -LiteralPath $dest)) { New-Item -ItemType Directory -Path $dest -Force | Out-Null }
+                    [void][IO.Directory]::CreateDirectory($destIo)
                     continue
                 }
-                $parent = Split-Path -Parent $dest
-                if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($en, $dest, $true)
+                $parent = [IO.Path]::GetDirectoryName($destIo)
+                if ($parent) { [void][IO.Directory]::CreateDirectory($parent) }
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($en, $destIo, $true)
             }
         } finally { $zf.Dispose() }
         Write-Host "  [OK] Extracted: $Label" -ForegroundColor Green
@@ -1507,7 +1602,7 @@ function global:Expand-ArchiveToTarget {
         $src = Get-ExtractedPayloadRoot -ExtractDir $tmpEx -RelModFile $RelModFile -Markers $Markers
         $base = (Resolve-Path -LiteralPath $src).Path.TrimEnd('\')
         Get-ChildItem -Path $base -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-            $rel = $_.FullName.Substring($base.Length).TrimStart('\')
+            $rel = $_.FullName.Substring($base.Length).TrimStart('\','/')
             $tgt = Join-Path $TargetDir $rel
             $td  = Split-Path $tgt -Parent
             if ($td -and -not (Test-Path -LiteralPath $td)) { New-Item -ItemType Directory -Path $td -Force | Out-Null }
@@ -1574,10 +1669,13 @@ function global:Get-ArchiveTopLevel {
             $out = Join-Path ([System.IO.Path]::GetTempPath()) ("hublist_" + [Guid]::NewGuid().ToString("N") + ".txt")
             $err = Join-Path ([System.IO.Path]::GetTempPath()) ("hublist_err_" + [Guid]::NewGuid().ToString("N") + ".txt")
             try {
-                $p = Start-Process -FilePath $sz -ArgumentList @("l","-slt","-ba","-y","`"$ArchivePath`"") `
+                $p = Start-Process -FilePath $sz -ArgumentList @("l","-slt","-ba","-sccUTF-8","-y","`"$ArchivePath`"") `
                         -NoNewWindow -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
                 if ($p.ExitCode -eq 0 -and (Test-Path -LiteralPath $out)) {
-                    foreach ($line in (Get-Content -LiteralPath $out -ErrorAction SilentlyContinue)) {
+                    # Large packages can list millions of technical-info lines.
+                    # Stream them instead of retaining a PowerShell object for
+                    # every line before the first archive entry is processed.
+                    foreach ($line in [IO.File]::ReadLines($out)) {
                         if ($line -like "Path = *") { $entries.Add(($line.Substring(7).Trim() -replace '/','\')) }
                     }
                     $res.Method = "7z"
@@ -1648,7 +1746,7 @@ function global:Move-PayloadIntoPlace {
     try {
         $files = @(Get-ChildItem -LiteralPath $payload -Recurse -File -Force -ErrorAction SilentlyContinue)
         foreach ($f in $files) {
-            $rel = $f.FullName.Substring($payload.Length).TrimStart('\')
+            $rel = $f.FullName.Substring($payload.Length).TrimStart('\','/')
             $dst = Join-Path $TargetDir $rel
             $dd  = Split-Path $dst -Parent
             if ($dd -and -not (Test-Path -LiteralPath $dd)) { New-Item -ItemType Directory -Path $dd -Force | Out-Null }
@@ -1706,7 +1804,7 @@ function global:Assert-PayloadDelivered {
         }
         $base = (Resolve-Path -LiteralPath $src).Path.TrimEnd('\')
         Get-ChildItem -Path $base -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-            $rel = $_.FullName.Substring($base.Length).TrimStart('\')
+            $rel = $_.FullName.Substring($base.Length).TrimStart('\','/')
             $tgt = Join-Path $TargetDir $rel
             $td  = Split-Path $tgt -Parent
             if ($td -and -not (Test-Path -LiteralPath $td)) { New-Item -ItemType Directory -Path $td -Force | Out-Null }
@@ -1786,6 +1884,18 @@ function global:Get-SevenZip {
         if ($found) { return $found.Source }
     } catch { }
 
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) {
+        # Linux Hub only (Windows PowerShell 5.1 never defines $IsLinux): the
+        # Windows setup cannot be installed here; name the native package.
+        Write-Host ""
+        Write-Host "  7-Zip is needed to extract this mod's archive (.7z or .zip)." -ForegroundColor Yellow
+        Write-Host "  Install it with your package manager, then run this installer again:" -ForegroundColor White
+        Write-Host "    Debian/Ubuntu/Mint: sudo apt install 7zip   (or p7zip-full)" -ForegroundColor Gray
+        Write-Host "    Fedora:             sudo dnf install p7zip p7zip-plugins" -ForegroundColor Gray
+        Write-Host "    Arch/SteamOS:       sudo pacman -S 7zip" -ForegroundColor Gray
+        Write-Host "    Flatpak Steam users: the package goes on the host system." -ForegroundColor Gray
+        return $null
+    }
     # Not found - offer to auto-install
     Write-Host ""
     Write-Host "  7-Zip is needed to extract this mod's archive (.7z or .zip)." -ForegroundColor Yellow
@@ -2043,12 +2153,12 @@ function global:Test-LiteralPathSafe {
     if (-not (Test-NativeFileSystemPath $Path)) { return $false }
     try {
         if ($PathType -eq 'Container') {
-            return [bool](Test-Path -LiteralPath $Path -PathType Container -ErrorAction SilentlyContinue)
+            return [bool](Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $Path) -PathType Container -ErrorAction SilentlyContinue)
         }
         if ($PathType -eq 'Leaf') {
-            return [bool](Test-Path -LiteralPath $Path -PathType Leaf -ErrorAction SilentlyContinue)
+            return [bool](Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $Path) -PathType Leaf -ErrorAction SilentlyContinue)
         }
-        return [bool](Test-Path -LiteralPath $Path -ErrorAction SilentlyContinue)
+        return [bool](Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $Path) -ErrorAction SilentlyContinue)
     } catch { return $false }
 }
 
@@ -2203,7 +2313,7 @@ function global:Get-HubLocatedGameFolder {
 
     $id = (($GameId.Trim().ToLowerInvariant() -replace '[^a-z0-9._-]', '-') -replace '-+', '-').Trim('-')
     if (-not $id) { return $null }
-    $stateModule = Join-PathLexical $script:PCVRHubInstallerSafetyModuleRoot 'HubState.ps1'
+    $stateModule = Join-PathLexical (Get-PCVRHubInstallerSafetyModuleRoot) 'HubState.ps1'
     if (-not (Test-LiteralPathSafe -Path $stateModule -PathType Leaf)) { return $null }
 
     # Load the durable-state implementation in a child scope. This reuses the
@@ -2296,7 +2406,7 @@ function global:Save-HubRememberedGameFolder {
         if (-not (Test-LiteralPathSafe -Path (Join-PathLexical $full $probe) -PathType Leaf)) { return $false }
     }
 
-    $stateModule = Join-PathLexical $script:PCVRHubInstallerSafetyModuleRoot 'HubState.ps1'
+    $stateModule = Join-PathLexical (Get-PCVRHubInstallerSafetyModuleRoot) 'HubState.ps1'
     if (-not (Test-LiteralPathSafe -Path $stateModule -PathType Leaf)) { return $false }
     # Each attempt uses a fresh state-module scope. A brief file lock during
     # the canonical write/read can otherwise make a valid Locate assignment
@@ -2722,10 +2832,13 @@ function global:Get-GameFolderInteractive {
         }
         $p = ConvertTo-PCVRCanonicalUserPath $rawPath
         if ($usesOriginal) {
-            $p=Resolve-PCVRInstallerOriginalFolder -GameId $resolvedId -Path $p -ProbeFiles @($ProbeFile)
+            $checkedPath = $p
+            $p = Resolve-PCVRInstallerOriginalFolder -GameId $resolvedId -Path $checkedPath -ProbeFiles @($ProbeFile)
             if (-not $p) {
-                Write-Host '  The required original game files were not found here.' -ForegroundColor Yellow
-                Write-Host '  Select the installed game folder or its game EXE and try again.' -ForegroundColor Yellow
+                Write-Host '  The selected location did not match the original game.' -ForegroundColor Yellow
+                if ($checkedPath) { Write-Host "  Checked: $checkedPath" -ForegroundColor Gray }
+                $examples = @( (Get-PCVRGameInstallProof -GameId $resolvedId).Files | Select-Object -First 3 )
+                if ($examples.Count) { Write-Host ('  Look for files such as ' + (($examples -replace '\|', ' or ') -join ', ') + '.') -ForegroundColor Gray }
                 continue
             }
         }
@@ -3273,11 +3386,11 @@ function global:Copy-DirectoryTreeVerified {
         New-Item -ItemType Directory -Path $Destination -Force -ErrorAction Stop | Out-Null
     }
     Get-ChildItem -LiteralPath $sourceRoot -Directory -Recurse -Force -ErrorAction Stop | ForEach-Object {
-        $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\')
+        $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\','/')
         New-Item -ItemType Directory -Path (Join-Path $Destination $relative) -Force -ErrorAction Stop | Out-Null
     }
     Get-ChildItem -LiteralPath $sourceRoot -File -Recurse -Force -ErrorAction Stop | ForEach-Object {
-        $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\')
+        $relative = $_.FullName.Substring($sourceRoot.Length).TrimStart('\','/')
         $target = Join-Path $Destination $relative
         $parent = Split-Path $target -Parent
         if (-not (Test-Path -LiteralPath $parent)) {
@@ -3688,13 +3801,12 @@ function global:Install-MultiverseVRHub {
     $work = New-PCVRInstallerTempSession -BasePath $dir
     try {
         $staged = Join-Path $work $exeName
-        $download = Invoke-SafeDownload -Urls @($url, $pinned) -Destination $staged -Label "Multiverse VR Hub $tag" `
-            -ManualUrl "https://github.com/$repo/releases/latest" `
-            -Instructions "Download $exeName from the releases page, then paste its full path or drag it here." -FunctionalPayloadOnly -AllowSkip:$false
-        if (($download -ne $true -and $download -ne 'retry') -or -not [IO.File]::Exists($staged)) {
-            Write-Warn 'Multiverse VR Hub download did not complete. Any previous installation was kept.'
-            return $null
-        }
+        do {
+            $download = Invoke-SafeDownload -Urls @($url, $pinned) -Destination $staged -Label "Multiverse VR Hub $tag" -FunctionalPayloadOnly -AutomaticOnly
+            if ($download -eq $true -and [IO.File]::Exists($staged)) { break }
+            Write-Warn 'Multiverse VR Hub could not be downloaded. Any previous installation was kept.'
+            if (([string](Read-Host 'Press Enter to retry, or type Q to return')).Trim() -ne '') { return $null }
+        } while ($true)
 
         $gotHash = (Get-FileHash -LiteralPath $staged -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
         if ($expectHash -and $gotHash -eq $expectHash) {
@@ -4253,49 +4365,17 @@ function global:Test-ArchiveContains {
 # file mid-install, the mod simply does not work and nothing explains
 # why. Show-AntivirusFileLoss turns that silence into an answer.
 
-# ONE WORDING, TWO SHAPES. Some installers open with a full-screen
-# intro box that is already crowded - there the notice has to fit INSIDE
-# the box rather than add five lines under it. So the text lives here
-# once and can be fetched as lines; Show-AntivirusNotice just prints
-# them. Short form for a box, long form for open screen.
 function global:Get-AntivirusNoticeLines {
     param([switch]$Short, [switch]$Compact)
-    if ($Compact) {
-        return @(
-            "Unsigned VR files may trigger antivirus warnings.",
-            "Setup checks copied files and helps restore anything",
-            "that was quarantined."
-        )
-    }
-    if ($Short) {
-        # 56 characters is what Write-Box pads to - keep inside that.
-        return @(
-            "Some VR mods inject into the game or use unsigned",
-            "executables, so a few antivirus tools flag them -",
-            "usually a false positive. If a file disappears during",
-            "this install, the installer says so and shows you how",
-            "to add a folder exclusion."
-        )
-    }
-    return @(
-        "Some VR mods inject into the game and/or are built on unsigned",
-        "executables, so a few antivirus tools may flag them - usually as",
-        "a false positive. After placing the mod, this installer waits",
-        "three seconds and checks it again. If files disappear, it shows",
-        "the active antivirus and the folder-exclusion steps."
-    )
+    $first = 'If required files disappear after copying, setup will'
+    $second = 'offer targeted antivirus recovery.'
+    if ($Short) { return @($first, $second) }
+    return "$first $second"
 }
 
 function global:Show-AntivirusNotice {
     param([switch]$Compact)
-    # !!! DARKGRAY THROUGHOUT, HEADING INCLUDED. This concerns a minority
-    # of readers, and in white-on-grey it competed with the things
-    # everyone has to read - on a long intro page it was one more block
-    # that looked like all the others. Quiet, present, skippable.
-    Write-Host ""
-    Write-Host "  A note on antivirus software" -ForegroundColor DarkGray
-    foreach ($l in (Get-AntivirusNoticeLines -Compact:$Compact)) { Write-Host "  $l" -ForegroundColor DarkGray }
-    Write-Host ""
+    Write-Host "  $(Get-AntivirusNoticeLines)" -ForegroundColor DarkGray
 }
 
 # SecurityCenter2 retains disabled and passive products as well as the
@@ -4480,7 +4560,7 @@ function global:Restore-FromArchiveInGameFolder {
             if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
             Copy-Item -LiteralPath $hit.FullName -Destination $want -Force -ErrorAction Stop
         }
-        $restored = (@($Paths | Where-Object { -not (Test-Path -LiteralPath $_) }).Count -eq 0)
+        $restored = (@($Paths | Where-Object { -not (Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $_)) }).Count -eq 0)
     } catch {
         Write-Host "  [!!] Could not put the files back: $($_.Exception.Message)" -ForegroundColor Yellow
     } finally {
@@ -4505,7 +4585,7 @@ function global:Confirm-PlacedFilesSurvive {
     )
     if (-not $Paths -or $Paths.Count -eq 0) { return $true }
     Start-Sleep -Seconds $WaitSeconds
-    $gone = @($Paths | Where-Object { -not (Test-Path -LiteralPath $_) })
+    $gone = @($Paths | Where-Object { -not (Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $_)) })
     if ($gone.Count -eq 0) { return $true }
 
     $avNames = if ($GetAntivirusNames) { @(& $GetAntivirusNames) } else { @(Get-ActiveAntivirusNames) }
@@ -4596,7 +4676,7 @@ function global:Confirm-PlacedFilesSurvive {
         # A successful copy is not enough: the original problem was a delayed
         # scanner sweep. Give every retry the same survival window.
         Start-Sleep -Seconds $WaitSeconds
-        $gone = @($Paths | Where-Object { -not (Test-Path -LiteralPath $_) })
+        $gone = @($Paths | Where-Object { -not (Test-Path -LiteralPath (ConvertTo-PCVRFileSystemIOPath $_)) })
         if ($gone.Count -eq 0) { Write-Host '  [OK] The files are in place now.' -ForegroundColor Green; return $true }
         if (-not $lastProblem) { $lastProblem = "$($gone.Count) file(s) are still missing. Check the folder or exclusion, then retry." }
     }

@@ -8,36 +8,10 @@ quality-of-life fixes, on the same SRB2 2.2.15 base.
 
 ## How this is installed
 
-**RaYRoD-TV removed the downloads from GitHub.** In his own words on the project
-page: *nothing to download here anymore, no PC builds and no Quest builds - the
-hub is the one place it all lives now.*
-
-So there is one route, and the installer takes it for you: it fetches
-**RaYRoD-TV's Multiverse VR Hub**, one small app that carries all of his VR
-ports and keeps them updated. You choose where it goes
-(`C:\Games\Multiverse VR Hub` by default). Open it, pick the port, hit Play -
-it pulls the official build and applies the VR patch itself.
-
-**Start in VR** in the PCVR Hub opens that app from then on, not the game.
-
-**The Hub checks the download for you.** RaYRoD-TV publishes a SHA-256 checksum
-with every release and asks people to verify it with `certutil`. The installer
-does that step itself: it reads the checksum out of his release note, hashes the
-file it just downloaded, and shows both side by side. If they do not match it
-stops and installs nothing.
-
-The games stay on your own PC, and you still bring your own ROM where one is
-needed.
-
-## What it does
-1. Downloads the latest SRB2-VR full bundle from GitHub (auto-updates
-   to whatever release is newest; falls back to a pinned build if the
-   API is unreachable)
-2. Extracts the complete game to C:\Games\Sonic Robo Blast 2 VR -
-   game and all assets included, no Steam copy needed
-3. Creates a desktop shortcut
-4. Records the release tag so the Hub's tile flips to Update when a
-   new release lands
+The installer downloads the official [Multiverse VR Hub](https://github.com/RaYRoD-TV/MVRH/releases/latest).
+Choose its folder during setup. **Start in VR** opens Multiverse VR Hub.
+Select this game there to install, update or launch it.
+Where a ROM is required, provide your own copy inside Multiverse VR Hub.
 
 ## Why this port
 The older SRB2 VR build was never open sourced and its developer
@@ -55,7 +29,7 @@ one vendor.
 
 ## How to play
 1. Put your headset on
-2. Launch via the desktop shortcut or "Start in VR" in the Hub
+2. Choose **Start in VR** in the Hub, then select **Sonic Robo Blast 2** in Multiverse VR Hub
 3. Headset on = boots straight into VR. Headset off = regular SRB2.
 4. Options -> VR Options has everything: VR mode Auto/On/Off, world
    scale, screen distance/size, HUD opacity, recenter. The console
@@ -90,14 +64,8 @@ Every button does something:
 - The crosshair is off in VR (vr_crosshair brings it back); HUD
   opacity can no longer be set invisible
 
-## Updates
-The Hub checks the GitHub latest release in the background and flips
-the game tile to Update when a new build lands. Rerun this installer
-and pick Update - your saves, addons and settings are kept (SRB2
-stores them under your user profile, not in the game folder).
-
 ## Mod page
-https://github.com/RaYRoD-TV/SRB2-VR
+https://rayrodtv.com/
 
 ## Credits
 Sonic Robo Blast 2 is by Sonic Team Junior - this is a fork of

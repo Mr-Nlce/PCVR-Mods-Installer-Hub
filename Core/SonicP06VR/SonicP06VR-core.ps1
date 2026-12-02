@@ -1,4 +1,4 @@
-# -------------------------------------------------------
+﻿# -------------------------------------------------------
 # Sonic P-06 VR Mod Installer
 # by Astienth - distributed via Discord (mod)
 # Game by ChaosX (Project 06 fan-remake)
@@ -33,6 +33,7 @@
 # Invoke-InstallerFallback, Get-GameFolderInteractive).
 # These replace hard "exit 1" aborts with manual fallback prompts.
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
 
 $MOD_NAME = "Sonic_P-06_VR"
 $MOD_VERSION = "v1.0.0"
@@ -140,7 +141,7 @@ function Get-GoogleDriveFile {
  }
  try {
  Invoke-WebRequest -Uri $action -Body $fields -Method GET -WebSession $session -OutFile $OutFile -UseBasicParsing -ErrorAction Stop
- if ((Test-Path $OutFile) -and ((Get-Item $OutFile).Length -gt 1MB)) { return $true }
+ if ((Test-Path -LiteralPath $OutFile) -and ((Get-Item $OutFile).Length -gt 1MB)) { return $true }
  } catch {}
  }
  return $false
@@ -150,9 +151,24 @@ function Get-GoogleDriveFile {
  $tokenUrl = "$base&confirm=$token"
  try {
  Invoke-WebRequest -Uri $tokenUrl -WebSession $session -OutFile $OutFile -UseBasicParsing -ErrorAction Stop
- if ((Test-Path $OutFile) -and ((Get-Item $OutFile).Length -gt 1MB)) { return $true }
+ if ((Test-Path -LiteralPath $OutFile) -and ((Get-Item $OutFile).Length -gt 1MB)) { return $true }
  } catch {}
  return $false
+}
+
+function Invoke-SonicP06FileStep {
+ param([string]$Action,[scriptblock]$Operation,[string]$SourceFolder,[string]$DestinationFolder)
+ while($true){
+  try{
+   $ErrorActionPreference='Stop'
+   & $Operation
+   return
+  }catch{
+   Write-Fail "$Action failed: $($_.Exception.Message)"
+   $choice=Invoke-InstallerFallback -Action $Action -Instructions "Correct the file or folder access, then choose Retry. The same operation will run again." -SourceFolder $SourceFolder -DestFolder $DestinationFolder -AllowSkip $false
+   if([string]$choice -ne 'retry'){throw "$Action was cancelled."}
+  }
+ }
 }
 
 # -------------------------------------------------------
@@ -223,7 +239,7 @@ if ($haveGame -in @("n","N")) {
  try {
  $autoOk = Get-GoogleDriveFile -FileId $GAME_DRIVE_FILE_ID -OutFile $candidate
  } catch { $autoOk = $false }
- if ($autoOk -and (Test-Path $candidate) -and ((Get-Item $candidate).Length -gt 50MB)) {
+ if ($autoOk -and (Test-Path -LiteralPath $candidate) -and ((Get-Item $candidate).Length -gt 50MB)) {
  $gameZip = $candidate
  Write-OK "Downloaded: $gameZip ($([math]::Round((Get-Item $gameZip).Length/1MB)) MB)"
  } else {
@@ -244,7 +260,7 @@ while (-not $gameZip) {
  Write-Host " or paste/type its full path, then press Enter:" -ForegroundColor White
  $r = (Read-Host " Game ZIP path").Trim().Trim('"')
  if (-not $r) { continue }
- if (-not (Test-Path $r)) { Write-Fail "File not found: $r"; continue }
+ if (-not (Test-Path -LiteralPath $r)) { Write-Fail "File not found: $r"; continue }
  if ($r -notmatch '\.zip$|\.7z$|\.rar$') { Write-Fail "Not a ZIP/7z/RAR archive: $r"; continue }
  $gameZip = $r
  Write-OK "Game archive located: $gameZip"
@@ -255,6 +271,19 @@ while (-not $gameZip) {
 # -------------------------------------------------------
 Write-Step 2 6 "Game install location"
 
+$rememberedSonic = Get-PCVRRememberedGameFolder -GameId 'sonic-p-06-vr' -ProbeFiles @('Sonic the Hedgehog.exe')
+if (-not $rememberedSonic) {
+ foreach ($rememberedFile in @((Join-Path $PSScriptRoot '.installed_path'))) {
+  if ([IO.File]::Exists($rememberedFile)) {
+   $previousFolder = [IO.File]::ReadAllText($rememberedFile).Trim()
+   if ($previousFolder -and [IO.File]::Exists((Join-Path $previousFolder 'Sonic the Hedgehog.exe'))) { $rememberedSonic=$previousFolder; break }
+  }
+ }
+}
+if ($rememberedSonic) {
+ $gamePath=$rememberedSonic
+ Write-OK "Existing Sonic P-06 folder found: $gamePath"
+} else {
 Write-Host " Default location:" -ForegroundColor Gray
 Write-Host " $DEFAULT_GAME_DIR" -ForegroundColor Cyan
 Write-Host ""
@@ -273,11 +302,12 @@ if ($useDefault -in @("y","Y")) {
  $gamePath = $r
  }
 }
+}
 
 # Make sure the parent path exists. If the leaf folder doesn't
 # exist yet, that's fine - we'll create it.
 try {
- if (-not (Test-Path $gamePath)) {
+ if (-not (Test-Path -LiteralPath $gamePath)) {
  New-Item -ItemType Directory -Path $gamePath -Force | Out-Null
  }
  Write-OK "Game folder: $gamePath"
@@ -291,10 +321,10 @@ try {
  if ([string]$__fb -eq "retry") {
  # Retry folder create
  try {
- if (-not (Test-Path $gameDir)) {
- New-Item -ItemType Directory -Path $gameDir -Force -ErrorAction Stop | Out-Null
+ if (-not (Test-Path -LiteralPath $gamePath)) {
+ New-Item -ItemType Directory -Path $gamePath -Force -ErrorAction Stop | Out-Null
  }
- Write-OK "Folder ready: $gameDir"
+ Write-OK "Folder ready: $gamePath"
  } catch {
  Pause-User "Still cannot create folder. Choose a different path then re-run. Press Enter to exit..."
  exit 1
@@ -307,63 +337,28 @@ Write-Host ""
 Write-Host " Extracting game files..." -ForegroundColor Gray
 $gameTempExtract = Join-Path $env:TEMP "SonicP06_game_$([System.IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $gameTempExtract | Out-Null
-try {
- Expand-Archive -Path $gameZip -DestinationPath $gameTempExtract -Force
-} catch {
- Write-Fail "Game extract failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$gameZip' with 7-Zip or Windows Explorer, and extract its contents into '$gameTempExtract'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder (Split-Path "$gameZip" -Parent) `
- -DestFolder "$gameTempExtract" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
- }
- # User chose Skip - continue at own risk
+Invoke-SonicP06FileStep -Action 'game archive extraction' -SourceFolder (Split-Path -Parent $gameZip) -DestinationFolder $gameTempExtract -Operation {
+ Expand-Archive -LiteralPath $gameZip -DestinationPath $gameTempExtract -Force -ErrorAction Stop
 }
 
 # Project 06 ZIPs typically have a single top-level folder. Unwrap
 # it so the contents land directly inside our $gamePath, not
 # nested another level deep.
 $gameRoot = $gameTempExtract
-$gameRootEntries = Get-ChildItem -Path $gameTempExtract
+$gameRootEntries = Get-ChildItem -LiteralPath $gameTempExtract
 if ($gameRootEntries.Count -eq 1 -and $gameRootEntries[0].PSIsContainer) {
  $gameRoot = $gameRootEntries[0].FullName
 }
 
-try {
- Get-ChildItem -Path $gameRoot | ForEach-Object {
- Copy-Item -Path $_.FullName -Destination $gamePath -Recurse -Force
- }
+Invoke-SonicP06FileStep -Action 'game file copy' -SourceFolder $gameRoot -DestinationFolder $gamePath -Operation {
+ Merge-DirectoryTreeVerified -Source $gameRoot -Destination $gamePath -Label 'Sonic P-06 game files' -KeepExistingRelativePaths @('BepInEx/config')
  Write-OK "Game files installed into: $gamePath"
-} catch {
- Write-Fail "Game copy failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open the archive in the temp folder (path printed by the installer just above) with 7-Zip, and extract its contents into '$gamePath'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -DestFolder "$gamePath" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
- }
- # User chose Skip - continue at own risk
 }
 try { Remove-Item $gameTempExtract -Recurse -Force -ErrorAction SilentlyContinue } catch {}
 
 # Verify the game executable landed.
 $gameExe = Join-Path $gamePath "Sonic the Hedgehog.exe"
-if (-not (Test-Path $gameExe)) {
+if (-not (Test-Path -LiteralPath $gameExe)) {
  Write-Warn "Could not find 'Sonic the Hedgehog.exe' in $gamePath"
  Write-Host " The game ZIP may have a different layout. Check that" -ForegroundColor Gray
  Write-Host " the EXE is present before continuing - the mod won't" -ForegroundColor Gray
@@ -455,7 +450,7 @@ while (-not $modZip) {
  Write-Host " or paste/type its full path, then press Enter:" -ForegroundColor White
  $r = (Read-Host " Mod ZIP path").Trim().Trim('"')
  if (-not $r) { continue }
- if (-not (Test-Path $r)) { Write-Fail "File not found: $r"; continue }
+ if (-not (Test-Path -LiteralPath $r)) { Write-Fail "File not found: $r"; continue }
  if ($r -notmatch '\.zip$|\.7z$|\.rar$') { Write-Fail "Not a ZIP/7z/RAR archive: $r"; continue }
  $modZip = $r
  Write-OK "Mod archive located: $modZip"
@@ -479,29 +474,12 @@ Write-Step 6 6 "Installing mod files + applying patch"
 $modTempExtract = Join-Path $env:TEMP "SonicP06_mod_$([System.IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $modTempExtract | Out-Null
 
-try {
- Write-Host " Extracting mod archive..." -ForegroundColor Gray
- Expand-Archive -Path $modZip -DestinationPath $modTempExtract -Force
-} catch {
- Write-Fail "Mod extract failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open '$modZip' with 7-Zip or Windows Explorer, and extract its contents into '$modTempExtract'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -SourceFolder (Split-Path "$modZip" -Parent) `
- -DestFolder "$modTempExtract" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
- }
- # User chose Skip - continue at own risk
+Invoke-SonicP06FileStep -Action 'VR mod archive extraction' -SourceFolder (Split-Path -Parent $modZip) -DestinationFolder $modTempExtract -Operation {
+ Write-Host ' Extracting mod archive...' -ForegroundColor Gray
+ Expand-Archive -LiteralPath $modZip -DestinationPath $modTempExtract -Force -ErrorAction Stop
 }
 
-$modRootEntries = Get-ChildItem -Path $modTempExtract
+$modRootEntries = Get-ChildItem -LiteralPath $modTempExtract
 $modSrcRoot = $modTempExtract
 if ($modRootEntries.Count -eq 1 -and $modRootEntries[0].PSIsContainer) {
  if ($modRootEntries[0].Name -ne "BepInEx") {
@@ -509,28 +487,10 @@ if ($modRootEntries.Count -eq 1 -and $modRootEntries[0].PSIsContainer) {
  }
 }
 
-try {
+Invoke-SonicP06FileStep -Action 'VR mod file copy' -SourceFolder $modSrcRoot -DestinationFolder $gamePath -Operation {
  Write-Host " Copying mod files into: $gamePath" -ForegroundColor Gray
- Get-ChildItem -Path $modSrcRoot | ForEach-Object {
- Copy-Item -Path $_.FullName -Destination $gamePath -Recurse -Force
- }
- Write-OK "Mod files installed."
-} catch {
- Write-Fail "Mod copy failed: $_"
- $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
- -Instructions "Open the archive in the temp folder (path printed by the installer just above) with 7-Zip, and extract its contents into '$gamePath'. Then choose Retry." `
- -SkipMessage "Skipped - mod files were NOT extracted; install is incomplete." `
- -DestFolder "$gamePath" `
- -AllowSkip $true
- if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
- if ([string]$__fb -eq "retry") {
- # User claims they extracted manually. Re-run extract logic
- # by exiting and forcing re-run (we don't know which archive
- # variable this catch belongs to without context).
- Pause-User "We will exit so you can re-run with the fixed environment. Press Enter to exit..."
- exit 1
- }
- # User chose Skip - continue at own risk
+ Merge-DirectoryTreeVerified -Source $modSrcRoot -Destination $gamePath -Label 'Sonic P-06 VR files' -KeepExistingRelativePaths @('BepInEx/config')
+ Write-OK 'Mod files installed.'
 }
 try { Remove-Item $modTempExtract -Recurse -Force -ErrorAction SilentlyContinue } catch {}
 
@@ -538,7 +498,7 @@ try { Remove-Item $modTempExtract -Recurse -Force -ErrorAction SilentlyContinue 
 # STEP 6b: Run VRPatch\Apply Patch.bat (one-time xdelta3 patch)
 # -------------------------------------------------------
 $patchBat = Join-Path $gamePath "VRPatch\Apply Patch.bat"
-if (-not (Test-Path $patchBat)) {
+if (-not (Test-Path -LiteralPath $patchBat)) {
  Write-Warn "VRPatch\Apply Patch.bat not found - the mod ZIP may have"
  Write-Warn "a different layout. Skipping patch step."
 } else {
@@ -554,29 +514,34 @@ if (-not (Test-Path $patchBat)) {
  # the VRPatch folder, not just call the BAT from anywhere.
  $patchDir = Join-Path $gamePath "VRPatch"
  try {
- $proc = Start-Process -FilePath "cmd.exe" -ArgumentList "/c","`"$patchBat`"" -WorkingDirectory $patchDir -Wait -PassThru -ErrorAction Stop
- if ($proc.ExitCode -eq 0) {
+ $windowsPatchHost = [IO.Path]::DirectorySeparatorChar -eq '\'
+ $patchHost = if ($windowsPatchHost -and $env:ComSpec) { $env:ComSpec } else { 'cmd.exe' }
+ # Keep the absolute user path out of cmd's environment-variable expansion.
+ # The working directory already identifies this exact publisher BAT.
+ $patchArguments = if ($windowsPatchHost) { '/d /s /c ""Apply Patch.bat" <nul"' } else { '/c "Apply Patch.bat"' }
+ $patchExitCode = Invoke-PCVRGuiPublisher -FilePath $patchHost -WorkingDirectory $patchDir -Arguments $patchArguments
+ if ($patchExitCode -eq 0) {
  Write-OK "Patch applied (exit 0)."
  } else {
- Write-Warn "Patch BAT exited with code $($proc.ExitCode). The patch may"
- Write-Warn "not have completed. Re-run VRPatch\Apply Patch.bat manually if needed."
+ throw "The publisher patch exited with code $patchExitCode."
  }
  } catch {
  Write-Warn "Could not launch the patch BAT automatically: $_"
  Write-Host " Run it yourself: $patchBat" -ForegroundColor Gray
+ throw
  }
 
  # Sanity check: after a successful patch, an "old" folder
  # appears in VRPatch with the un-patched data.unity3d in it.
  $oldFolder = Join-Path $patchDir "old"
- if (Test-Path $oldFolder) {
+ if (Test-Path -LiteralPath $oldFolder) {
  Write-Info "Backup of pre-patch data.unity3d at: $oldFolder"
  }
 }
 
 # Sanity check on the mod itself.
 $modDll = Join-Path $gamePath "BepInEx\plugins\UnityVRPlugin.dll"
-if (-not (Test-Path $modDll)) {
+if (-not (Test-Path -LiteralPath $modDll)) {
  Write-Warn "BepInEx\plugins\UnityVRPlugin.dll missing after install."
 } else {
  Write-OK "BepInEx + UnityVRPlugin.dll present."
@@ -585,9 +550,14 @@ if (-not (Test-Path $modDll)) {
 # -------------------------------------------------------
 # Record install path so the Hub can mark VR Ready
 # -------------------------------------------------------
+if (-not [IO.File]::Exists($gameExe) -or -not [IO.File]::Exists($modDll) -or
+    -not [IO.File]::Exists((Join-Path $gamePath 'Sonic the Hedgehog_Data/data.unity3d'))) {
+ throw 'Sonic P-06 is missing its game executable, game data or UnityVRPlugin.dll. Setup was not completed.'
+}
 try {
  $pathFile = Join-Path $PSScriptRoot ".installed_path"
- Set-Content -Path $pathFile -Value $gamePath -Encoding UTF8 -Force
+ Set-Content -LiteralPath $pathFile -Value $gamePath -Encoding UTF8 -Force
+ [void](Save-HubRememberedGameFolder -GameId 'sonic-p-06-vr' -Title 'Sonic P-06 VR' -GameDir $gamePath -ProbeFiles @('Sonic the Hedgehog.exe'))
 } catch {}
 
 # -------------------------------------------------------

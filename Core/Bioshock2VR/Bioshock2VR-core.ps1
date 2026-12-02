@@ -38,7 +38,7 @@ function Write-OK   { param($x) Write-Host "  [OK] $x" -ForegroundColor Green }
 function Pause-User { param($text = "Press Enter to continue...") Write-Host ""; Write-Host " >>> $text " -ForegroundColor Black -BackgroundColor Yellow; Read-Host }
 
 $SCRIPT_DIR   = Split-Path -Parent $MyInvocation.MyCommand.Path
-$REPO         = "mohamad-balouza/bioshock-vr"
+$REPO         = "VR-Stereo-Hub/bioshock-trilogy-vr"
 $REPO_API     = "https://api.github.com/repos/$REPO/releases"
 $RELEASES_URL = "https://github.com/$REPO/releases"
 $APP_ID       = "409720"

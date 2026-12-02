@@ -66,6 +66,7 @@ function Find-7Zip {
         "C:\Program Files\7-Zip\7z.exe",
         "C:\Program Files (x86)\7-Zip\7z.exe"
     )) { if (Test-Path $c) { return $c } }
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) { $cmd = Get-Command 7z.exe -ErrorAction SilentlyContinue; if ($cmd) { return $cmd.Source } } # Linux Hub only: 7z.exe wrapper on PATH
     return $null
 }
 

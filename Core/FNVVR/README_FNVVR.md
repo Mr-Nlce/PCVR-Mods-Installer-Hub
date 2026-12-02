@@ -4,23 +4,36 @@
 
 Fallout: New Vegas is an open-world role-playing game set in the Mojave. FNVVR Reborn by df4l replaces Direct3D 9 rendering with a stereo SteamVR/OpenVR path and adds tracked hands, interactions, melee, a wrist HUD and VR options. It is still a prerelease; some combat and interface features remain unfinished.
 
-## Requirements and installation
-
-The installer offers **1. FNVVR** and **2. TTWVR**. Option 2 requires New Vegas Ultimate Edition, uses its own MO2 profile and guides you through the Tale of Two Realities Discord and Nexus downloads. For TTWVR, join the server when prompted, then download `TTWVR.zip` from the newest message at the bottom of **#announcements** and enter the version from that message. If setup offers a separate game copy, drop an empty folder into the installer, paste a full path, or press Enter for the suggested location. Follow the numbered MO2 checklist in the installer. Choose **A Tale of Two Realities** in the Hub to play both Fallout 3 and New Vegas.
+## FNVVR Reborn requirements and installation
 
 You need the original PC game with `FalloutNV.exe` and `Data/FalloutNV.esm`, SteamVR, a connected headset and a Vulkan-capable GPU. The publisher primarily tested Linux/Proton with a Quest 2; Windows and the listed non-Steam stores need live confirmation. The Windows installer does not use the Proton-only `WINEDLLOVERRIDES` launch option.
-
-To update **TTWVR**, choose **Update** for TTWVR or select **2. TTWVR** when you reopen the installer. With a verified MO2 profile, setup opens the TTWVR-only update. Supply the current Discord ZIP to keep the existing profile, dependencies, saves and calibration.
 
 1. Close the game. Choose [[Get Installer]] and follow the Enter prompts. The Hub checks the newest GitHub release **including prereleases**.
 2. The Hub stages the publisher ZIP, checks `d3d9.dll`, the 32-bit `openvr_api.dll`, `fnvvr` actions/bindings and `dxvk.conf`, then installs them beside `FalloutNV.exe`. It backs up earlier same-name files. If an existing `dxvk.conf` uses a conflicting VR backend, review it before retrying. Existing `fnvvr/vr_options.ini` remains untouched.
 3. Start SteamVR, connect the headset, then choose [[Start in VR]]. The Steam edition uses the Steam launch route; other installed copies use their detected executable.
 
-Version 0.17.0 adds a hand-operated slot machine lever, improves scope reticles, and fixes a crash when closing desk terminals. Setup installs the complete `fnvvr` directory, including Steam Frame bindings, while preserving your VR options. Start SteamVR before launching the game.
+FNVVR Reborn 0.19.1 fixes an eye-tracking crash observed on Steam Frame. Setup installs the complete `fnvvr` directory, including Steam Frame bindings, and updates the old launcher setting in `dxvk.conf`. Start SteamVR before launching the game. [FNVVR Reborn v0.19.1 notes](https://github.com/df4l/FNVVR/releases/tag/v0.19.1)
 
 Version 0.10.0 expands physical object handling, remote grabbing, two-hand grips, body dragging and the chest inventory. These features remain work in progress; consult the publisher release notes before changing your bindings.
 
-## Controls
+## FNVVR Reborn 1.1.0
+
+This update adds optional consumables by hand and fixes physical reload for That Gun, the hunting revolver and Ranger Sequoia. SteamVR uses the bundled OpenVR backend; OpenXR is also available with Touch controllers by selecting `d3d9.vrBackend = openxr` in this mod's `dxvk.conf` and starting that runtime. On OpenXR, use a physical keyboard for character-name entry.
+
+Consumable animations need the optional [Hit - B42 Inject Anim Pack - Season 1](https://www.nexusmods.com/newvegas/mods/80531). The publisher says only its **Meshes**, **Sound** and **Textures** content is needed; B42 Inject itself is not required. Without the optional pack, the normal quick-wheel use remains. This is not an automatic Hub dependency. Keep it associated with the intended mod/profile when also using MCassador.
+
+For the optional interactions, use [[Right Grip]] to remove a bottle cap, then bring the item to the mouth, thigh/forearm or eyes as appropriate. Keep `bSmoothIronsightsCameraTransition`, `bScopeVisibilityDelay` and `bAlwaysShowWeaponAnimation` off in lStewieAl's Tweaks. [1.1.0 notes](https://github.com/df4l/FNVVR/releases/tag/v1.1.0).
+
+## MCassador for Steam
+
+1. Run the Steam edition once and close it. Choose **MCassador** in the Hub installer. The Hub downloads the official setup.
+2. In the publisher window, choose **Alterar** and paste the temporary setup folder shown by the Hub. The left side lists the mod and required components. The right side contains optional additions and notices.
+3. Click **Instalar**, let it finish, and close the publisher window. Use **MCassador** on the Hub tile to start the game. The Hub swaps in the selected profile before opening Steam. Close the game before choosing the other mod.
+4. Connect the headset and run **Ajustes > VR > Calibrar** on the first start. The publisher tested Quest with Virtual Desktop. [MCassador releases](https://github.com/MCassador/FalloutNewVegas-VR/releases)
+
+If the mod does not start, capture `FalloutNV_d3d9.log`, `nvse.log` and `fnvvr_crash.log` from the game folder before restarting. For a Vulkan device-lost error when using FSR, disable FSR in MCassador's copy of `dxvk.conf` and retry.
+
+## FNVVR Reborn controls
 
 Version 0.8.0 adds physical grenades, thrown weapons, heavy-weapon reloads and Touch finger sensing. The Hub replaces the publisher's action/binding files while preserving your VR options. After an update from 0.7.0, reload SteamVR's default bindings once; custom bindings need the two new hand-skeleton actions.
 
@@ -46,7 +59,7 @@ Turn the back of your right hand toward your eyes to view health, compass, actio
 
 ## Limits and troubleshooting
 
-Unarmed combat, scopes, V.A.T.S. fixes and some HUD elements remain unfinished. v0.7.0 swaps the old [[Left Trigger]] and [[Left Grip]] binding roles and adds a magazine action. The Hub installs the new `fnvvr/actions.json` and Touch bindings while preserving your personal `fnvvr/vr_options.ini`; update any custom SteamVR bindings yourself. If VR does not start, confirm SteamVR, headset connection, a Vulkan GPU, that the 32-bit `openvr_api.dll` is beside `FalloutNV.exe`, and that `dxvk.conf` selects `d3d9.vrBackend = openvr`. The runtime writes `FalloutNV_d3d9.log` next to the game EXE. The publisher asks for about a minute of reproduction before collecting that log. Real Windows gameplay and headset output remain unverified by the Hub's isolated installer tests.
+Some V.A.T.S. playback cameras, melee power attacks, unarmed balance and mod-added HUD elements remain unfinished. NVAC is not supported. v0.7.0 swaps the old [[Left Trigger]] and [[Left Grip]] binding roles and adds a magazine action. The Hub installs the new `fnvvr/actions.json` and Touch bindings while preserving your personal `fnvvr/vr_options.ini`; update any custom SteamVR bindings yourself. If VR does not start, confirm SteamVR, headset connection, a Vulkan GPU, that the 32-bit `openvr_api.dll` is beside `FalloutNV.exe`, and that `dxvk.conf` selects `d3d9.vrBackend = openvr`. The runtime writes `FalloutNV_d3d9.log` next to the game EXE. The publisher asks for about a minute of reproduction before collecting that log. Real Windows gameplay and headset output remain unverified by the Hub's isolated installer tests.
 
 ## Updates and removal
 
@@ -54,8 +67,10 @@ The Hub watches GitHub prereleases. It does not install an older archive if the 
 
 ## Links
 
-[Publisher](https://github.com/df4l/FNVVR) · [Releases](https://github.com/df4l/FNVVR/releases) · Join [Flat2VR Modding](https://discord.gg/uAeQkYBM4n), then read the [New Vegas thread](https://discord.com/channels/747967102895390741/1558480358427721798) · [VR gameplay](https://youtu.be/8A6W_p2Yl64)
+[Publisher](https://github.com/df4l/FNVVR) · [Releases](https://github.com/df4l/FNVVR/releases) · [FNVVR Reborn support Discord](https://discord.gg/RgRVQ98jwn) · [VR gameplay](https://youtu.be/8A6W_p2Yl64)
 
-For option 2, [join the Tale of Two Realities Discord](https://discord.gg/TrJyyZEds) and check the [TTWVR release channel](https://discord.com/channels/1570233209462194208/1570238629832564858).
+## Adaptive performance in FNVVR Reborn 0.21
+
+The author added **Performance mode** under **Settings > VR** in 0.21.0. It defaults to off. When enabled, it adjusts scene detail to help maintain the headset's target rate and saves the result per headset and refresh rate. If it reports that a separate Occlusion Culling plugin is present, consult the publisher's guidance for using this mode with that plugin. [FNVVR Reborn 0.21.0](https://github.com/df4l/FNVVR/releases/tag/v0.21.0)
 
 >>> The Mojave looks different from inside the wasteland.

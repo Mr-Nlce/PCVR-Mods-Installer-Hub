@@ -88,7 +88,7 @@ function Copy-Tree {
     $count = 0
     if (-not (Test-Path $Dst)) { New-Item -ItemType Directory -Path $Dst -Force | Out-Null }
     Get-ChildItem -Path $Src -Force -Recurse | ForEach-Object {
-        $rel = $_.FullName.Substring($Src.Length).TrimStart('\')
+        $rel = $_.FullName.Substring($Src.Length).TrimStart('\','/')
         $target = Join-Path $Dst $rel
         if ($_.PSIsContainer) {
             if (-not (Test-Path $target)) { New-Item -ItemType Directory -Path $target -Force | Out-Null }

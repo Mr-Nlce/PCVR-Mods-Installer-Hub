@@ -43,3 +43,7 @@ When patch downloads need manual recovery, follow the publisher guide. The order
 [Publisher setup and controls](https://github.com/PeCOS2k5/Gothic3VR-Releases#install-and-launch) · [Flat2VR discussion](https://discord.com/channels/747967102895390741/1566961379586482186)
 
 Welcome to Myrtana. Draw your bow by hand.
+
+## Runtime reconnection
+
+Gothic 3 VR 1.0.7 can reconnect after some OpenXR session interruptions and graphics device resets. Choose your headset's active provider in **Camera & controls**. If the headset does not reconnect, run **Check installation** in the same screen and include the result in the publisher report. [Version 1.0.7 notes](https://github.com/PeCOS2k5/Gothic3VR-Releases/releases/tag/v1.0.7)

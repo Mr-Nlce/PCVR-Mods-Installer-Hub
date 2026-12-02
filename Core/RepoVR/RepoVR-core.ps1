@@ -49,7 +49,7 @@ $LEGACY_REPOXR_VERSION = "1.1.2"
 # Helpers
 # -------------------------------------------------------
 function Write-Header {
- Clear-Host
+ try { Clear-Host } catch { }
  Write-Host "============================================================" -ForegroundColor Magenta
  Write-Host " R.E.P.O. - RepoXR VR Mod Installer" -ForegroundColor Cyan
  Write-Host " by DaXcess | via Thunderstore" -ForegroundColor Gray
@@ -76,26 +76,134 @@ function Get-SteamLibraries { param($sp)
 }
 function Get-InstalledVersion { param($packageName,$gamePath)
  $f=Join-Path $gamePath "BepInEx\.ts_versions\$packageName"
- if(Test-Path $f){return (Get-Content $f -Raw).Trim()}; return $null
+ if(Test-LiteralPathSafe -Path $f -PathType Leaf){
+  $v=[IO.File]::ReadAllText((ConvertTo-PCVRFileSystemIOPath $f)).Trim()
+  $record=Read-RepoPackageFiles $packageName $gamePath
+  if($record -and $record.version -eq $v -and (Test-PkgFiles $gamePath $packageName) -and (Test-RepoProgramFiles $gamePath @($record.files))){return $v}
+ }; return $null
 }
 function Set-InstalledVersion { param($packageName,$version,$gamePath)
  $d=Join-Path $gamePath "BepInEx\.ts_versions"
- if(-not(Test-Path $d)){New-Item -ItemType Directory -Path $d|Out-Null}
- Set-Content (Join-Path $d $packageName) $version -Encoding UTF8
+ [void][IO.Directory]::CreateDirectory((ConvertTo-PCVRFileSystemIOPath $d))
+ $files=@($script:RepoInstalledFiles[$packageName])
+ if(-not $files.Count -or -not (Test-RepoProgramFiles $gamePath $files)){throw "Cannot record incomplete $packageName runtime files."}
+ $record=@{schema=1;package=$packageName;version=$version;files=$files}
+ [IO.File]::WriteAllText((ConvertTo-PCVRFileSystemIOPath (Join-Path $d ($packageName+'.files.json'))),($record|ConvertTo-Json -Depth 6),[Text.UTF8Encoding]::new($false))
+ [IO.File]::WriteAllText((ConvertTo-PCVRFileSystemIOPath (Join-Path $d $packageName)),$version,[Text.UTF8Encoding]::new($false))
 }
 function Get-TSPackageInfo { param($author,$name)
- $apiUrls = @(
-   "https://thunderstore.io/api/experimental/package/$author/$name/",
-   "https://web.archive.org/web/0/https://thunderstore.io/api/experimental/package/$author/$name/"
- )
- foreach ($u in $apiUrls) {
-   try {
-     $r = Invoke-WebRequest -Uri $u -UseBasicParsing -EA Stop
-     $d = $r.Content | ConvertFrom-Json
-     return @{ Version=$d.latest.version_number; DownloadUrl=$d.latest.download_url; Deprecated=$d.is_deprecated }
-   } catch { }
- }
+ try {
+  $oldProgress=$ProgressPreference
+  try{$ProgressPreference='SilentlyContinue';$d=Invoke-RestMethod -Uri "https://thunderstore.io/api/experimental/package/$author/$name/" -TimeoutSec 20 -ErrorAction Stop}
+  finally{$ProgressPreference=$oldProgress}
+  $url=[uri][string]$d.latest.download_url
+  if($d.latest.version_number -match '^\d+\.\d+\.\d+$' -and $url.Scheme -eq 'https' -and $url.Host -eq 'thunderstore.io'){
+   return @{Version=[string]$d.latest.version_number;DownloadUrl=$url.AbsoluteUri;Deprecated=($d.is_deprecated -eq $true);Dependencies=@($d.latest.dependencies)}
+  }
+ }catch{}
  return $null
+}
+function Resolve-RepoCurrentPackages {
+ $queue=New-Object 'Collections.Generic.Queue[object]'
+ $queue.Enqueue(@{Author='DaXcess';Name='RepoXR';Minimum='0.0.0'})
+ $resolved=@{};$edges=@{}
+ while($queue.Count){
+  $req=$queue.Dequeue();$key=$req.Author+'-'+$req.Name
+  if($resolved.ContainsKey($key)){
+   if([version]$resolved[$key].Info.Version -lt [version]$req.Minimum){throw "$key is below publisher requirement $($req.Minimum)."};continue
+  }
+  $info=Get-TSPackageInfo $req.Author $req.Name
+  if(-not $info){throw "Could not read current Thunderstore requirements for $key. Retry when Thunderstore is reachable. No historical package was substituted."}
+  if([version]$info.Version -lt [version]$req.Minimum){throw "$key current version is below publisher requirement $($req.Minimum)."}
+  $resolved[$key]=@{Author=$req.Author;Name=$req.Name;FriendlyName=$req.Name;Info=$info}
+  $edges[$key]=@()
+  foreach($dependency in @($info.Dependencies)){
+   if([string]$dependency -notmatch '^([A-Za-z0-9_]+)-([A-Za-z0-9_]+)-(\d+\.\d+\.\d+)$'){throw "Invalid publisher dependency: $dependency"}
+   $next=@{Author=$matches[1];Name=$matches[2];Minimum=$matches[3]}
+   $edges[$key]+=($next.Author+'-'+$next.Name);$queue.Enqueue($next)
+  }
+ }
+ $visiting=@{};$visited=@{};$ordered=New-Object Collections.Generic.List[object]
+ function Visit-RepoPackage([string]$Key){
+  if($visiting.ContainsKey($Key)){throw "Cyclic publisher dependency at $Key"}
+  if($visited.ContainsKey($Key)){return}
+  $visiting[$Key]=$true
+  foreach($dependency in $edges[$Key]){Visit-RepoPackage $dependency}
+  [void]$visiting.Remove($Key);$visited[$Key]=$true;$ordered.Add($resolved[$Key])
+ }
+ Visit-RepoPackage 'DaXcess-RepoXR'
+ return $ordered.ToArray()
+}
+function Get-RepoProgramFiles { param($payload)
+ foreach($file in @(Get-ChildItem -LiteralPath $payload -Recurse -File -Force)){
+  $relative=$file.FullName.Substring($payload.TrimEnd('\').Length+1)
+  if($relative -like 'BepInEx\config\*' -or $file.Name -match '^(manifest\.json|icon\.png|README.*|CHANGELOG.*|LICENSE.*|\.doorstop_version)$' -or $file.Extension -in '.md','.txt','.sig','.xml','.pdb'){continue}
+  [pscustomobject]@{path=$relative;mayBeEmpty=($file.Length -eq 0)}
+ }
+}
+function Test-RepoProgramFiles { param($root,$files)
+ foreach($file in @($files)){
+  $relative=[string]$file.path
+  if(-not $relative -or [IO.Path]::IsPathRooted($relative) -or $relative -match '(^|[\\/])\.\.([\\/]|$)'){return $false}
+  $target=ConvertTo-PCVRFileSystemIOPath ([IO.Path]::Combine($root,$relative))
+  if(-not [IO.File]::Exists($target) -or (-not $file.mayBeEmpty -and ([IO.FileInfo]$target).Length -eq 0)){return $false}
+ };return $true
+}
+function Read-RepoPackageFiles { param($packageName,$gamePath)
+ try{
+  $path=ConvertTo-PCVRFileSystemIOPath ([IO.Path]::Combine($gamePath,'BepInEx','.ts_versions',$packageName+'.files.json'))
+  if(-not [IO.File]::Exists($path)){return $null}
+  $record=[IO.File]::ReadAllText($path)|ConvertFrom-Json
+  if($record.schema -eq 1 -and $record.package -eq $packageName -and @($record.files).Count -gt 0){return $record}
+ }catch{};return $null
+}
+function Get-RepoUnityPdbIdentity { param([string]$Path)
+ $reader=$null
+ try{
+  $reader=[IO.BinaryReader]::new([IO.File]::OpenRead((ConvertTo-PCVRFileSystemIOPath $Path)))
+  $stream=$reader.BaseStream
+  if($stream.Length -lt 64 -or $reader.ReadUInt16() -ne 0x5a4d){return $null}
+  $stream.Position=60;$pe=$reader.ReadUInt32()
+  if($pe+24 -gt $stream.Length){return $null}
+  $stream.Position=$pe;if($reader.ReadUInt32() -ne 0x4550){return $null}
+  $stream.Position=$pe+6;$sections=$reader.ReadUInt16();$stream.Position=$pe+20;$optionalSize=$reader.ReadUInt16()
+  $optional=$pe+24;$stream.Position=$optional;$magic=$reader.ReadUInt16()
+  $directories=if($magic -eq 0x20b){112}elseif($magic -eq 0x10b){96}else{return $null}
+  if($sections -gt 96 -or $optionalSize -lt $directories+56){return $null}
+  $stream.Position=$optional+$directories+48;$rva=$reader.ReadUInt32();$size=$reader.ReadUInt32()
+  if(-not $rva -or $size -lt 28 -or $size -gt 1048576){return $null}
+  $debugOffset=$null
+  for($i=0;$i -lt $sections;$i++){
+   $stream.Position=$optional+$optionalSize+40*$i+8
+   $virtualSize=$reader.ReadUInt32();$address=$reader.ReadUInt32();$rawSize=$reader.ReadUInt32();$raw=$reader.ReadUInt32()
+   if($rva -ge $address -and [uint64]$rva -lt ([uint64]$address+[Math]::Max($virtualSize,$rawSize))){$debugOffset=[uint64]$raw+$rva-$address;break}
+  }
+  if($null -eq $debugOffset -or $debugOffset+$size -gt $stream.Length){return $null}
+  for($offset=0;$offset+28 -le $size;$offset+=28){
+   $stream.Position=$debugOffset+$offset+12;$kind=$reader.ReadUInt32();$length=$reader.ReadUInt32();[void]$reader.ReadUInt32();$raw=$reader.ReadUInt32()
+   if($kind -ne 2 -or $length -lt 24 -or [uint64]$raw+$length -gt $stream.Length){continue}
+   $stream.Position=$raw;if($reader.ReadUInt32() -ne 0x53445352){continue}
+   $guid=[guid]::new($reader.ReadBytes(16));$age=$reader.ReadUInt32()
+   return $guid.ToString('N').ToUpperInvariant()+$age.ToString()
+  }
+ }catch{}finally{if($reader){$reader.Dispose()}}
+ return $null
+}
+function Update-RepoSerializationCache { param([string]$Payload,[string]$GamePath)
+ $relative='BepInEx\config\FixPluginTypesSerialization.cfg'
+ $source=ConvertTo-PCVRFileSystemIOPath ([IO.Path]::Combine($Payload,$relative))
+ $target=ConvertTo-PCVRFileSystemIOPath ([IO.Path]::Combine($GamePath,$relative))
+ if(-not [IO.File]::Exists($source) -or -not [IO.File]::Exists($target)){return}
+ $publisher=[IO.File]::ReadAllText($source);$existing=[IO.File]::ReadAllText($target)
+ if($existing -match '(?im)^FunctionOffsetLookupType[ \t]*=[ \t]*Manual[ \t]*(?=[\r\n]|$)' -or $existing -match '(?im)^UnityVersionOverride[ \t]*=[ \t]*[^\r\n \t][^\r\n]*'){Write-Info 'Keeping explicit manual serialization offsets or Unity version override.';return}
+ $expected=[regex]::Match($publisher,'(?im)^LastDownloadedGUID[ \t]*=[ \t]*([0-9A-F]+)').Groups[1].Value
+ $actual=Get-RepoUnityPdbIdentity ([IO.Path]::Combine($GamePath,'UnityPlayer.dll'))
+ if(-not $actual -or $actual -cne $expected){Write-Info 'Keeping the serialization cache for this game engine; the publisher cache targets a different Unity build.';return}
+ $pattern='(?ims)^\[Cache\][\s\S]*?(?=^\[|\z)';$cache=[regex]::Match($publisher,$pattern);$old=[regex]::Match($existing,$pattern)
+ if(-not $cache.Success){return}
+ $value=if($old.Success){$existing.Substring(0,$old.Index)+$cache.Value.TrimEnd()+"`r`n`r`n"+$existing.Substring($old.Index+$old.Length)}else{$existing+"`r`n"+$cache.Value}
+ [IO.File]::WriteAllText($target,$value,[Text.UTF8Encoding]::new($false))
+ Write-Info 'Updated publisher serialization offsets for the matching Unity build. Personal options are kept.'
 }
 function Get-Zip { param($name,$url,$dest)
  $sources = @($url, "https://web.archive.org/web/0/$url")
@@ -124,18 +232,18 @@ function Get-PkgRequiredFiles { param([string]$packageName)
   '*BepInExPack*' { return @('winhttp.dll','BepInEx\core\BepInEx.Preloader.dll') }
   '*FixPluginTypesSerialization*' { return @('BepInEx\patchers\FixPluginTypesSerialization\FixPluginTypesSerialization.dll') }
   '*RepoXR*' { return @('BepInEx\patchers\RepoXR\RepoXR.Preload.dll','BepInEx\plugins\RepoXR\RepoXR.dll') }
-  default { throw "Unknown Thunderstore package: $packageName" }
+  default { return @() }
  }
 }
 function Get-PkgPayload { param($dest)
  $skip=@("manifest.json","icon.png","README.md","CHANGELOG.md","LICENSE")
- $top=@(Get-ChildItem $dest|Where-Object{$_.Name -notin $skip})
+ $top=@(Get-ChildItem -LiteralPath $dest|Where-Object{$_.Name -notin $skip})
  $payload=if($top.Count -eq 1 -and $top[0].PSIsContainer -and $top[0].Name -ne "BepInEx"){$top[0].FullName}else{$dest}
  return $payload
 }
 function Test-PkgFiles { param($root,$packageName)
  foreach($relative in @(Get-PkgRequiredFiles $packageName)) {
-  if(-not(Test-Path -LiteralPath (Join-Path $root $relative) -PathType Leaf)){return $false}
+  if(-not(Test-LiteralPathSafe -Path (Join-Path $root $relative) -PathType Leaf)){return $false}
  }
  return $true
 }
@@ -145,9 +253,10 @@ function Stage-Pkg { param($zip,$dest,$packageName)
    if(Test-Path -LiteralPath $dest){Remove-Item -LiteralPath $dest -Recurse -Force}
    $zipSafety=Test-ZipArchiveEntrySafety -ArchivePath $zip -DestinationFolder $dest
    if($zipSafety.Inspectable -and -not $zipSafety.Safe){throw "Unsafe archive entry: $($zipSafety.Entry)"}
-   Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force -ErrorAction Stop
+   $expanded=Expand-ArchiveOrFallback -ArchivePath $zip -DestinationFolder $dest -Label $packageName -SkipMessage 'The package was not extracted.'
+   if([string]$expanded -notin @('ok','manual')){throw "Could not extract $packageName."}
    $payload=Get-PkgPayload $dest
-   if(-not(Test-PkgFiles $payload $packageName)){
+   if(-not(Test-PkgFiles $payload $packageName) -or -not @(Get-RepoProgramFiles $payload).Count){
     throw "The selected $packageName ZIP lacks required runtime files. No package files were copied."
    }
    return
@@ -165,11 +274,17 @@ function Install-Pkg { param($zip,$dest,$gamePath,$packageName)
  $payload=Get-PkgPayload $dest
  if(-not(Test-PkgFiles $payload $packageName)){throw "Staged $packageName files changed before copy."}
  $skip=@("manifest.json","icon.png","README.md","CHANGELOG.md","LICENSE")
- Get-ChildItem $payload|Where-Object{$_.Name -notin $skip}|ForEach-Object{
+ Get-ChildItem -LiteralPath $payload|Where-Object{$_.Name -notin $skip}|ForEach-Object{
   $target=Join-Path $gamePath $_.Name
+  if($_.Name -ieq 'doorstop_config.ini' -and (Test-LiteralPathSafe -Path $target -PathType Leaf)){Write-Info 'Keeping existing Doorstop configuration.';return}
   $keep=if($_.Name -ieq "BepInEx"){@("config")}else{@()}
   $null=Merge-PathItemVerified -Source $_.FullName -Destination $target -Label "$($_.Name) package files" -KeepExistingRelativePaths $keep
  }
+ if($packageName -eq 'DaXcess-FixPluginTypesSerialization'){Update-RepoSerializationCache $payload $gamePath}
+ $files=@(Get-RepoProgramFiles $payload)
+ if(-not $files.Count -or -not (Test-RepoProgramFiles $gamePath $files)){throw "$packageName program files are missing after copy."}
+ if(-not $script:RepoInstalledFiles){$script:RepoInstalledFiles=@{}}
+ $script:RepoInstalledFiles[$packageName]=$files
  if(-not(Test-PkgFiles $gamePath $packageName)){throw "$packageName required files are missing after copy."}
 }
 
@@ -179,6 +294,7 @@ function Install-Pkg { param($zip,$dest,$gamePath,$packageName)
 Write-Header
 Write-Host " RepoXR by DaXcess is a full 6DoF motion-controlled VR mod for R.E.P.O.," -ForegroundColor White
 Write-Host " built on Unity's OpenXR plugin. Works in lobbies with non-VR players." -ForegroundColor White
+Write-Host ' If required files disappear after copying, setup will offer targeted antivirus recovery.' -ForegroundColor Gray
 Write-Host ""
 # Check the dependencies of the dependencies. Our package list only
 # knows the DIRECT level; Thunderstore knows what those packages require
@@ -227,7 +343,7 @@ try {
  }
 } catch {}
 
-Write-Host " [2] Older game version (pinned depot / RepoXR 1.1.2)" -ForegroundColor White
+Write-Host " [2] Older game version (never update), pinned depot / RepoXR 1.1.2" -ForegroundColor White
 if ($depotInstalledStatus) { Write-Host " $depotInstalledStatus" -ForegroundColor $depotInstalledColor }
 Write-Host " Default game folder: $DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host " Use this if the current version above is marked as deprecated." -ForegroundColor White
@@ -263,15 +379,17 @@ if (-not $useLegacy) {
  }
 
  Write-Step 3 4 "Checking Thunderstore for latest versions"
+ $PACKAGES_CURRENT=@(Resolve-RepoCurrentPackages)
  $packageInfos=@{}; $toInstall=@()
  foreach ($pkg in $PACKAGES_CURRENT) {
  $key="$($pkg.Author)-$($pkg.Name)"
  $installed=Get-InstalledVersion -packageName $key -gamePath $gamePath
  Write-Host " $($pkg.FriendlyName) ... " -NoNewline -ForegroundColor White
- $info=Get-TSPackageInfo -author $pkg.Author -name $pkg.Name
+ $info=$pkg.Info
  if ($info) {
  $packageInfos[$key]=$info
- if($installed -eq $info.Version -and (Test-PkgFiles $gamePath $key)){Write-Host "up to date ($($info.Version))" -ForegroundColor Green}
+ if($key -eq 'DaXcess-FixPluginTypesSerialization'){Write-Host "checking current runtime cache ($($info.Version))" -ForegroundColor Cyan;$toInstall+=$pkg}
+ elseif($installed -eq $info.Version -and (Test-PkgFiles $gamePath $key)){Write-Host "up to date ($($info.Version))" -ForegroundColor Green}
  elseif($installed){Write-Host "update: $installed -> $($info.Version)" -ForegroundColor Yellow;$toInstall+=$pkg}
  else{Write-Host "not installed ($($info.Version))" -ForegroundColor Cyan;$toInstall+=$pkg}
  } else {
@@ -297,6 +415,9 @@ if (-not $useLegacy) {
  $zipDest="$tmp\$key.zip"
  if(-not(Get-Zip "$($pkg.FriendlyName) $($info.Version)" $info.DownloadUrl $zipDest)){$failed+=$pkg.FriendlyName;continue}
  Stage-Pkg $zipDest "$tmp\$key" $key
+ $manifestPath=Join-Path "$tmp\$key" 'manifest.json'
+ $manifest=Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8|ConvertFrom-Json
+ if($manifest.name -ne $pkg.Name -or $manifest.version_number -ne $info.Version -or ((@($manifest.dependencies)|Sort-Object) -join '|') -ne ((@($info.Dependencies)|Sort-Object) -join '|')){throw "$key package manifest disagrees with its current publisher requirements. Retry to resolve the release again."}
  $staged+=@{Package=$pkg;Key=$key;Info=$info;Zip=$zipDest;Folder="$tmp\$key"}
  }
  if($failed.Count -eq 0) {
@@ -306,9 +427,22 @@ if (-not $useLegacy) {
   }
   foreach($pkg in $PACKAGES_CURRENT){
    $key="$($pkg.Author)-$($pkg.Name)"
-   if(-not(Test-PkgFiles $gamePath $key)){throw "Complete package check failed for $($pkg.FriendlyName); version markers were not changed."}
+   $files=@(if($script:RepoInstalledFiles -and $script:RepoInstalledFiles.ContainsKey($key)){$script:RepoInstalledFiles[$key]}else{(Read-RepoPackageFiles $key $gamePath).files})
+   if(-not(Test-PkgFiles $gamePath $key) -or -not $files.Count -or -not(Test-RepoProgramFiles $gamePath $files)){throw "Complete package check failed for $($pkg.FriendlyName); version markers were not changed."}
   }
+  $runtimePaths=@(foreach($pkg in $PACKAGES_CURRENT){
+   $key=$pkg.Author+'-'+$pkg.Name
+   $files=@(if($script:RepoInstalledFiles -and $script:RepoInstalledFiles.ContainsKey($key)){$script:RepoInstalledFiles[$key]}else{(Read-RepoPackageFiles $key $gamePath).files})
+   foreach($file in $files){[IO.Path]::Combine($gamePath,[string]$file.path)}
+  })
+  $repair={foreach($entry in $staged){Install-Pkg $entry.Zip $entry.Folder $gamePath $entry.Key}}
+  if(-not(Confirm-PlacedFilesSurvive -Paths $runtimePaths -GameDir $gamePath -Recopy $repair -NoClear)){throw 'Required R.E.P.O. runtime files remain missing. No version markers were changed.'}
   foreach($entry in $staged){Set-InstalledVersion -packageName $entry.Key -version $entry.Info.Version -gamePath $gamePath}
+  $runtimeFiles=@(foreach($pkg in $PACKAGES_CURRENT){(Read-RepoPackageFiles ($pkg.Author+'-'+$pkg.Name) $gamePath).files.path})
+  $runtimeFiles=@($runtimeFiles|Sort-Object -Unique)
+  $runtimePackages=@(foreach($pkg in $PACKAGES_CURRENT){@{key=($pkg.Author+'-'+$pkg.Name);version=[string]$pkg.Info.Version}})
+  $runtimeRecord=@{schema=1;route='Current';version=[string]$packageInfos['DaXcess-RepoXR'].Version;packages=$runtimePackages;files=$runtimeFiles}
+  [IO.File]::WriteAllText((ConvertTo-PCVRFileSystemIOPath (Join-Path $gamePath '.pcvrhub_repo_runtime.json')),($runtimeRecord|ConvertTo-Json -Depth 7),[Text.UTF8Encoding]::new($false))
  }
  try{Remove-Item $tmp -Recurse -Force -EA SilentlyContinue}catch{}
  $repoXRVersion = Get-InstalledVersion -packageName "DaXcess-RepoXR" -gamePath $gamePath

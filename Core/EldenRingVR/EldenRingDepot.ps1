@@ -366,10 +366,14 @@ function global:Select-EldenRingInstallCombination {
         foreach ($row in $rows) {
             $color = if ($row.NeedsUpdate) { 'Yellow' } elseif ($row.Present) { 'Green' } elseif ($row.Status -eq 'GAME NOT FOUND') { 'DarkGray' } else { 'White' }
             $label = "   [$($row.Index)] $($row.RouteLabel) + $($row.Mod)"
-            Write-Host $label -ForegroundColor $color
+            if ($row.Mod -eq 'Hotbite') {
+                Write-Host "$label (download unavailable, existing ZIP only)" -ForegroundColor Yellow
+            } else {
+                Write-Host $label -ForegroundColor $color
+            }
             Write-Host ("       [" + $row.Status + "]") -ForegroundColor $color
             if ($row.Index -eq 1) { Write-Host "       Hotbite may be incompatible with the current live patch." -ForegroundColor DarkGray }
-            if ($row.Index -eq 3) { Write-Host "       Recommended Hotbite route; Steam's live copy stays untouched." -ForegroundColor DarkGray }
+            if ($row.Index -eq 3) { Write-Host "       Pinned Hotbite-compatible build. Steam's live copy stays untouched." -ForegroundColor DarkGray }
         }
         if ($PreferredMod) {
             Write-Host ""
@@ -408,7 +412,7 @@ function global:Select-EldenRingBuildTarget {
         Write-Host "       Install Elden Ring through Steam before choosing this target." -ForegroundColor DarkGray
     }
     Write-Host ""
-    Write-Host "   [2] Depot $script:EldenRingBuildLabel - RECOMMENDED" -ForegroundColor Green
+    Write-Host "   [2] Depot $script:EldenRingBuildLabel (never update) - RECOMMENDED" -ForegroundColor Green
     Write-Host "       Default game folder: $DepotPath (or choose another)." -ForegroundColor Gray
     Write-Host '       Builds a separate copy there.' -ForegroundColor Gray
     Write-Host "       Steam's current install remains untouched." -ForegroundColor Gray

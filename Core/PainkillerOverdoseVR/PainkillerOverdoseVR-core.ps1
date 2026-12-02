@@ -189,9 +189,6 @@ function global:Invoke-PainkillerOverdoseVRInstaller {
         Write-PKODWarn 'When VR starts, it deletes Data\LScripts and Data\Textures'
         Write-PKODWarn 'if present. Back up custom files in those folders first.'
         Write-Host ''
-        Write-Host '  The publisher launcher is unsigned. Antivirus software may' -ForegroundColor Yellow
-        Write-Host '  inspect or remove it. Setup verifies the file after copying' -ForegroundColor Yellow
-        Write-Host '  and reports missing files without assuming the cause.' -ForegroundColor Yellow
         Show-AntivirusNotice -Compact
         [void](Wait-PCVRExplicitEnter -Message 'After reading the warning, press Enter to proceed...')
 

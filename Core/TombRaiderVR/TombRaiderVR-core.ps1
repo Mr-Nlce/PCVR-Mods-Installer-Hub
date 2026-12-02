@@ -25,6 +25,7 @@
 # Invoke-InstallerFallback, Get-GameFolderInteractive).
 # These replace hard "exit 1" aborts with manual fallback prompts.
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
 
 $MOD_NAME = "BeefRaiderXR"
 $MOD_VERSION = "v1.0.0"
@@ -104,11 +105,11 @@ function Find-SevenZipExe {
  "$env:LOCALAPPDATA\Programs\7-Zip\7z.exe"
  )
  foreach ($c in $candidates) {
- if ($c -and (Test-Path $c)) { return $c }
+ if ($c -and (Test-Path -LiteralPath $c)) { return $c }
  }
  try {
  $where = (Get-Command 7z.exe -ErrorAction Stop).Source
- if ($where -and (Test-Path $where)) { return $where }
+ if ($where -and (Test-Path -LiteralPath $where)) { return $where }
  } catch { }
  return $null
 }
@@ -434,7 +435,7 @@ if ($sevenZip) {
  # Re-check 7-Zip availability
  $sevenZipNow = $null
  foreach ($c in @("C:\Program Files\7-Zip\7z.exe", "C:\Program Files (x86)\7-Zip\7z.exe", "$env:LOCALAPPDATA\Programs\7-Zip\7z.exe")) {
- if (Test-Path $c) { $sevenZipNow = $c; break }
+ if (Test-Path -LiteralPath $c) { $sevenZipNow = $c; break }
  }
  if ($sevenZipNow) {
  Write-OK "7-Zip detected at: $sevenZipNow"
@@ -457,7 +458,7 @@ if ($sevenZip) {
  # Re-check 7-Zip availability
  $sevenZipNow = $null
  foreach ($c in @("C:\Program Files\7-Zip\7z.exe", "C:\Program Files (x86)\7-Zip\7z.exe", "$env:LOCALAPPDATA\Programs\7-Zip\7z.exe")) {
- if (Test-Path $c) { $sevenZipNow = $c; break }
+ if (Test-Path -LiteralPath $c) { $sevenZipNow = $c; break }
  }
  if ($sevenZipNow) {
  Write-OK "7-Zip detected at: $sevenZipNow"
@@ -480,7 +481,7 @@ if ($sevenZip) {
  # Re-check 7-Zip availability
  $sevenZipNow = $null
  foreach ($c in @("C:\Program Files\7-Zip\7z.exe", "C:\Program Files (x86)\7-Zip\7z.exe", "$env:LOCALAPPDATA\Programs\7-Zip\7z.exe")) {
- if (Test-Path $c) { $sevenZipNow = $c; break }
+ if (Test-Path -LiteralPath $c) { $sevenZipNow = $c; break }
  }
  if ($sevenZipNow) {
  Write-OK "7-Zip detected at: $sevenZipNow"
@@ -499,6 +500,20 @@ Pause-User "Press Enter to continue..."
 # -------------------------------------------------------
 Write-Step 4 6 "Choose install destination"
 
+$previousRuntime = Get-PCVRRememberedGameFolder -GameId 'tomb-raider-1-vr' -ProbeFiles @('BeefRaiderXR.exe')
+if (-not $previousRuntime) {
+ $previousPathFile=Join-Path $PSScriptRoot '.installed_path'
+ if ([IO.File]::Exists($previousPathFile)) { $previousRuntime=[IO.File]::ReadAllText($previousPathFile).Trim() }
+}
+$previousDestination=$null
+if ($previousRuntime -and [IO.File]::Exists((Join-Path $previousRuntime 'BeefRaiderXR.exe'))) {
+ $previousExtractor=Split-Path -Parent $previousRuntime
+ if ([IO.File]::Exists((Join-Path $previousExtractor 'SauronDesktop.exe'))) { $previousDestination=Split-Path -Parent $previousExtractor }
+}
+if ($previousDestination) {
+ $installDir=$previousDestination
+ Write-OK "Existing Tomb Raider VR folder found: $installDir"
+} else {
 Write-Host " Default location: $DEFAULT_INSTALL_DIR" -ForegroundColor White
 Write-Host " (Recommended. C:\games\ keeps the install off the Steam" -ForegroundColor Gray
 Write-Host " library and away from any 'Program Files' UAC weirdness.)" -ForegroundColor Gray
@@ -511,6 +526,7 @@ if (-not $customPath) {
  $installDir = $DEFAULT_INSTALL_DIR
 } else {
  $installDir = $customPath
+}
 }
 Write-Info "Will install to: $installDir"
 
@@ -530,10 +546,10 @@ try {
  if ([string]$__fb -eq "retry") {
  # Retry folder create
  try {
- if (-not (Test-Path $gameDir)) {
- New-Item -ItemType Directory -Path $gameDir -Force -ErrorAction Stop | Out-Null
+ if (-not (Test-Path -LiteralPath $installDir)) {
+ New-Item -ItemType Directory -Path $installDir -Force -ErrorAction Stop | Out-Null
  }
- Write-OK "Folder ready: $gameDir"
+ Write-OK "Folder ready: $installDir"
  } catch {
  Pause-User "Still cannot create folder. Choose a different path then re-run. Press Enter to exit..."
  exit 1
@@ -552,7 +568,7 @@ $tmpDir = Join-Path $env:TEMP "TombRaiderVR_install"
 New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 $releaseArchive = Join-Path $tmpDir "BeefRaiderXR-1.0.0.7z"
 
-if (Test-Path $releaseArchive) {
+if (Test-Path -LiteralPath $releaseArchive) {
  Write-Info "Release archive already in cache: $releaseArchive"
 } else {
  if (-not (Download-File -Url $RELEASE_URL -Destination $releaseArchive -Label "BeefRaiderXR-1.0.0.7z")) {
@@ -564,7 +580,7 @@ if (Test-Path $releaseArchive) {
  if ([string]$__fb -eq "quit") { Pause-User "Press Enter to exit..."; exit 1 }
  if ([string]$__fb -eq "retry") {
  # Retry: re-check if user dropped the file into tmpDir manually
- if (Test-Path $releaseArchive) {
+ if (Test-Path -LiteralPath $releaseArchive) {
  Write-OK "Found manually placed archive: $releaseArchive"
  } else {
  Pause-User "Archive still missing - please re-run installer once it is in place. Press Enter to exit..."
@@ -615,7 +631,7 @@ if (-not $extractOk) {
  if ([string]$__fb -eq "retry") {
  # Verify the user did the manual extraction by looking for any
  # BeefRaiderXR file under the install folder.
- $check = Get-ChildItem -Path $installDir -Recurse -Filter "SauronDesktop.exe" -EA SilentlyContinue | Select-Object -First 1
+ $check = Get-ChildItem -LiteralPath $installDir -Recurse -Filter "SauronDesktop.exe" -EA SilentlyContinue | Select-Object -First 1
  if ($check) {
  Write-OK "Manual extraction verified - found SauronDesktop.exe."
  $extractOk = $true
@@ -634,11 +650,11 @@ if (-not $extractOk) {
 # We test the documented path first, then fall back to a recursive
 # scan in case the archive layout changes in a future release.
 $sauron = Join-Path $installDir "BeefRaiderExtractionTool\SauronDesktop.exe"
-if (-not (Test-Path $sauron)) {
- $found = Get-ChildItem -Path $installDir -Recurse -Filter "SauronDesktop.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not (Test-Path -LiteralPath $sauron)) {
+ $found = Get-ChildItem -LiteralPath $installDir -Recurse -Filter "SauronDesktop.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
  if ($found) { $sauron = $found.FullName }
 }
-if (-not (Test-Path $sauron)) {
+if (-not (Test-Path -LiteralPath $sauron)) {
  Write-Fail "Could not find SauronDesktop.exe after extraction."
  $__fb = Invoke-InstallerFallback -Action "SauronDesktop.exe detection" `
  -Url "https://github.com/Team-Beef-Studios/BeefRaiderXR/releases" `
@@ -649,11 +665,11 @@ if (-not (Test-Path $sauron)) {
  if ([string]$__fb -eq "retry") {
  # Re-scan after manual fix
  $sauron = Join-Path $installDir "BeefRaiderExtractionTool\SauronDesktop.exe"
- if (-not (Test-Path $sauron)) {
- $found = Get-ChildItem -Path $installDir -Recurse -Filter "SauronDesktop.exe" -EA SilentlyContinue | Select-Object -First 1
+ if (-not (Test-Path -LiteralPath $sauron)) {
+ $found = Get-ChildItem -LiteralPath $installDir -Recurse -Filter "SauronDesktop.exe" -EA SilentlyContinue | Select-Object -First 1
  if ($found) { $sauron = $found.FullName }
  }
- if (-not (Test-Path $sauron)) {
+ if (-not (Test-Path -LiteralPath $sauron)) {
  Pause-User "Still no SauronDesktop.exe. Press Enter to exit..."
  exit 1
  }
@@ -692,18 +708,20 @@ try {
  # Run SauronDesktop *in* its own folder so its relative paths
  # behave (it creates a sibling BeefRaiderXR\ folder).
  $sauronDir = Split-Path -Parent $sauron
- Start-Process -FilePath $sauron -WorkingDirectory $sauronDir -Wait
+ $sauronExitCode = Invoke-PCVRGuiPublisher -FilePath $sauron -WorkingDirectory $sauronDir
+ if ($sauronExitCode -ne 0) { throw "SauronDesktop exited with code $sauronExitCode." }
  Write-OK "SauronDesktop closed."
 } catch {
  Write-Warn "Could not start SauronDesktop: $($_.Exception.Message)"
  Write-Host " Run it manually: $sauron" -ForegroundColor Gray
+ throw
 }
 
 # After SauronDesktop runs, BeefRaiderXR.exe should sit in a
 # subfolder named BeefRaiderXR inside the install root.
 $gameExe = Join-Path (Split-Path -Parent $sauron) "BeefRaiderXR\BeefRaiderXR.exe"
-if (-not (Test-Path $gameExe)) {
- $found = Get-ChildItem -Path $installDir -Recurse -Filter "BeefRaiderXR.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not (Test-Path -LiteralPath $gameExe)) {
+ $found = Get-ChildItem -LiteralPath $installDir -Recurse -Filter "BeefRaiderXR.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
  if ($found) { $gameExe = $found.FullName }
 }
 
@@ -711,7 +729,7 @@ if (-not (Test-Path $gameExe)) {
 # Desktop shortcut (only games not launched via Steam get
 # one per the hub policy - this game runs from C:\games).
 # -------------------------------------------------------
-if (Test-Path $gameExe) {
+if (Test-Path -LiteralPath $gameExe) {
  Write-OK "Game executable: $gameExe"
  try {
  $desktop = [Environment]::GetFolderPath("Desktop")
@@ -749,7 +767,7 @@ if (-not (Test-Path -LiteralPath $gameExe -PathType Leaf) -or -not $levelProof) 
 # automatic post-install refresh runs.
 try {
  $beefRaiderFolder = Split-Path -Parent $gameExe
- if (-not $beefRaiderFolder -or -not (Test-Path $beefRaiderFolder)) {
+ if (-not $beefRaiderFolder -or -not (Test-Path -LiteralPath $beefRaiderFolder)) {
  # Fallback if gameExe wasn't resolved (SauronDesktop didn't run).
  # The 7z archive extracts a BeefRaiderExtractionTool folder
  # containing SauronDesktop.exe, and SauronDesktop creates a
@@ -757,7 +775,7 @@ try {
  $beefRaiderFolder = Join-Path $installDir "BeefRaiderExtractionTool\BeefRaiderXR"
  }
  $pathFile = Join-Path $PSScriptRoot ".installed_path"
- Set-Content -Path $pathFile -Value $beefRaiderFolder -Encoding UTF8 -Force
+ Set-Content -LiteralPath $pathFile -Value $beefRaiderFolder -Encoding UTF8 -Force
  $beefRaiderProof = Join-Path $beefRaiderFolder "BeefRaiderXR.exe"
  $installedVersion = $MOD_VERSION -replace '^[vV]', ''
  if ((Test-Path -LiteralPath $beefRaiderProof) -and (Test-IsTrackableInstalledVersion -Version $installedVersion)) {

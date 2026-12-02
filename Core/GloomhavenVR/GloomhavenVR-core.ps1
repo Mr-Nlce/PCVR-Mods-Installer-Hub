@@ -346,7 +346,7 @@ function global:Invoke-GloomhavenVRInstaller {
         Write-Host ''
         Write-Host '  [1] Current game with the newest stable GloomhavenVR release' -ForegroundColor Cyan
         Write-Host '      Steam, Epic and GOG are supported. This route auto-updates.' -ForegroundColor Gray
-        Write-Host "  [2] Steam build $PINNED_BUILD with GloomhavenVR $PINNED_MOD_TAG" -ForegroundColor Cyan
+        Write-Host "  [2] Steam build $PINNED_BUILD (never update) with GloomhavenVR $PINNED_MOD_TAG" -ForegroundColor Cyan
         Write-Host "      Default game folder: $DEPOT_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
         Write-Host '      Separate copy for solo compatibility.' -ForegroundColor Gray
         Write-Host '      The normal Steam installation remains untouched.' -ForegroundColor Gray

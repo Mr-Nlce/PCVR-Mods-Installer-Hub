@@ -1,5 +1,7 @@
 # Astrodogs VR
 
+## About the Game
+
 A Star Fox-inspired arcade space combat game with dogs in a colorful universe. The VR mod brings it into VR with motion-controller support.
 
 **Mod**: AstroDogs_VR v1.0.0 - by Astienth, distributed by Astienth via Discord  
@@ -31,22 +33,30 @@ For VR controllers you **must install ViGEmBus** so the mod can map your VR inpu
 ### VR controller mapping
 
 VR controllers are mapped as a virtual Xbox controller:
-- [[A]], [[B]], [[X]], [[Y]] → same buttons
-- [[Left Grip]] → LB, [[Right Grip]] → RB
-- [[Left Trigger]] → LT, [[Right Trigger]] → RT
-- [[Left Stick]] → left stick, [[Right Stick]] → right stick
+
+| Button | Action |
+|---|---|
+| [[A]] / [[B]] / [[X]] / [[Y]] | Corresponding Xbox buttons |
+| [[Left Grip]] / [[Right Grip]] | Xbox LB / RB |
+| [[Left Trigger]] / [[Right Trigger]] | Xbox LT / RT |
+| [[Left Stick]] / [[Right Stick]] | Corresponding Xbox sticks |
 
 ### Hotkey gesture
 
 Hold your **left controller close to the left side of your head**. The controller vibrates while the hotkey is active, and the stick layout shifts:
 
-- [[Left Stick]] → D-Pad
-- [[Left Stick]] click → Back / View button
-- [[Right Stick]] click → Start / Menu button
+
+| Button | Action |
+|---|---|
+| [[Left Stick]] | D-Pad while the gesture is active |
+| [[Left Stick Click]] | Back / View while the gesture is active |
+| [[Right Stick Click]] | Start / Menu while the gesture is active |
 
 ### Recentering
 
-Click **both joysticks at the same time** (gamepad or VR controllers) to recenter the view at any time.
+| Button | Action |
+|---|---|
+| [[Left Stick Click]] + [[Right Stick Click]] | Recenter the view with a gamepad or VR controllers |
 
 ### SteamVR rebinding
 
@@ -66,7 +76,11 @@ offsetHand    = 0.0,0.0,0.0  # rotation offset for the aiming hand
 - `HandMaxAngle` sets how far you have to tilt your hand to reach max stick value. Lower = more sensitive.
 - `offsetHand` shifts the neutral position of your hand. Use this if your natural neutral hand pose isn't what the game treats as centered.
 
-**Live offset adjust in-game**: hold the left joystick click and move the right joystick. It feels strange at first but lets you dial in a comfortable neutral pose without restarting. If anything goes wrong, edit the config back to `0.0,0.0,0.0` and try again.
+| Button | Action |
+|---|---|
+| [[Left Stick Click]] held + [[Right Stick]] moved | Adjust the hand-control rotation offset live |
+
+If the offset becomes uncomfortable, edit it back to `0.0,0.0,0.0` and try again.
 
 The left joystick **always overrides** the hand-rotation control - the stick wins in case of an emergency.
 
@@ -80,6 +94,10 @@ vrApi = OpenXR
 ```
 
 (Default is `OpenVR`. Both runtimes are supported.)
+
+## Ending cutscene report
+
+One player reported on 3 November 2026 that the ending cutscene appeared far below the headset in an otherwise dark scene. No confirmed fix was present in the reviewed [publisher support thread](https://discord.com/channels/1001138422972432597/1424110040935043132). If it happens, report the mission and attach `BepInEx\LogOutput.log`; this report is not evidence that the mod failed to install.
 
 ## Discord
 

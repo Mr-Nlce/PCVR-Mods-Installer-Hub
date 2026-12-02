@@ -13,6 +13,7 @@
 # ============================================================
 
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot '..\Modules\RomStorage.ps1')
 
 $Host.UI.RawUI.WindowTitle = "Twilight Princess VR Installer"
 $ErrorActionPreference = "Stop"
@@ -670,6 +671,7 @@ try {
     $avFilesOk = Confirm-PlacedFilesSurvive -Paths @($exe.FullName) -GameDir $dir -ArchivePath $zip
     if (-not $avFilesOk) { throw 'The new runtime did not survive the post-copy check.' }
     if (-not (Test-IsTrackableInstalledVersion -Version $tag)) { throw 'The installed publisher version could not be established.' }
+[void](Request-PCVRPublisherRomStorage -GameId 'legend-of-zelda-twilight-princess' -GameRoot $dir)
     Set-Content -LiteralPath $receiptPaths[0] -Value $dir -Encoding UTF8 -Force -ErrorAction Stop
     Set-Content -LiteralPath $receiptPaths[1] -Value $exe.FullName -Encoding UTF8 -Force -ErrorAction Stop
     Set-Content -LiteralPath $receiptPaths[2] -Value $tag -Encoding UTF8 -Force -ErrorAction Stop

@@ -1,3 +1,4 @@
+param([Alias('GameRoot')][string]$GameDir, [switch]$HubConfirmed, [switch]$NoPause)
 # =============================================================
 #  Breath of the Wild VR - remove BetterVR (and optionally Cemu)
 # =============================================================
@@ -16,13 +17,14 @@
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\OwnedModFiles.ps1")
 
 # Word for word the same as in BreathOfTheWildVR-core.ps1.
 function Write-OK   { param($m) Write-Host "  [OK] $m" -ForegroundColor Green }
 function Write-Info { param($m) Write-Host "  [..] $m" -ForegroundColor Gray }
 function Write-Warn { param($m) Write-Host "  [!!] $m" -ForegroundColor Yellow }
 function Write-Fail { param($m) Write-Host "  [XX] $m" -ForegroundColor Red }
-function Pause-User { param($text = "Press Enter to continue...") Write-Host ""; Write-Host " >>> $text " -ForegroundColor Black -BackgroundColor Yellow; Read-Host }
+function Pause-User { param($text = "Press Enter to continue...") if (-not $HubConfirmed -and -not $NoPause) { Write-Host ""; Write-Host " >>> $text " -ForegroundColor Black -BackgroundColor Yellow; Read-Host } }
 
 $LAUNCHER = "BetterVR_Launcher.exe"
 $SHORTCUT = "Breath of the Wild VR.lnk"
@@ -46,16 +48,18 @@ try {
     if (Test-Path -LiteralPath $rp) { $recorded = (Get-Content -LiteralPath $rp -Raw -ErrorAction Stop).Trim() }
 } catch {}
 
-foreach ($cand in @(
+$candidates = if ($GameDir) { @($GameDir) } else { @(
     $recorded,
     'C:\Games\Breath of the Wild VR', 'D:\Games\Breath of the Wild VR', 'E:\Games\Breath of the Wild VR',
     (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Games\Breath of the Wild VR"),
     (Join-Path $env:USERPROFILE "Games\Breath of the Wild VR")
-)) {
+) }
+foreach ($cand in $candidates) {
     if ($cand -and (Test-LiteralPathSafe -Path (Join-PathLexical $cand 'Cemu.exe') -PathType Leaf)) { $installRoot = $cand; break }
     if ($cand -and (Test-LiteralPathSafe -Path (Join-PathLexical $cand $LAUNCHER) -PathType Leaf)) { $installRoot = $cand; break }
 }
 if (-not $installRoot) {
+    if ($GameDir -or $HubConfirmed) { throw 'The selected BetterVR folder is unavailable.' }
     Write-Warn "Could not find the setup automatically."
     $installRoot = (Read-Host "  Paste the folder that holds Cemu.exe (or press Enter to exit)").Trim().Trim('"')
     if (-not $installRoot -or -not (Test-Path -LiteralPath $installRoot)) {
@@ -81,6 +85,7 @@ if ($running.Count -gt 0) {
     exit 1
 }
 
+if ($HubConfirmed) { $pick = '1' } else {
 Write-Host "  1. Remove BetterVR only" -ForegroundColor White
 Write-Host "     The launcher and the BetterVR graphic packs. Cemu, your game" -ForegroundColor Gray
 Write-Host "     files, your saves and other graphic packs stay." -ForegroundColor Gray
@@ -97,6 +102,7 @@ for ($k = 1; $k -le 20; $k++) {
     $pick = ("" + (Read-Host "  Enter 1, 2, or c to cancel")).Trim().ToLower()
     if ($pick -in @("1","2","c")) { break }
     Write-Host "  Please answer 1, 2 or c." -ForegroundColor Yellow
+}
 }
 if ($pick -notin @('1','2')) {
     Write-Info "Nothing was changed."
@@ -125,6 +131,11 @@ if ($pick -eq "2") {
         exit 1
     }
 } else {
+    $manifest = Join-Path $installRoot '.pcvrhub_bettervr_ownership.csv'
+    if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+        [void](Uninstall-OwnedModPayload -GameRoot $installRoot -Identity 'bettervr')
+        $removed++
+    } else {
     # BetterVR only: the launcher plus the packs it added. Everything
     # else in graphicPacks came from the community pack and stays.
     foreach ($f in @($LAUNCHER, "BetterVR_log.txt")) {
@@ -144,6 +155,7 @@ if ($pick -eq "2") {
             catch { Write-Warn "Could not remove $($pack.Name)" }
         }
     }
+    }
     Write-Host ""
     Write-Info "Cemu, your game files and your saves were left untouched."
     if (Test-Path -LiteralPath (Join-Path $installRoot $LAUNCHER)) { throw 'BetterVR could not be removed; installation records were kept.' }
@@ -154,7 +166,14 @@ if ($pick -eq "2") {
 # ---- Shortcut, icon, Hub records -----------------------------
 $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) $SHORTCUT
 if (Test-Path -LiteralPath $lnk) {
-    try { Remove-Item -LiteralPath $lnk -Force -ErrorAction Stop; Write-OK "Removed the Desktop shortcut."; $removed++ }
+    try {
+        $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+        if ($shortcut.TargetPath -in @((Join-Path $installRoot $LAUNCHER),(Join-Path $installRoot 'Cemu.exe'))) {
+            Remove-Item -LiteralPath $lnk -Force -ErrorAction Stop
+            Write-OK "Removed the Desktop shortcut."
+            $removed++
+        }
+    }
     catch { Write-Warn "Could not remove the Desktop shortcut - delete it by hand." }
 }
 if ($pick -eq "1") {

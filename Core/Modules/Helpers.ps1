@@ -1,4 +1,5 @@
 ﻿$installedStateModule=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'InstalledState.ps1'))
+. (Join-Path $PSScriptRoot 'LibertyCityVRProof.ps1')
 if ($global:HubInstalledStateModuleSource -ne $installedStateModule -or -not (Get-Command Get-InstalledPathFile -CommandType Function -ErrorAction SilentlyContinue)) {
     $existingInstalledPathReader=Get-Command Read-InstalledPath -CommandType Function -ErrorAction SilentlyContinue | Select-Object -ExpandProperty ScriptBlock
     . $installedStateModule
@@ -1423,7 +1424,7 @@ function global:Get-RouteModMatrixDefinitions {
             $present = [bool](Get-AlternativeModValue $State "${route}Mod${slot}Present")
             if (-not $present) { continue }
             $modName = [string](Get-AlternativeModValue $Game "Mod${slot}Name")
-            $routeLabel = if ($route -eq 'Depot') { 'Depot 1.16.2' } else { 'Current' }
+            $routeLabel = if ($route -eq 'Depot') { 'Depot 1.16.2 (never update)' } else { 'Current' }
             [void]$result.Add([pscustomobject]@{
                 Mode="${route}Mod${slot}"; Present=$true
                 Name="$routeLabel + $modName"; ButtonLabel="$routeLabel + $modName"
@@ -2216,14 +2217,19 @@ function global:Get-GpuTierIndex {
 # Resolve a game's power-tier band based on Martin's manual tier
 # classification. Each title maps to one of:
 #   LOW (0), BASIC (1), SOLID (2), STRONG (3), HIGH (4), EXTREME (5)
-# Returns @{StartIdx, EndIdx, IsRange}. Preliminary games (marked
-# with -P below) get a +/-1 range to reflect uncertainty.
+# Returns @{StartIdx, EndIdx, IsRange}. Prefer route-specific catalog tiers.
 function global:Get-PowerTier {
     param($Game, [string]$Category = "")  # "MC" | "GP" | "EXT"
+    $explicitTier = ([string]$Game.PowerTier).Trim() -replace '(?i)-P$', ''
+    if ($explicitTier -and $global:PowerTiers.Key -contains $explicitTier) {
+        $idx = Get-PowerTierIndex -Key $explicitTier
+        return @{ StartIdx=$idx; EndIdx=$idx; IsRange=$false }
+    }
+
     $title = if ($Game.Title) { $Game.Title } else { "" }
     $mod   = if ($Game.Mod)   { $Game.Mod }   else { "" }
 
-    # Tier per game title. Suffix -P = preliminary, gets a range.
+    # Legacy estimates for entries without an explicit tier.
     # Source: Martin's compiled tier list. Edit here when revising.
     $tierMap = @{
         'Aliens versus Predator 2 VR' = 'SOLID-P'
@@ -3284,8 +3290,9 @@ function global:Expand-DrivePaths {
     param([string[]]$Paths, [string[]]$Drives = $null)
     $out = [System.Collections.Generic.List[string]]::new()
     $drives = $Drives
-    foreach ($p in $Paths) {
-        if (-not $p) { continue }
+    foreach ($rawPath in $Paths) {
+        if (-not $rawPath) { continue }
+        $p = [Environment]::ExpandEnvironmentVariables($rawPath)
         if (-not $out.Contains($p)) { [void]$out.Add($p) }
         if ($p -match '^[A-Za-z]:\\(.+)$') {
             $tail = $matches[1]
@@ -3636,6 +3643,15 @@ function global:Test-InstallerRefreshReady {
     if (-not $Process) { return $true }
     try {
         if ($Process.HasExited) {
+            if ($Process.ExitCode -ne 0 -and $Process.PcvrUntestedLogPath) {
+                $reportLog = [string]$Process.PcvrUntestedLogPath
+                $Process.PcvrUntestedLogPath = ''
+                try {
+                    Save-PCVRInterruptedInstallerReport -LogPath $reportLog -GameId $Process.PcvrGameId -GameTitle $Process.PcvrGameTitle -Failure ('Setup stopped before completion (exit code {0}).' -f $Process.ExitCode) -Cancelled:($Process.ExitCode -in @(75,130,-1073741510))
+                } catch {
+                    Write-Warning ('The installer test report could not be recovered: ' + $_.Exception.Message)
+                }
+            }
             if ($Process.ExitCode -eq 73) {
                 if ($Timer) {
                     $Timer.Stop()
@@ -3743,10 +3759,16 @@ function global:Start-LoggedInstaller {
             $expectedInstalledVersion = ('' + (Get-ModVersionFromString -ModString ('' + $Game.Mod))).Trim()
         }
     }
-    $requiresExactVersion = [bool](-not $versionTrackingDisabled -and ($hasLiveVersionSource -or $installerMustWriteVersion -or $expectedInstalledVersion))
+    # Source metadata does not make an old path-only installer a version writer.
+    $requiresExactVersion = [bool](-not $versionTrackingDisabled -and ($installerMustWriteVersion -or $expectedInstalledVersion))
     if ($requiresExactVersion) { $argString += ' -RequireVersionEvidence' }
     if ($expectedInstalledVersion) { $argString += " -ExpectedInstalledVersion `"$expectedInstalledVersion`"" }
     if ($InstallerChoice) { $argString += " -InstallerChoice `"$InstallerChoice`"" }
+    $untestedLog = ''
+    if ($Game.UntestedInstaller -and $gameId -match '^[a-z0-9_-]+$') {
+        $untestedLog = Join-Path $logsDir ('installer-' + $gameId + '-' + [guid]::NewGuid().ToString('N') + '.log')
+        $argString += " -LogPath `"$untestedLog`""
+    }
 
     if ($RequiresAdmin -and $kind -eq "Bat") {
         # Elevated install (e.g. Alien Isolation, which needs admin for a
@@ -3787,6 +3809,7 @@ function global:Start-LoggedInstaller {
         $process | Add-Member -NotePropertyName PcvrStatusPath -NotePropertyValue $statusPath -Force
         $process | Add-Member -NotePropertyName PcvrGameId -NotePropertyValue $gameId -Force
         $process | Add-Member -NotePropertyName PcvrGameTitle -NotePropertyValue $title -Force
+        if ($untestedLog) { $process | Add-Member -NotePropertyName PcvrUntestedLogPath -NotePropertyValue $untestedLog -Force }
         return $process
     } catch {
         & $showLaunchError ("Windows could not start the installer: " + $_.Exception.Message)
@@ -4037,6 +4060,10 @@ function global:Get-LocatedExternalVrContract {
         'metal-gear-solid-v-the-phantom-pain-vr' {$copy.ModFile='dinput8.dll';$copy.VrInstallEvidence=@('dinput8.dll','mgs5vr.ini')}
         'prey-2006-vr' {$copy.ModFile='PreyVR.exe'}
         'project-zomboid-vr' {$copy.ModFile='zbNative.dll'}
+        'call-of-duty-world-at-war-vr' {
+            $copy.ModBProbeFile='wawvr-launcher.exe'
+            $copy.ModBRequiredFileGroups=@('WorldWarVR.exe')
+        }
         'painkiller-overdose-vr' {
             $publisher=Get-PainkillerOverdoseVrExecutable -Root $Root
             $copy.ModFile=if($publisher){$publisher.Name}else{'.missing-publisher-painkiller-vr-executable'}
@@ -4049,7 +4076,14 @@ function global:Get-LocatedExternalVrContract {
         }
         'quake-vr' {$copy.ModBProbeFile='darkplaces-sdl.exe';$copy.ModBRequiredFileGroups=@('libopenxr_loader.dll','id1\pak0.pak')}
         'quake-2-vr' {$copy.ModAProbeFile='yquake2.exe';$copy.ModARequiredFileGroups=@('libopenxr_loader.dll','SDL2.dll','ref_gl1.dll','baseq2\game.dll','baseq2\pak0.pak')}
-        'risk-of-rain-2' {$copy.ModFile='BepInEx\plugins\VRMod.dll';$copy.VrInstallEvidence=@($copy.CurrentRequiredFile)}
+        'risk-of-rain-2' {
+            if(-not(Get-Command Get-RoR2RecordedRuntimeFiles -ErrorAction SilentlyContinue)){
+                . (Join-Path $PSScriptRoot 'RoR2Runtime.ps1')
+            }
+            $recorded=@(Get-RoR2RecordedRuntimeFiles -Root $Root -Route Current)
+            if($recorded.Count){$copy.CurrentRequiredFile=$recorded}
+            $copy.ModFile='BepInEx\plugins\VRMod.dll';$copy.VrInstallEvidence=@($copy.CurrentRequiredFile)
+        }
         'snowrunner-vr' {$copy.ModFile='Sources\Bin\dxgi.dll';$copy.ModFileAlt='Sources\Bin\dxgi.dll.pcvrhub_off';$copy.VrInstallEvidence=if($copy.VrInstallEvidenceRoutes){@()}else{@('Sources\Bin\Snowrunner_VR_config.txt')}}
     }
     # Session-based mods deliberately keep their runtime outside the game.
@@ -4250,14 +4284,6 @@ function global:Test-PCVRPublisherBinary {
     }catch{return $false}
 }
 
-function global:Get-PCVRTTWVRState {
-    param([string]$Root,[string]$Mode)
-    $core = if ($global:HubHelpersCoreRoot) { [string]$global:HubHelpersCoreRoot } elseif ($script:scriptDir) { [string]$script:scriptDir }
-    if (-not $core) { return }
-    . (Join-Path $core 'TTWVR\TTWVR-State.ps1')
-    Get-TTWInstalledState $Root $Mode
-}
-
 function global:Test-VrInstallEvidenceContract {
     param($Game, [string]$Root, [switch]$AllowExternal, [switch]$Strict, [switch]$Uncached)
     if(-not $Uncached -and $Game -and $Root -and $global:HubScanEvidenceCache){
@@ -4274,7 +4300,21 @@ function global:Test-VrInstallEvidenceContract {
         if ($located) { return [bool](Test-VrInstallEvidenceContract -Game $located -Root $Root -Strict) }
     }
     if (-not $Root -or -not (Test-Path -LiteralPath $Root -PathType Container -ErrorAction SilentlyContinue)) { return $false }
-    if ($Game.TtwvrRequiresFallout3 -and -not (Get-PCVRTTWVRState -Root $Root -Mode Wastelands)) { return $false }
+    if ($Game.VrInstallConfigFile) {
+        try {
+            $file=[IO.Path]::GetFullPath((Join-Path $Root $Game.VrInstallConfigFile))
+            $prefix=[IO.Path]::GetFullPath($Root).TrimEnd([char[]]'\/')+[IO.Path]::DirectorySeparatorChar
+            if(-not $file.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)){return $false}
+            $config=[IO.File]::ReadAllText($file)
+            foreach($pattern in @($Game.VrInstallConfigRequiredPatterns)){if($pattern -and $config -notmatch $pattern){return $false}}
+            foreach($pattern in @($Game.VrInstallConfigForbiddenPatterns)){if($pattern -and $config -match $pattern){return $false}}
+        }catch{return $false}
+    }
+    if ($Game.Id -eq 'transformers-war-for-cybertron-vr') {
+        $steam=($Root -match '(?i)[\\/]steamapps[\\/]common[\\/]') -or
+            [IO.File]::Exists((Join-Path $Root 'Binaries/steam_api.dll')) -or [IO.File]::Exists((Join-Path $Root 'Binaries/Steam.dll'))
+        if($steam){try{if([IO.File]::ReadAllText((Join-Path $Root 'BinariesVR/steam_appid.txt')).Trim() -ne '42650'){return $false}}catch{return $false}}
+    }
     if ($Game.TrilexGame -and -not $Game.TwoMods -and
         -not (Get-PCVRTrilexReceipt -Root $Root -Game $Game.TrilexGame -Runtime $Game.TrilexHashProof)) { return $false }
     if ($Game.ModFileMustBePe) {
@@ -4293,6 +4333,9 @@ function global:Test-VrInstallEvidenceContract {
     }
     if($Game.Id -eq 'soma-vr'){
         try{foreach($file in @(Get-PCVRSomaLauncherFiles -Root $Root)){if(-not [IO.File]::Exists((Join-Path $Root $file))){return $false}}}catch{return $false}
+    }
+    if($Game.Id -eq 'liberty-city-vr'){
+        if(-not(Test-PCVRLibertyRuntime $Root)){return $false}
     }
     if($Game.Id -eq 'final-fantasy-xiv-vr' -and -not @(Get-PCVRFfxivPluginProof).Count){return $false}
     if($Game.RDRProfileLaunch){

@@ -549,7 +549,7 @@ function global:Set-BannerForGame {
             "supernatural", "survival", "survival horror", "top down",
             "top-down", "tropical", "turn-based", "underwater",
             "viking", "visual novel", "walking sim", "wildlife",
-            "zombies"
+            "western", "military", "steampunk", "crime", "zombies"
         )
         $tags = @()
         $seen = @{}

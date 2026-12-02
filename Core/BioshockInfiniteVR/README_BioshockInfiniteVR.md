@@ -155,7 +155,7 @@ Reports help: include `%LOCALAPPDATA%\BioshockVR\bsi\bioshockvr.log`.
 
 ## Credits and legal
 Mod by **mohamad-balouza** -
-https://github.com/mohamad-balouza/bioshock-vr
+https://github.com/VR-Stereo-Hub/bioshock-trilogy-vr
 
 An unofficial fan project, not affiliated with 2K or Irrational Games.
 

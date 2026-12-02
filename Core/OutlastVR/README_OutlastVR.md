@@ -201,9 +201,10 @@ a tool has to patch it into Outlast's own `.upk` packages.
 
 ### The Hub does this for you
 
-The installer fetches the tool as well, unpacks it beside the mod folder and
-**starts it** - with both paths on your clipboard, game folder first. You only
-click three things:
+The installer looks in Downloads for the tool. If the ZIP is missing, press
+Enter to open Nexus, download the file under **Main files**, then return and
+press Enter again. Setup unpacks and **starts the tool** with both paths on your
+clipboard, game folder first. The tool needs three selections:
 
 1. **Game folder** - click the button, paste into the lower text field, then
    **Select Folder**. It is the Outlast folder, not `Binaries\Win64`
@@ -211,10 +212,8 @@ click three things:
    `_FilmGrainMod`, the one holding `GameProfile.xml`
 3. **Update Outlast + DLCs** - it simply skips the DLCs if you do not have them
 
-The tool is **TFC Installer for UE2-UE3 2.5.6.0**
-(https://www.nexusmods.com/site/mods/588). This release includes a nested
-instruction-depth guard that prevents malformed script bytecode from causing
-stack-overflow crashes.
+The optional film-grain step uses **TFC Installer for UE2-UE3**. Nexus lists
+version **2.5.7.0** in Main files. [TFC Installer Files](https://www.nexusmods.com/site/mods/588?tab=files)
 It **backs your original packages up inside the game folder** before it changes
 anything, and *Restore Backup* / *Uninstall all* puts them back - so this is
 reversible.

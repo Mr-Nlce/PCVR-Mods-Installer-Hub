@@ -15,6 +15,7 @@ Steam or GOG PC game, an active OpenXR runtime (or SteamVR fallback), tracked co
 The launcher makes a large-address-aware trl_vr.exe copy. Your original trl.exe is never patched. Flat / VR parks the VR proxy; close the game before switching. Flat mode is preserved during a later update.
 
 ## Controls
+The table describes the interaction layout. The current release also has controller and alternate layouts, the VR settings panel shows the live button layout.
 | Button | Action |
 |---|---|
 | [[Left Stick]] | Move |
@@ -32,12 +33,12 @@ The launcher makes a large-address-aware trl_vr.exe copy. Your original trl.exe 
 | [[Left Stick Click]] + [[Right Stick Click]] held 0.6 seconds | Open the headset VR settings panel |
 | [[Left Menu]] or [[Insert]] | Open the headset VR settings panel |
 | [[F1]] | Recenter |
-| [[\]] | Switch first/third person during gameplay |
+| [[Backslash]] | Switch first/third person during gameplay |
 
 Immersive controls start enabled. In first person, draw weapons from your holsters and climb using your hands. The pause menu's VR Settings includes hand calibration and holster placement. The shipped VR CONTROLLER BINDINGS.txt covers Index, WMR and Reverb layouts.
 
 ## Help
-The stable Windows release is 1.1.0. It defaults to OpenXR and falls back to OpenVR if necessary. VR settings save your runtime preference.
+The stable Windows release is 1.2.0. It defaults to OpenXR and falls back to OpenVR if necessary. VR settings save your runtime preference. On the first 1.2.0 game start, the publisher resets earlier chest and rear physics tuning once. Other settings are kept.
 
 Black scene: confirm Next Generation Content is OFF. Blurry image: adjust SteamVR's per-game resolution. The mod disables depth of field/fullscreen effects and enables capped anti-aliasing by default. The original On/Off column in VR Settings is not authoritative; read the changed label. If required files are missing, inspect the installer log and chosen game folder first. Windows protection history can identify a matching detection; missing files alone do not establish an antivirus cause. Retry setup or hand over the official package on its recovery page.
 

@@ -1,7 +1,8 @@
-﻿param([string]$Mod = '')
+﻿param([string]$Mod = '', [switch]$Uninstall)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '..\Modules\InstallerFoundation.ps1')
 . (Join-Path $PSScriptRoot '..\Modules\OwnedModFiles.ps1')
+. (Join-Path $PSScriptRoot 'FNVVR-profiles.ps1')
 $script:Id='fallout-new-vegas-vr'
 $script:Repo='df4l/FNVVR'
 $script:Page='https://github.com/df4l/FNVVR/releases'
@@ -59,11 +60,22 @@ function New-FNVStage([string]$Archive,[string]$Work,[string]$Game,[string]$Expe
     if(Test-Path -LiteralPath $existing -PathType Leaf){
         $current=Get-Content -LiteralPath $existing -Raw -ErrorAction Stop
         $globalSection=($current -split '(?m)^[ \t]*\[',2)[0]
-        $backend=[regex]::Match($globalSection,'(?im)^[ \t]*d3d9\.vrBackend[ \t]*=[ \t]*([^\r\n#]+)').Groups[1].Value.Trim()
-        if($backend -and $backend -ine 'openvr'){throw 'Your existing dxvk.conf chooses a different VR backend. Review it before installing FNVVR.'}
-        if(-not $backend){$current="d3d9.vrBackend = openvr`r`n"+$current}
+        $backend='(?im)^[ \t]*d3d9\.vrBackend[ \t]*=[^\r\n]*'
+        if ($globalSection -match $backend) {
+            $current=[regex]::Replace($globalSection,$backend,'d3d9.vrBackend = openvr')+$current.Substring($globalSection.Length)
+        } else { $current="d3d9.vrBackend = openvr`r`n"+$current }
         if($current -notmatch '(?im)^[ \t]*dxvk\.logLevel[ \t]*='){$current="dxvk.logLevel = info`r`n"+$current}
-        if($current -notmatch '(?im)^[ \t]*\[FalloutNVLauncher\.exe\]'){$current+="`r`n[FalloutNVLauncher.exe]`r`nd3d9.vrBackend = off`r`n"}
+        $launcherPattern='(?im)^[ \t]*\[FalloutNVLauncher\.exe\][ \t]*\r?\n(?<settings>(?:(?!^[ \t]*\[)[\s\S])*)'
+        if ($published -match $launcherPattern) {
+            if ($current -notmatch $launcherPattern) { $current+="`r`n"+$Matches[0] }
+        } else {
+            $current=[regex]::Replace($current,$launcherPattern,{
+                param($launcherSection)
+                $settings=[regex]::Replace($launcherSection.Groups['settings'].Value,'(?im)^[ \t]*d3d9\.vrBackend[ \t]*=[^\r\n]*(?:\r?\n|$)','')
+                if ($settings.Trim()) { return "[FalloutNVLauncher.exe]`r`n"+$settings }
+                return ''
+            })
+        }
         $published=$current
     }
     [IO.File]::WriteAllText((Join-Path $stage 'dxvk.conf'),$published,[Text.UTF8Encoding]::new($false))
@@ -109,6 +121,11 @@ function Invoke-FNVInstaller {
         $work=Join-Path ([IO.Path]::GetTempPath()) ('pcvr_fnv_'+[Guid]::NewGuid().ToString('N'));[void][IO.Directory]::CreateDirectory($work)
         $archive=Join-Path $work 'FNVVR.zip'
         if($release.Local){Copy-Item -LiteralPath $release.Url -Destination $archive -Force}else{[void](Invoke-SafeDownload -Urls @($release.Url) -Destination $archive -Label "FNVVR $($release.Tag)" -ManualUrl $script:Page -AllowSkip $false)}
+        $previousProfile=Get-FNVActiveProfile $game
+        if($previousProfile -eq 'MCassador') {
+            $next=if([IO.File]::Exists((Join-Path $game '.pcvrhub_fnvvr_ownership.csv'))){'Reborn'}else{'Flat'}
+            Set-FNVActiveProfile -GameRoot $game -Profile $next
+        }
         Write-Host ' [..] Inspecting and staging publisher files; this may take a few seconds.' -ForegroundColor Cyan
         $stage=New-FNVStage -Archive $archive -Work $work -Game $game -ExpectedVersion $release.Tag
         $snapshot=Save-FNVSnapshot -Game $game -Stage $stage -Backup (Join-Path $work 'rollback')
@@ -118,30 +135,42 @@ function Invoke-FNVInstaller {
         if(-not(Confirm-PlacedFilesSurvive -Paths $watch -GameDir $game -NoClear)){throw 'FNVVR files did not survive the copy check.'}
         $receipt=if($env:PCVR_FNV_TEST_RECEIPT){$env:PCVR_FNV_TEST_RECEIPT}else{Join-Path $PSScriptRoot '.installed_path'}
         [void](Complete-PCVRInstallTransaction -Contract $script:Contract -GameDir $game -Version $release.Tag -InstalledPathReceiptPaths @($receipt) -Route Current)
+        $profileRoot=Get-FNVProfiles $game
+        if([IO.Directory]::Exists($profileRoot)) {
+            [IO.File]::WriteAllText((Join-Path $profileRoot 'active.txt'),'Reborn',[Text.Encoding]::ASCII)
+        }
         $changed=$false;Write-Host " [OK] FNVVR $($release.Tag) installed." -ForegroundColor Green
         Write-Host ' Start SteamVR, then choose Start in VR in the Hub.' -ForegroundColor White
         Write-Host '';Write-Host ' The Mojave looks different from inside the wasteland.' -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     }catch{
         if($changed -and $snapshot -and $game){try{Restore-FNVSnapshot -Game $game -Snapshot $snapshot}catch{$keep=$true;Write-Host " Rollback needs review; backup kept at $work. $($_.Exception.Message)" -ForegroundColor Red}}
+        if($game -and $previousProfile -eq 'MCassador') { Set-FNVActiveProfile -GameRoot $game -Profile MCassador }
         $message="Fallout: New Vegas VR setup did not complete: $($_.Exception.Message)";Write-Host $message -ForegroundColor Red
         if($env:PCVR_HUB_TEST_MODE -eq '1'){throw};[void](Invoke-PCVRUniversalRecovery -FailureMessage $message -InstallerFolder $PSScriptRoot)
     }finally{if($work -and -not $keep -and (Test-Path -LiteralPath $work)){Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue}}
 }
 if ($env:PCVR_FNV_LIBRARY_ONLY -ne '1') {
     $choice = if ($Mod) { $Mod.Trim().ToLowerInvariant() } else { ([string]$env:PCVR_HUB_INSTALLER_CHOICE).Trim().ToLowerInvariant() }
-    if (-not $choice) {
-        Write-Host '  [1] FNVVR by df4l (SteamVR)'
-        Write-Host '  [2] TTWVR by KUPOkinz (New Vegas Ultimate only)'
-        do {
-            $choice = Read-Host '  Choose 1 or 2 (Enter = FNVVR, Q = cancel)'
-            if ($null -eq $choice) { return }
-            $choice = $choice.Trim().ToLowerInvariant()
-        } while ($choice -notin @('','1','2','q'))
+    if (-not $choice -and -not $env:PCVR_FNV_TEST_GAME) {
+        Write-Host ''
+        Write-Host '  1. FNVVR Reborn (df4l, SteamVR)'
+        Write-Host '  2. MCassador (publisher setup, separate Steam game copy)'
+        $choice = ('' + (Read-Host '  Choose 1 or 2 [Enter = 1, Q = cancel]')).Trim().ToLowerInvariant()
     }
     switch ($choice) {
         { $_ -in @('','1','fnvvr') } { Invoke-FNVInstaller }
-        { $_ -in @('2','ttwvr') } { & (Join-Path $PSScriptRoot '..\TTWVR\TTWVR-core.ps1') -Mode NewVegas }
+        { $_ -in @('2','mcassador') } {
+            . (Join-Path $PSScriptRoot 'MCassador-setup.ps1')
+            while ($true) {
+                try { Invoke-MCassadorSetup -Uninstall:$Uninstall; break }
+                catch {
+                    if ($env:PCVR_HUB_TEST_MODE -eq '1') { throw }
+                    $recovery = Invoke-PCVRUniversalRecovery -FailureMessage $_.Exception.Message -InstallerFolder $PSScriptRoot -RecoveryPageUrl $script:MCassadorPage -GameId $script:MCassadorGame.Id
+                    if ($recovery.Action -ne 'retry') { exit 1 }
+                }
+            }
+        }
         'q' { return }
         default { throw 'Unknown New Vegas VR mod choice.' }
     }

@@ -37,17 +37,7 @@ function Pause-User { param([string]$Text='Press Enter to continue...') Write-Ho
 
 function Test-GtaRoot {
     param([string]$Path)
-    if (-not $Path) { return $false }
-    try {
-        $exe = Join-Path $Path 'GTA5.exe'
-        if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { return $false }
-        $archive = @(
-            (Join-Path $Path 'update\update.rpf'),
-            (Join-Path $Path 'x64a.rpf')
-        ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-        if (-not $archive) { return $false }
-        return (([int64](Get-Item -LiteralPath $exe -ErrorAction Stop).Length + [int64](Get-Item -LiteralPath $archive -ErrorAction Stop).Length) -ge 100MB)
-    } catch { return $false }
+    return (Test-PCVRGameInstallProof -GameId 'grand-theft-auto-v-vr' -Root $Path)
 }
 
 function Assert-GtaTestFixture([string]$Path) {
@@ -316,7 +306,7 @@ try {
     Write-OK 'Current GTAVR is installed and recorded as VR Ready.'
     Write-Host ''
     Write-Host ' HOW TO PLAY' -ForegroundColor Yellow
-    Write-Host '  Use Play GTAVR Motion on this game page. The Hub parks R.E.A.L.,' -ForegroundColor White
+    Write-Host '  Use Play DeployAbi on this game page. The Hub parks R.E.A.L.,' -ForegroundColor White
     Write-Host '  enables DeployAbi, and opens GTAVR Setup and Play.' -ForegroundColor White
     Write-Host '  Click Play Story Mode there. Press Delete in VR for its overlay.' -ForegroundColor White
     Write-Host '  A flat theater view may remain for about one minute after the' -ForegroundColor White

@@ -214,7 +214,7 @@ function global:Invoke-EldenRingSaveSwitch {
     if ($active -eq "Unknown" -and -not $NoPrompt -and $state.LiveFiles.Count -gt 0) {
         Write-Host ""; Write-Host "  Which build wrote the live ER0000.sl2?" -ForegroundColor White
         Write-Host "   [1] Current Steam build" -ForegroundColor Cyan
-        Write-Host "   [2] Pinned 1.16.2 depot build" -ForegroundColor Cyan
+        Write-Host "   [2] Pinned 1.16.2 (never update) depot build" -ForegroundColor Cyan
         $pick = ("" + (Read-Host "  Enter 1 or 2")).Trim()
         if ($pick -eq "1") { $active = "Current" }
         elseif ($pick -eq "2") { $active = "Depot" }

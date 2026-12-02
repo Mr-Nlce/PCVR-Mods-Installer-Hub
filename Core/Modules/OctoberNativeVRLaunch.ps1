@@ -10,8 +10,17 @@ else{
  $c=switch($Key){
   'RE5' {@{Store=$store;Sub='';Required=@('d3d9.dll','d3d9_dgvoodoo.dll','dgVoodoo.conf','openxr_loader.dll','SampleAddon.dll')}}
   'GearsEDay' {@{Store=$store;Sub='PCVR-Launcher\GoWEDay';Required=@('GoWEDay_VR.exe','gameinput_vr\gameinput_vr.dll','UEVR\UEVRBackend.dll','UEVR\UEVRInjector.exe','UEVR\LuaVR.dll','profile\scripts\fp.lua','profile\scripts\arms.lua')}}
-  'CodeVeronica' {@{Store='ROM';Sub='';Required=@('recvx_vr.exe','PLAY_VR.bat');Iso=''}}
+  'CodeVeronica' {@{Store='ROM';Sub='';Required=@('recvx_vr.exe');Iso=''}}
  }
+}
+if($Key -eq 'CodeVeronica'){
+ # Older Hub JSONs incorrectly required the game-generated personal INI.
+ # Runtime requirements come from the current declaration, not that receipt.
+ $roles=Join-Path $PSScriptRoot 'InstallerFileContract.ps1'
+ if([IO.File]::Exists($roles)){
+  . $roles
+  $c.Required=@(Get-PCVRFileContractGroups -Contract (Get-PCVRFileContract -Id 'resident-evil-code-veronica-x-vr') -Stage Detection)
+ }else{$c.Required=@('recvx_vr.exe')}
 }
 $folder=if($c.Sub){Join-Path $root $c.Sub}else{$root}
 foreach($rel in $c.Required){if(-not[IO.File]::Exists((Join-Path $folder $rel))){throw ('Required VR file is missing: '+$rel)}}

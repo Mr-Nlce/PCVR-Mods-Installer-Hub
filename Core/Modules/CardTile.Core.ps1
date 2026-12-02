@@ -229,6 +229,11 @@ function global:New-ControlTypeIcon {
 # Match is by exact Title.
 # $global: so DetailView.ps1 reads the same single source of truth.
 $global:WIP_GAME_TITLES = @(
+    'Far Cry 3 Blood Dragon VR',
+    'Call of Duty: Modern Warfare Remastered VR',
+    'The Evil Within 2 VR',
+    'Metal Gear Solid 2 VR',
+
     'Vampire Hunters VR',
     'Resident Evil 5 VR',
     'I Hate This Place VR',
@@ -239,7 +244,6 @@ $global:WIP_GAME_TITLES = @(
     "theHunter: Call of the Wild VR",
     "Legend of Zelda: Twilight Princess",
     "Arma 3 VR",
-    "Mount & Blade II: Bannerlord VR",
     "C&C Generals: Zero Hour",
     "Borderlands GOTY Enhanced",
     "Elden Ring VR",
@@ -255,14 +259,13 @@ $global:WIP_GAME_TITLES = @(
     "Silent Hill 3 VR",
     "Star Fox Enhanced PCVR",
     "Singularity VR",
-    "Max Payne 2 VR",
     "The Witness",
     "SnowRunner VR",
-    "EARTH DEFENSE FORCE 6 VR",
+    "Mass Effect 2 LE VR",
+    "Mass Effect 3 LE VR",
     "Tribes 2 VR",
     "GoldenEye 007 VR",
     "Deus Ex: Human Revolution - DC",
-    "PowerWash Simulator 2 VR",
     "Mirror's Edge VR",
     "Dark Souls II: Scholar",
     "X4: Foundations VR",
@@ -629,7 +632,7 @@ function global:Set-CardStateVisual {
             $Card.Background=New-CardTintBrush -BaseHex '#16161a' -TintHex '#f59e0b' -TopAlpha 0.10 -MidAlpha 0.02
             $Card.BorderBrush=$conv.ConvertFromString('#665328');$Card.Effect=$null
             Set-NeonButtonState -Button $BtnBrd -Text $BtnTxt -ColorHex '#f59e0b'
-            if($BtnTxt){$BtnTxt.Text='Import game';$BtnTxt.Foreground=$conv.ConvertFromString('#e5c57e')}
+            if($BtnTxt){$BtnTxt.Text='Install';$BtnTxt.Foreground=$conv.ConvertFromString('#e5c57e')}
         }
         "update" {
             $UPDATE_BLUE = "#2563eb"

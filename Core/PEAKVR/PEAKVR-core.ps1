@@ -3,8 +3,8 @@
 # ============================================================
 #  Three routes, two VR mods and three game builds:
 #
-#    [1] PeakVR by Andrey04o  - into the normal Steam copy. This
-#        route is currently broken by PEAK's 2026-08-27 update.
+#    [1] PeakVR by Andrey04o - current normal Steam copy.
+#        Publisher-tested pairing: PeakVR 2.0.0 and PEAK 3.1.0.
 #        THIS PART WAS REWRITTEN FROM SCRATCH ON 2026-08-19.
 #    [2] PeakVR by Andrey04o  - recommended pinned PEAK 2.1.a in
 #        C:\Games\PEAK VR 2.1a, with PeakVersionBypass.
@@ -60,7 +60,7 @@
 $Host.UI.RawUI.WindowTitle = "PEAK VR Installer"
 $ErrorActionPreference = "Stop"
 
-. (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
 
 # -------------------------------------------------------
 #  Depot-route settings (used further down)
@@ -88,9 +88,9 @@ $ANDREY_BYPASS_MARKER  = ".pcvrhub-peak-version-bypass-1.2.0"
 $ANDREY_PINNED_MOD_VERSION = "1.4.1"
 $ANDREY_PINNED_MOD_ASSET   = "Andrey04o-PeakVR-1.4.1.zip"
 $ANDREY_PINNED_MOD_URL     = "https://github.com/Andrey04o/PeakVR/releases/download/v1.4.1/Andrey04o-PeakVR-1.4.1.zip"
-$ANDREY_CURRENT_FALLBACK_VERSION = "1.5.0"
-$ANDREY_CURRENT_FALLBACK_GITHUB  = "https://github.com/Andrey04o/PeakVR/releases/download/v1.5.0/Andrey04o-PeakVR-1.5.0.zip"
-$ANDREY_CURRENT_FALLBACK_TS      = "https://gcdn.thunderstore.io/live/repository/packages/Andrey04o-PeakVR-1.5.0.zip"
+$ANDREY_CURRENT_FALLBACK_VERSION = "2.0.0"
+$ANDREY_CURRENT_FALLBACK_GITHUB  = "https://github.com/Andrey04o/PeakVR/releases/download/v2.0.0/Andrey04o-PeakVR-2.0.0.zip"
+$ANDREY_CURRENT_FALLBACK_TS      = "https://gcdn.thunderstore.io/live/repository/packages/Andrey04o-PeakVR-2.0.0.zip"
 $VIGEM_REL_PATH = "BepInEx\redist\ViGEmBus_1.22.0_x64_x86_arm64.exe"
 
 # -------------------------------------------------------
@@ -146,6 +146,7 @@ function Find-7Zip {
         "C:\Program Files\7-Zip\7z.exe",
         "C:\Program Files (x86)\7-Zip\7z.exe"
     )) { if (Test-Path $c) { return $c } }
+    if ($PSVersionTable.PSEdition -eq 'Core' -and $IsLinux) { $cmd = Get-Command 7z.exe -ErrorAction SilentlyContinue; if ($cmd) { return $cmd.Source } } # Linux Hub only: 7z.exe wrapper on PATH
     return $null
 }
 
@@ -280,14 +281,36 @@ function Get-ManifestDependencies { param([string]$ZipPath)
     } catch { return $null }
 }
 
+function Read-PeakPackageFiles { param([string]$Key, [string]$GamePath)
+    $record = Join-Path $GamePath "BepInEx\.ts_versions\$Key.files.json"
+    if (-not [IO.File]::Exists($record)) { return $null }
+    try {
+        $proof = [IO.File]::ReadAllText($record) | ConvertFrom-Json
+        if ($proof.schema -ne 1 -or $proof.key -ne $Key -or -not @($proof.files).Count) { return $null }
+        $root = [IO.Path]::GetFullPath($GamePath).TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
+        foreach ($file in $proof.files) {
+            if ([IO.Path]::IsPathRooted([string]$file.path)) { return $null }
+            $path = [IO.Path]::GetFullPath([IO.Path]::Combine($root,[string]$file.path))
+            if (-not $path.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) -or -not [IO.File]::Exists($path)) { return $null }
+            if (-not $file.mayBeEmpty -and ([IO.FileInfo]$path).Length -eq 0) { return $null }
+        }
+        return $proof
+    } catch { return $null }
+}
 function Get-InstalledVersion { param([string]$Key, [string]$GamePath)
     $f = Join-Path $GamePath "BepInEx\.ts_versions\$Key"
-    if (Test-Path -LiteralPath $f) { return (Get-Content -LiteralPath $f -Raw).Trim() }
+    if (-not [IO.File]::Exists($f)) { return $null }
+    $proof = Read-PeakPackageFiles -Key $Key -GamePath $GamePath
+    $version = [IO.File]::ReadAllText($f).Trim()
+    if ($proof -and $proof.version -eq $version) { return $version }
     return $null
 }
 function Set-InstalledVersion { param([string]$Key, [string]$Version, [string]$GamePath)
     $d = Join-Path $GamePath "BepInEx\.ts_versions"
-    if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    $proof = Read-PeakPackageFiles -Key $Key -GamePath $GamePath
+    if (-not $proof) { throw "The installed files for $Key are incomplete. No version was recorded." }
+    $proof.version = $Version
+    [IO.File]::WriteAllText((Join-Path $d "$Key.files.json"),($proof | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
     Set-Content -LiteralPath (Join-Path $d $Key) -Value $Version -Encoding UTF8 -Force
 }
 
@@ -299,8 +322,8 @@ function Set-InstalledVersion { param([string]$Key, [string]$Version, [string]$G
 #   core\ config\      are shared, with no subfolder
 function Install-Package { param([string]$Zip, [string]$Work, [string]$GamePath, [string]$Key, [switch]$ReplaceOwnedFolders)
     if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
-    New-Item -ItemType Directory -Path $Work -Force | Out-Null
-    Expand-Archive -LiteralPath $Zip -DestinationPath $Work -Force -ErrorAction Stop
+    [void][IO.Directory]::CreateDirectory($Work)
+    if ((Expand-ArchiveOrFallback -ArchivePath $Zip -DestinationFolder $Work -Label $Key -AllowSkip:$false -QuietProgress) -ne 'ok') { throw "The package $Key could not be extracted." }
 
     $meta = @("manifest.json","icon.png","README.md","CHANGELOG.md","LICENSE")
     $root = $Work
@@ -310,6 +333,7 @@ function Install-Package { param([string]$Zip, [string]$Work, [string]$GamePath,
         $root = $top[0].FullName
     }
     $copied = 0
+    $files = New-Object System.Collections.Generic.List[object]
     foreach ($item in @(Get-ChildItem -LiteralPath $root -Force | Where-Object { $_.Name -notin $meta })) {
         if ($item.PSIsContainer -and $item.Name -in @("plugins","patchers","monomod","core","config")) {
             $dest = Join-Path $GamePath ("BepInEx\" + $item.Name + "\" + $Key)
@@ -320,14 +344,31 @@ function Install-Package { param([string]$Zip, [string]$Work, [string]$GamePath,
                 Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction Stop
             }
             if (-not (Test-Path -LiteralPath $dest)) { New-Item -ItemType Directory -Path $dest -Force | Out-Null }
-            # -Path, NOT -LiteralPath: otherwise the * is taken literally
-            Copy-Item -Path (Join-Path $item.FullName "*") -Destination $dest -Recurse -Force
-            $copied += @(Get-ChildItem -LiteralPath $item.FullName -Recurse -File).Count
+            foreach ($source in @(Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Force)) {
+                $target = Join-Path $dest $source.FullName.Substring($item.FullName.Length + 1)
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+                if ($item.Name -ne 'config' -or -not [IO.File]::Exists($target)) { [IO.File]::Copy($source.FullName,$target,$true) }
+                if ($item.Name -ne 'config') { $files.Add(@{path=$target.Substring($GamePath.TrimEnd([char[]]'\/').Length + 1);mayBeEmpty=($source.Length -eq 0)}) }
+                $copied++
+            }
         } else {
-            Copy-Item -LiteralPath $item.FullName -Destination $GamePath -Recurse -Force
-            if ($item.PSIsContainer) { $copied += @(Get-ChildItem -LiteralPath $item.FullName -Recurse -File).Count } else { $copied++ }
+            $sources = if ($item.PSIsContainer) { @(Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Force) } else { @($item) }
+            foreach ($source in $sources) {
+                $relative = $source.FullName.Substring($root.Length + 1)
+                $target = Join-Path $GamePath $relative
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+                $personal = $relative -match '(?i)(^|[\\/])config[\\/]|(^|[\\/])doorstop_config\.ini$'
+                if (-not $personal -or -not [IO.File]::Exists($target)) { [IO.File]::Copy($source.FullName,$target,$true) }
+                if ($relative -notmatch '(?i)(^|[\\/])config[\\/]') { $files.Add(@{path=$relative;mayBeEmpty=($source.Length -eq 0)}) }
+                $copied++
+            }
         }
     }
+    if (-not $files.Count) { throw "The package $Key contains no runtime files." }
+    $records = Join-Path $GamePath 'BepInEx\.ts_versions'
+    [void][IO.Directory]::CreateDirectory($records)
+    [IO.File]::WriteAllText((Join-Path $records "$Key.files.json"),(@{schema=1;key=$Key;version='';files=$files.ToArray()} | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
+    if (-not (Read-PeakPackageFiles -Key $Key -GamePath $GamePath)) { throw "Required files for $Key are missing after copying." }
     return $copied
 }
 
@@ -587,14 +628,15 @@ $LOADER_MIN     = "5.4.75301"
 
 Write-Header
 Write-Host "  Three PEAK VR installs can coexist. Pick one:" -ForegroundColor White
+Write-Host '  If required files disappear after copying, setup will offer targeted antivirus recovery.' -ForegroundColor Gray
 Write-Host ""
 Write-Host "  [1] Current PEAK" -NoNewline -ForegroundColor White
 Write-Host "  - PeakVR by Andrey04o" -ForegroundColor Gray
 Write-Host "       CURRENTLY RECOMMENDED" -ForegroundColor Green
-Write-Host "       PeakVR 1.5.0 supports the current PEAK 2.4.b build." -ForegroundColor Gray
+Write-Host "       The author tested PeakVR 2.0.0 with PEAK 3.1.0. This option follows the current publisher release." -ForegroundColor Gray
 Write-Host ""
 $andreyDepotPath = Get-AndreyDepotInstalledPath
-Write-Host "  [2] PEAK 2.1.a depot" -NoNewline -ForegroundColor White
+Write-Host "  [2] PEAK 2.1.a (never update) depot" -NoNewline -ForegroundColor White
 Write-Host "  - PeakVR by Andrey04o" -ForegroundColor Gray
 Write-Host "       LAST-CONFIRMED FALLBACK" -ForegroundColor Yellow
 if ($andreyDepotPath) { Write-Host "       Already installed at $andreyDepotPath" -ForegroundColor Green }
@@ -602,7 +644,7 @@ else                    { Write-Host "       Separate pinned build with version-
 Write-Host "       Default game folder: $ANDREY_DEFAULT_PATH (or choose another)." -ForegroundColor Gray
 Write-Host ""
 $legacyDepotHere = Test-Path -LiteralPath (Join-Path $DEFAULT_PATH $GAME_EXE)
-Write-Host "  [3] Older PEAK 1.44.a depot" -NoNewline -ForegroundColor White
+Write-Host "  [3] Older PEAK 1.44.a (never update) depot" -NoNewline -ForegroundColor White
 Write-Host "  - PEAK_VR by AstienVR" -ForegroundColor Gray
 if ($legacyDepotHere) { Write-Host "       Already installed at $DEFAULT_PATH" -ForegroundColor Green }
 else                  { Write-Host "       Downloads the legacy pinned build into its own folder." -ForegroundColor Gray }
@@ -791,11 +833,14 @@ if ($peakMode -in @("1","2")) {
     $plan = New-Object System.Collections.Generic.List[object]
 
     $haveLoader = Get-InstalledVersion -Key $LOADER_KEY -GamePath $gamePath
-    $loaderMatches = if ($peakMode -eq "2") { $haveLoader -eq $LOADER_MIN } else { $haveLoader -and (Compare-ModVersion $haveLoader $LOADER_MIN) -ge 0 }
+    $loaderInfo = if ($peakMode -ne '2') { Get-ThunderstorePackage -Author $LOADER_AUTHOR -Name $LOADER_NAME } else { $null }
+    $wantedLoader = $LOADER_MIN
+    if ($loaderInfo -and (Compare-ModVersion $loaderInfo.Version $wantedLoader) -gt 0) { $wantedLoader = $loaderInfo.Version }
+    $loaderMatches = if ($peakMode -eq "2") { $haveLoader -eq $LOADER_MIN } else { $haveLoader -and (Compare-ModVersion $haveLoader $wantedLoader) -ge 0 }
     if (-not $loaderMatches) {
         $li = if ($peakMode -eq "2") {
             @{ Version=$LOADER_MIN; Url="https://thunderstore.io/package/download/$LOADER_AUTHOR/$LOADER_NAME/$LOADER_MIN/" }
-        } else { Get-ThunderstorePackage -Author $LOADER_AUTHOR -Name $LOADER_NAME }
+        } else { $loaderInfo }
         if ($li) {
             $plan.Add(@{ Key = $LOADER_KEY; Label = "BepInEx (PEAK pack)"; Version = $li.Version; Url = $li.Url }) | Out-Null
         } elseif (-not $haveLoader) {
@@ -811,15 +856,17 @@ if ($peakMode -in @("1","2")) {
     foreach ($k in $order) {
         $p = Split-DependencyString -Dep ($k + "-" + $need[$k])
         $have = Get-InstalledVersion -Key $k -GamePath $gamePath
+        $info = if ($peakMode -eq '2') { $null } else { Get-ThunderstorePackage -Author $p.Author -Name $p.Name }
+        $wanted = $need[$k]
+        if ($info -and (Compare-ModVersion $info.Version $wanted) -gt 0) { $wanted = $info.Version }
         # Current accepts newer dependencies; the confirmed depot accepts
         # only the exact version named by its frozen package manifests.
-        $dependencyMatches = if ($peakMode -eq "2") { $have -eq $need[$k] } else { $have -and (Compare-ModVersion $have $need[$k]) -ge 0 }
+        $dependencyMatches = if ($peakMode -eq "2") { $have -eq $need[$k] } else { $have -and (Compare-ModVersion $have $wanted) -ge 0 }
         if ($dependencyMatches) {
             if ($peakMode -eq "2") { Write-OK "$k $have already installed (exact pinned version)." }
             else { Write-OK "$k $have already installed (needs $($need[$k]) or newer)." }
             continue
         }
-        $info = if ($peakMode -eq "2") { $null } else { Get-ThunderstorePackage -Author $p.Author -Name $p.Name }
         $ver  = $need[$k]
         $url  = "https://thunderstore.io/package/download/$($p.Author)/$($p.Name)/$ver/"
         # Take the newest build if it satisfies the requirement -
@@ -849,6 +896,10 @@ if ($peakMode -in @("1","2")) {
             }
             Save-AndreyDepotPathRecords -GamePath $gamePath -Version $main.Version
             Ensure-AndreyDepotShortcut -GamePath $gamePath
+        } else {
+            Set-Content -LiteralPath (Join-Path $PSScriptRoot '.installed_path') -Value $gamePath -Encoding UTF8 -Force
+            Set-Content -LiteralPath (Join-Path $PSScriptRoot '.installed_version') -Value $main.Version -Encoding UTF8 -Force
+            Save-InstalledStamp -GameDir $gamePath -Version $main.Version
         }
         Write-Step 4 4 "Done"
         Write-Host ""
@@ -1039,6 +1090,24 @@ if ($peakMode -in @("1","2")) {
             $failed += $p.Label
         }
     }
+    if ($failed.Count -eq 0) {
+        $runtimePaths = @()
+        foreach ($key in @($LOADER_KEY) + @($order) + @($MOD_KEY)) {
+            $record = Read-PeakPackageFiles -Key $key -GamePath $gamePath
+            if ($record) { foreach ($file in $record.files) { $runtimePaths += Join-Path $gamePath $file.path } }
+        }
+        foreach ($path in $runtimePaths) { Write-PCVRFileCheckResult -Path $path -Present ([IO.File]::Exists($path)) -Phase 'immediately-after-copy' }
+        $repair = {
+            foreach ($package in $plan) {
+                [void](Install-Package -Zip $package.Zip -Work (Join-Path $tmp ('retry_' + $package.Key)) -GamePath $gamePath -Key $package.Key -ReplaceOwnedFolders:($peakMode -eq '2'))
+                Set-InstalledVersion -Key $package.Key -Version $package.Version -GamePath $gamePath
+            }
+        }
+        if ($runtimePaths.Count -and -not (Confirm-PlacedFilesSurvive -Paths $runtimePaths -GameDir $gamePath -Recopy $repair -NoClear)) {
+            throw 'Required PEAK runtime files are missing. Retry setup after checking the selected folder, permissions and recovery guidance.'
+        }
+        foreach ($path in $runtimePaths) { Write-PCVRFileCheckResult -Path $path -Present ([IO.File]::Exists($path)) -Phase 'after-observation' }
+    }
     try { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue } catch {}
 
     # --- Final check: the claim against the disk -----------------
@@ -1050,6 +1119,8 @@ if ($peakMode -in @("1","2")) {
         $verifiedVersion = if ($peakMode -eq "2") { $have -eq $need[$k] } else { $have -and (Compare-ModVersion $have $need[$k]) -ge 0 }
         if (-not $verifiedVersion) { $missingNow += "$k (needs $($need[$k]))" }
     }
+    if (-not (Get-InstalledVersion -Key $LOADER_KEY -GamePath $gamePath)) { $missingNow += 'BepInEx loader files' }
+    if (-not (Get-InstalledVersion -Key $MOD_KEY -GamePath $gamePath)) { $missingNow += 'PeakVR runtime files' }
     if (-not (Test-Path -LiteralPath $proofPath)) { $missingNow += "PeakVR itself" }
 
     if ($failed.Count -gt 0 -or $missingNow.Count -gt 0) {
@@ -1114,8 +1185,11 @@ if ($peakMode -in @("1","2")) {
     Write-Host "  TOO MUCH TUNNEL VISION? Settings > Mod Settings > PEAK VR >" -ForegroundColor Gray
     Write-Host "  COMFORT > Movement Tunneling = off." -ForegroundColor Gray
     Write-Host ""
-    Write-Host "  You climb the way the base game does - this is not a" -ForegroundColor Gray
-    Write-Host "  hand-over-hand climbing simulator." -ForegroundColor Gray
+    if ($peakMode -eq '2') {
+        Write-Host '  This pinned older mod uses the base-game climbing controls.' -ForegroundColor Gray
+    } else {
+        Write-Host '  PeakVR 2.0.0 adds physical hand-over-hand climbing.' -ForegroundColor Gray
+    }
     Write-Host ""
     if ($peakMode -eq "2") {
         Write-Host "  The pinned copy stays in $gamePath" -ForegroundColor Gray

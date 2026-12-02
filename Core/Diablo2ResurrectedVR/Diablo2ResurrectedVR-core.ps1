@@ -6,10 +6,9 @@ $id='diablo-ii-resurrected-vr'
 $page='https://github.com/natpoh/diablo2-vr-port'
 $download='https://bodywalkvr.com/api/download/latest?product=d2r_vr'
 $versionSource='https://raw.githubusercontent.com/natpoh/diablo2-vr-port/main/README.md'
-$required=@('D2R.exe','D2RLoader.exe','D2R_VR_Settings.exe',
-    'd2rloader\plugins\d2rl-vrcam.dll','FlatVR_DepthProvider.addon64','ReShade64.dll')
+$required=@('D2RLoader.exe','mods\D2R-VR\d2rloader\plugins\d2rl-vrcam.dll|d2rloader\plugins\d2rl-vrcam.dll')
 $contract=New-PCVRInstallerContract -Id $id -GameName 'Diablo II Resurrected VR' -Acquisition External `
-    -ReleasePageUrl $page -AntivirusNotice -RequiredInstalledFileGroups $required
+    -ReleasePageUrl $page -AntivirusNotice -RequiredInstalledFileGroups @() -PublisherManaged
 
 function Test-D2RGame([string]$Root){
     if (-not (Test-PCVRGameInstallProof -GameId 'diablo-ii-resurrected-vr' -Root $Root)) { return $false }
@@ -36,15 +35,8 @@ function Get-D2RGameRoot {
     return $null
 }
 function Test-D2RVRInstalled([string]$Root){
-    foreach($rel in $required){if(-not(Test-Path -LiteralPath (Join-Path $Root $rel) -PathType Leaf)){return $false}}
-    $localRoot=$env:LOCALAPPDATA
-    if($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_D2R_TEST_LOCALAPPDATA){
-        $localRoot=[IO.Path]::GetFullPath($env:PCVR_D2R_TEST_LOCALAPPDATA)
-        $temp=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([char[]]'\/')+[IO.Path]::DirectorySeparatorChar
-        if(-not $localRoot.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -or -not(Test-Path -LiteralPath (Join-Path $localRoot 'd2r-fixture.txt'))){throw 'D2R local state fixture must stay in an isolated temporary folder.'}
-    }
-    $bridge=Join-Path $localRoot 'BodyWalkVR\plugins\d2r_bridge\d2r_bridge.dll'
-    return [bool](Test-Path -LiteralPath $bridge -PathType Leaf)
+    foreach($group in $required){if(-not @($group.Split('|')|Where-Object {[IO.File]::Exists((Join-Path $Root $_))}).Count){return $false}}
+    return $true
 }
 function Get-D2RLoaderArchive {
     param([scriptblock]$ReadInput=$null,[scriptblock]$OpenUrl=$null,[scriptblock]$DownloadFile=$null)
@@ -160,7 +152,7 @@ while($true){
         Write-Host '  OFFLINE SINGLE-PLAYER ONLY. Do not use this mod online:' -ForegroundColor Yellow
         Write-Host '  injected code can put your Blizzard account at risk.' -ForegroundColor Yellow
         Write-Host '  The Hub installs D2RLoader from its official ZIP if needed.' -ForegroundColor White
-        Write-Host '  Publisher Setup installs the mod, ReShade and BodyWalk bridge.' -ForegroundColor White
+        Write-Host '  Publisher Setup installs the VR mod and offers its supported headset components.' -ForegroundColor White
         Show-AntivirusNotice -Compact
         [void](Wait-PCVRExplicitEnter -Message 'After reading this, press Enter to locate Diablo II Resurrected...')
         $root=Get-D2RGameRoot
@@ -192,16 +184,20 @@ while($true){
         if(-not(Test-IsTrackableInstalledVersion $version)){throw 'Publisher Setup has no trackable product version; no version was recorded.'}
         Write-Host "  Downloaded publisher version: $version" -ForegroundColor Green
         Write-Host '  In Setup choose the VR headset mode and confirm this game folder.' -ForegroundColor White
-        Write-Host '  Setup can download ReShade and may install BodyWalk Lite.' -ForegroundColor White
+        Write-Host '  Follow the publisher wizard until installation is finished.' -ForegroundColor White
         Write-Host '  Windows may request administrator approval (UAC).' -ForegroundColor Yellow
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open publisher Setup...')
+        $publisherExitCode=$null
         if($env:PCVR_HUB_TEST_MODE -eq '1'){
             if($env:PCVR_D2R_TEST_EXIT_CODE -and [int]$env:PCVR_D2R_TEST_EXIT_CODE -ne 0){throw "Publisher Setup ended with exit code $env:PCVR_D2R_TEST_EXIT_CODE."}
+            $publisherExitCode=0
             $output=[IO.Path]::GetFullPath($env:PCVR_D2R_TEST_PUBLISHER_OUTPUT)
             $tmp=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([char[]]'\/')+[IO.Path]::DirectorySeparatorChar
             if(-not $output.StartsWith($tmp,[StringComparison]::OrdinalIgnoreCase) -or -not(Test-Path -LiteralPath (Join-Path $output 'd2r-fixture.txt'))){throw 'Publisher output fixture is invalid.'}
-            foreach($rel in @($required|Where-Object{$_ -notin @('D2R.exe','D2RLoader.exe')})){
-                $src=Join-Path $output $rel;if(Test-Path -LiteralPath $src -PathType Leaf){$dest=Join-Path $root $rel;[void][IO.Directory]::CreateDirectory((Split-Path -Parent $dest));Copy-Item -LiteralPath $src -Destination $dest -Force}
+            foreach($item in Get-ChildItem -LiteralPath $output -File -Recurse){
+                $rel=$item.FullName.Substring($output.Length+1)
+                if($rel -like 'BodyWalkVR\*' -or $item.Name -eq 'd2r-fixture.txt'){continue}
+                $dest=Join-Path $root $rel;[void][IO.Directory]::CreateDirectory((Split-Path -Parent $dest));Copy-Item -LiteralPath $item.FullName -Destination $dest -Force
             }
             $bridgeSource=Join-Path $output 'BodyWalkVR\plugins\d2r_bridge\d2r_bridge.dll'
             if(Test-Path -LiteralPath $bridgeSource -PathType Leaf){
@@ -213,14 +209,18 @@ while($true){
         }else{
             $process=Start-Process -FilePath $setup -Wait -PassThru -ErrorAction Stop
             if($null -eq $process.ExitCode -or $process.ExitCode -ne 0){throw "Publisher Setup ended with exit code $($process.ExitCode)."}
+            $publisherExitCode=$process.ExitCode
         }
-        if(-not(Test-D2RVRInstalled $root)){throw 'Publisher Setup did not leave all VR-mode files and the BodyWalk bridge; no success was recorded.'}
+        if(-not(Test-D2RVRInstalled $root)){
+            $missing=@($required|Where-Object {$group=$_;-not @($group.Split('|')|Where-Object {[IO.File]::Exists((Join-Path $root $_))}).Count})
+            Write-Information ('Non-blocking file observation after publisher setup: '+($missing -join ', ')) -InformationAction SilentlyContinue
+        }
         $receipt=Join-Path $PSScriptRoot '.installed_path'
         if($env:PCVR_HUB_TEST_MODE -eq '1' -and $env:PCVR_D2R_TEST_SETUP){$receipt=Join-Path (Split-Path -Parent $env:PCVR_D2R_TEST_SETUP) 'installed_path'}
-        [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $root -Version $version -Route Current -InstalledPathReceiptPaths @($receipt))
-        Write-Host "  [OK] D2R VR $version is installed." -ForegroundColor Green
+        [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $root -Version $version -Route Current -InstalledPathReceiptPaths @($receipt) -PublisherExitCode $publisherExitCode)
+        Write-Host "  [OK] D2R VR publisher Setup $version finished." -ForegroundColor Green
         Write-Host '  Start in VR opens D2R VR Settings.' -ForegroundColor White
-        Write-Host '  On Home, select Start BodyWalk, then Launch Diablo II (D2RLoader).' -ForegroundColor White
+        Write-Host '  On Home, select Launch Diablo II (D2RLoader). Use Start BodyWalk for its optional features.' -ForegroundColor White
         Write-Host ''
         Write-Host '  Even Deckard Cain never identified a drop this immersive.' -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')

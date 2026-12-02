@@ -1,4 +1,4 @@
-echo off
+@echo off
 SET batFolder=%~dp0
 echo Deleting unneeded folders/files from %batFolder%
 pause
