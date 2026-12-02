@@ -17,13 +17,29 @@ body:
     validations:
       required: true
   - type: input
-    id: mod
+    id: mod_link
     attributes:
-      label: VR mod name + link
-      description: Link to the mod's GitHub / Nexus / Thunderstore page if you have one.
+      label: VR mod link
+      description: The mod's download page, e.g. GitHub, Nexus Mods, Thunderstore, ModDB or the author's own page.
       placeholder: https://github.com/...
     validations:
       required: true
+  - type: input
+    id: mod_name
+    attributes:
+      label: VR mod name
+      description: Optional - only if the mod has its own name.
+      placeholder: e.g. Half-Life 2 VR
+    validations:
+      required: false
+  - type: input
+    id: video
+    attributes:
+      label: VR gameplay video
+      description: Optional - a link to a video that shows the mod running in VR.
+      placeholder: https://www.youtube.com/watch?v=...
+    validations:
+      required: false
   - type: dropdown
     id: platform
     attributes:
