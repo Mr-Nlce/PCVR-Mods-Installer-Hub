@@ -1,3 +1,5 @@
+param([string]$GameDir, [switch]$Uninstall, [switch]$HubConfirmed, [ValidateSet('','vrevival','astienth')][string]$Mod='')
+
 # ============================================================
 # Cloudpunk - VR Mod Installer
 # ============================================================
@@ -10,6 +12,21 @@
 # These replace hard "exit 1" aborts with manual fallback prompts.
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
 . (Join-Path $PSScriptRoot "..\Modules\InstallerFoundation.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\PublisherArchiveSetup.ps1")
+
+if (-not $Mod -and -not $Uninstall) {
+    Show-PCVRInstallerHeading -Title 'Cloudpunk VR'
+    Write-Host '  [1] VRevival - first-person walking, motion controls and a physical cockpit'
+    Write-Host '  [2] Astienth - gamepad VR'
+    Write-Host '  To keep both, choose a separate clean Cloudpunk copy for each mod.'
+    do { $choice = ('' + (Read-Host 'Choose 1, 2 or Q [1]')).Trim() } until ($choice -in '','1','2','Q')
+    if ($choice -eq 'Q') { return }
+    $Mod = if ($choice -eq '2') { 'astienth' } else { 'vrevival' }
+}
+if ($Mod -eq 'vrevival' -or $Uninstall) {
+    & (Join-Path $PSScriptRoot '..\CloudpunkVRevival\CloudpunkVRevival-core.ps1') -GameDir $GameDir -Uninstall:$Uninstall -HubConfirmed:$HubConfirmed
+    return
+}
 
 $Host.UI.RawUI.WindowTitle = "Cloudpunk VR Installer"
 $ErrorActionPreference = "Stop"
@@ -60,9 +77,13 @@ Show-AntivirusNotice -Compact
 Pause-User "Press Enter to start..."
 Write-Step 1 3 "Locating Cloudpunk"
 
-$gamePath = $null
+$gamePath = if ($GameDir) { Resolve-PCVRGameInstallRoot -GameId 'cloudpunk-vr' -Path $GameDir }
+$oldPath = Join-Path $PSScriptRoot '.installed_path'
+if (-not $gamePath -and [IO.File]::Exists($oldPath)) {
+    $gamePath = Resolve-PCVRGameInstallRoot -GameId 'cloudpunk-vr' -Path ([IO.File]::ReadAllText($oldPath).Trim())
+}
 $sp = Get-SteamPath
-if ($sp) {
+if (-not $gamePath -and $sp) {
  foreach ($lib in (Get-SteamLibraries $sp)) {
  $c = Join-Path $lib "steamapps\common\$GAME_NAME"
  if (Test-Path (Join-Path $c $GAME_EXE)) { $gamePath = $c; Write-Info "Found: $gamePath"; break }
@@ -77,11 +98,20 @@ if (-not $gamePath) {
  if(Test-Path(Join-Path $r $GAME_EXE)){$gamePath=$r;Write-Info "Path set: $gamePath"}else{Write-Fail "Not found: $r"}
  }
 }
+while ((Test-Path -LiteralPath (Join-Path $gamePath 'BepInEx\plugins\CloudpunkVR\CloudpunkVR.dll')) -or
+       (Test-Path -LiteralPath (Join-Path $gamePath 'BepInEx\plugins\CloudpunkVR_CityofGhosts.dll'))) {
+    Write-Warn 'Another Cloudpunk VR mod uses this loader. Choose a separate clean copy for Astienth.'
+    $other = ('' + (Read-Host 'Drop or paste the other game folder, or Q to cancel')).Trim()
+    if ($other -in '','Q') { return }
+    $candidate = Resolve-PCVRGameInstallRoot -GameId 'cloudpunk-vr' -Path $other
+    if ($candidate) { $gamePath=$candidate } else { Write-Fail 'The selected folder does not contain Cloudpunk.' }
+}
 if (-not (Test-Path -LiteralPath (Join-Path $gamePath $GAME_EXE) -PathType Leaf) -or
     -not (Test-Path -LiteralPath (Join-Path $gamePath 'Cloudpunk_Data') -PathType Container)) {
  Write-Fail 'The selected folder lacks the base game EXE or data folder.'
  Pause-User 'Press Enter to exit...'; exit 1
 }
+Write-Host ('  Installation folder: '+$gamePath) -ForegroundColor Cyan
 
 # -------------------------------------------------------
 # STEP 2: Download mod

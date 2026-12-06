@@ -3,6 +3,7 @@
 
 function Invoke-NFSHotPursuitPublisherSetup([string]$InstallerFolder, [string]$GameDir, [switch]$Uninstall, [switch]$HubConfirmed) {
     $profile = Get-PCVRPublisherArchiveProfile 'nfs-hot-pursuit-remastered-vr'
+    if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $profile.Title }
     $folder = if ($GameDir) { [IO.Path]::GetFullPath($GameDir) } else { Get-PCVRArchiveGameFolder $profile }
     if (-not (Test-PublisherVRGame @{Base=$profile.BaseGameProofFiles} $folder)) {
         throw 'Choose the Steam Hot Pursuit Remastered folder containing NFS11Remastered.exe.'
@@ -65,7 +66,10 @@ function Invoke-NFSHotPursuitPublisherSetup([string]$InstallerFolder, [string]$G
         $contract = New-PCVRInstallerContract -Id $profile.Id -GameName $profile.Title -Acquisition GitHub -RequiredInstalledFileGroups $files -ReleasePageUrl $profile.DownloadUrl -AntivirusNotice
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $folder -Version $tag -InstalledPathReceiptPaths @($receipt))
         Write-Host '  Start in VR opens the publisher launcher. Choose OPEN MOD, then Save and launch.'
-        if ($profile.Quip) { Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta }
+        if ($profile.Quip) {
+            Write-Host ''
+            Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta
+        }
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } finally {
         Remove-PCVRInstallerTempSession -Path $work

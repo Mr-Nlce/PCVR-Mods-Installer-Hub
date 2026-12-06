@@ -83,6 +83,7 @@ try {
     [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $game -Version $version -Route Current `
         -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path')))
     Write-Host "  [OK] Dying Light VR $version confirmed. Choose Start in VR in the Hub, then Launch in VR in the publisher window." -ForegroundColor Green
+    Write-Host ''
     Write-Host '  Good night, good luck. Mind the gap between rooftops.' -ForegroundColor Magenta
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
 } finally {

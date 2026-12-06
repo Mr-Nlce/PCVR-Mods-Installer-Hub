@@ -134,6 +134,7 @@ function Install-UltrakillCurrent {
             -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot '.installed_path_current')))
         $snapshot = $null
         Write-Host "  VRTRAKILL $version is ready. Start SteamVR, then use Start in VR." -ForegroundColor Green
+        Write-Host ''
         Write-Host '  Blood is fuel. Now aim with both hands.' -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } catch {

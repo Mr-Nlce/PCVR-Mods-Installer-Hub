@@ -449,7 +449,6 @@ Write-Host ""
 Write-Host " Start SteamVR before launching Content Warning." -ForegroundColor White
 Write-Host " SteamVR Theatre Mode must be OFF:" -ForegroundColor Gray
 Write-Host " SteamVR -> Settings -> Dashboard -> 'Present Non-VR Applications...' -> OFF" -ForegroundColor Gray
-Write-Host ""
 # Desktop shortcut
 if (Test-Path -LiteralPath "$gamePath\Content Warning.exe") {
  try {
@@ -458,6 +457,7 @@ if (Test-Path -LiteralPath "$gamePath\Content Warning.exe") {
  } catch { Write-Warn "Could not create shortcut: $_" }
 }
 
+Write-Host ''
 Write-Host " Smile for the camera. Something is already watching." -ForegroundColor Magenta
 Write-Host ""
 Pause-User "Press Enter to exit."

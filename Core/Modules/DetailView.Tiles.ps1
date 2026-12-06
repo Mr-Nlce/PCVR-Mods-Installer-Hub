@@ -412,8 +412,7 @@ function global:New-DiscoverTile {
         $eventArgs.Handled = $true
         $game = $sender.Resources.Item('game')
         [void](Set-GameFavorite -Game $game -Favorite (-not (Test-GameFavorite -Game $game)))
-        $heart = $sender.Resources.Item('favoritePortraitHeart')
-        if ($heart -and $heart.Visibility -eq [System.Windows.Visibility]::Visible) { Start-FavoritePulse -Element $heart }
+        Start-FavoritePortraitFlight -Tile $sender -Origin ($eventArgs.GetPosition($sender))
     })
 
     # Press-flash overlay tinted in the game's own accent color.

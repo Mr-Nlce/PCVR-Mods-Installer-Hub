@@ -4006,6 +4006,12 @@ function global:Get-LocatedExternalVrContract {
     $copy=if($Game -is [hashtable]){$Game.Clone()}else{@{}}
     if ($Game -is [Collections.IDictionary] -and $Game -isnot [hashtable]) { foreach($key in $Game.Keys){$copy[$key]=$Game[$key]} }
     elseif($Game -isnot [Collections.IDictionary]) {foreach($property in $Game.PSObject.Properties){$copy[$property.Name]=$property.Value}}
+    # Cloudpunk's two providers use different BepInEx layouts. Their slot
+    # checks establish the runtime before Locate associates the folder.
+    if ($copy.Id -eq 'cloudpunk-vr' -and $copy.TwoMods) {
+        $copy._ExternalVrProbe=$true
+        return $copy
+    }
     # These are Hub bookkeeping, not publisher runtime files. A renamed DLL
     # such as winhttp.dll.pcvrhub_off remains real runtime evidence.
     $filter={param($Values)

@@ -216,6 +216,20 @@ function global:Set-GemFilterStyle {
 # $script:activeFilter or $script:installFilterMode, so the list/Explore
 # filter selection is completely untouched. Hide-DiscoverDetail calls
 # Restore-FilterPills to repaint the real filter state on the way back.
+function global:Get-HubLinkedInstallerFilterState {
+    param($Game)
+    if (-not $global:gameStateMap) { return }
+    $state = $global:gameStateMap[$Game.Title]
+    if (-not $Game.InstallerChildId -or -not $global:CatalogGameById) { return $state }
+    $variant = $global:CatalogGameById[[string]$Game.InstallerChildId]
+    if (-not $variant -or $variant.InstallerParentId -ne $Game.Id -or $variant.Bat -notlike 'LukeRossVR*') { return $state }
+    $other = $global:gameStateMap[$variant.Title]
+    if ($other.State -eq 'update' -or ($other.State -eq 'ready' -and $state.State -ne 'update') -or (-not $state -and $other)) {
+        return $other
+    }
+    return $state
+}
+
 function global:Set-DetailFilterMarks {
     param($Game)
     if (-not $Game) { return }
@@ -241,8 +255,7 @@ function global:Set-DetailFilterMarks {
     $ctrl  = "$($Game.Controls)"
     $hasMC = ($ctrl -eq "MC" -or $ctrl -eq "BOTH")
     $hasGP = ($ctrl -eq "GP" -or $ctrl -eq "BOTH" -or $ctrl -eq "VRGP")
-    $st = $null
-    if ($global:gameStateMap) { $st = $global:gameStateMap[$Game.Title] }
+    $st = Get-HubLinkedInstallerFilterState -Game $Game
     $isReady     = $st -and ($st.Tag -in @("vrinstalled", "vrupdate"))
     $installedOnly = $st -and ($st.Tag -eq "installed")
     # An available update is its own fact about THIS game, so the Update
@@ -673,7 +686,7 @@ function global:Test-GamePassesFilter {
                 # The Scan games button pulses to point the user at the scan.
                 $instMatch = $true
             } else {
-                $st = $global:gameStateMap[$GameData.Title]
+                $st = if ($GameData.InstallerChildId) { Get-HubLinkedInstallerFilterState -Game $GameData } else { $global:gameStateMap[$GameData.Title] }
                 if ($script:installFilterMode -eq "update") {
                     # Updates = installed AND a newer version exists. A
                     # true subset of VR Ready.

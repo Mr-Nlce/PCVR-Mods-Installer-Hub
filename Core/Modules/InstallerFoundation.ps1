@@ -51,6 +51,14 @@ if (-not (Get-Command Expand-ArchiveOrFallback -ErrorAction SilentlyContinue) -o
     . (Join-Path $PSScriptRoot 'InstallerSafety.ps1')
 }
 
+function global:Show-PCVRInstallerHeading {
+    param([Parameter(Mandatory=$true)][string]$Title)
+    Write-Host ('=' * 60) -ForegroundColor Magenta
+    Write-Host ('  ' + $Title + ' - Installer') -ForegroundColor Cyan
+    Write-Host ('=' * 60) -ForegroundColor Magenta
+    Write-Host ''
+}
+
 function global:Write-PCVRFileCheckResult {
     param([string]$Path,[bool]$Present,[string]$Phase,[string]$DisplayName='')
     # The wrapper records this information stream without displaying it.

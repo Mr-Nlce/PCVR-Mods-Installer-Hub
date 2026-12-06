@@ -81,26 +81,18 @@ function global:Sync-PCVRDarkProjectPublisherStage([string]$Stage,[string]$Publi
 }
 
 function global:Test-PCVRDarkProjectGameFiles($Profile,[string]$Root) {
-    # Publisher Play installs the game's runtime, but does not copy its launcher
-    # into the other game's root. Prove those game files first, then prepare the
-    # launcher before committing Hub readiness for that independently found root.
-    $probe=@{}
-    foreach($property in $Profile.PSObject.Properties){$probe[$property.Name]=$property.Value}
-    $probe.VrInstallEvidence=@($Profile.VrInstallEvidence|Where-Object {$_ -ine 'DarkProjectVR.exe'})
+    # An unprepared sibling may have been set up through Play in the shared
+    # launcher. Its own game executable proves that route in its own folder.
+    $probe=@{VrInstallEvidence=@($Profile.ModFile,'d3d9.dll','openxr_loader.dll')}
     return (Test-VrInstallEvidenceContract -Game $probe -Root $Root -Strict -Uncached)
 }
 
 function global:Write-PCVRDarkProjectChecks($Profile,[string]$Root,[string]$Phase) {
     foreach($group in @($Profile.VrInstallEvidence)) {
-        $path=Join-Path $Root ([string]$group)
-        $present=[IO.File]::Exists($path)
-        if($Phase -eq 'after-bundle-before-publisher' -and -not $present){
-            # Play has not created the game EXE/config yet. Record that fact
-            # without presenting the expected pre-install state as an error.
-            $detail=('File check ['+$Phase+']: '+$path+' = False (publisher Play pending)')
-            Write-Information -MessageData $detail -Tags 'PCVRFileCheck' -InformationAction SilentlyContinue
-            if(Get-Variable PCVRInstallerFileCheckDiagnostics -Scope Global -ErrorAction SilentlyContinue){[void]$global:PCVRInstallerFileCheckDiagnostics.Add($detail)}
-        }else{Write-PCVRFileCheckResult -Path $path -Present $present -Phase $Phase}
+        $paths=@($group -split '\|' | ForEach-Object { Join-Path $Root $_ })
+        $found=$paths | Where-Object { [IO.File]::Exists($_) } | Select-Object -First 1
+        $path=if($found){$found}else{$paths[0]}
+        Write-PCVRFileCheckResult -Path $path -Present ([bool]$found) -Phase $Phase
     }
 }
 
@@ -153,21 +145,19 @@ function global:Save-PCVRDarkProjectOwnership([string]$Root,[string]$Stage,$Prof
 
 function global:Remove-PCVRDarkProject([string]$Root,$Profile) {
     $manifest=Join-Path $Root ('.pcvrhub_'+$Profile.Id+'_ownership.csv')
+    $dedicated=@($Profile.ModFile,$Profile.LaunchExe)
     if([IO.File]::Exists($manifest)) {
         foreach($row in ([IO.File]::ReadAllText($manifest)|ConvertFrom-Csv)) {
             $relative=Assert-PCVROwnedRelativePath $row.RelativePath
             if($relative -match '(?i)^(THIEF[.]EXE|THIEF2[.]EXE|thiefgoldvr[.]ini|cam[.]cfg|cam_ext[.]cfg|cam_mod[.]ini|install[.]cfg|lg[.]ini)$'){continue}
-            if($relative -ine $Profile.ModFile -and $row.PSObject.Properties['PreserveOnUninstall'] -and $row.PreserveOnUninstall -eq 'True'){continue}
+            if($relative -in $dedicated -or ($row.PSObject.Properties['PreserveOnUninstall'] -and $row.PreserveOnUninstall -eq 'True')){continue}
             $file=Join-Path $Root $relative
-            if([IO.File]::Exists($file) -and ($relative -ieq $Profile.ModFile -or $row.InstalledSha256 -eq (Get-PCVRLateFileHash $file))){[IO.File]::Delete($file)}
+            if([IO.File]::Exists($file) -and $row.InstalledSha256 -eq (Get-PCVRLateFileHash $file)){[IO.File]::Delete($file)}
         }
         [IO.File]::Delete($manifest)
-    }else{
-        # A publisher-only installation has no Hub ownership inventory. Remove
-        # just this game's dedicated VR executable, retaining shared libraries.
-        $engine=Join-Path $Root $Profile.ModFile
-        if([IO.File]::Exists($engine)){[IO.File]::Delete($engine)}
     }
+    # Play can create this game's dedicated executable after Hub setup.
+    foreach($relative in $dedicated){[IO.File]::Delete((Join-Path $Root $relative))}
 }
 
 function global:Invoke-PCVRDarkProjectSetup {
@@ -177,13 +167,18 @@ function global:Invoke-PCVRDarkProjectSetup {
     while($true) {
         $work=$null;$report=$null;$root=$null
         try {
-            Write-Host ('  '+$profile.Title+' - Dark Project VR by Rubim') -ForegroundColor Cyan
+            if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $profile.Title }
+            Write-Host '  Dark Project VR by Rubim' -ForegroundColor Gray
             Write-Host '  A clean original game is required. The publisher launcher supports both Thief games.'
             Show-AntivirusNotice -Compact
-            $report=Start-PCVRInstallerTestReport -InstallerId $Id -GameTitle $profile.Title -ModName $profile.Mod -InstallerFolder $InstallerFolder
+            if ($profile.UntestedInstaller) {
+                $report=Start-PCVRInstallerTestReport -InstallerId $Id -GameTitle $profile.Title -ModName $profile.Mod -InstallerFolder $InstallerFolder
+            }
             $root=if($GameDir){Resolve-PCVRGameInstallRoot -GameId $Id -Path $GameDir}else{Get-PCVRArchiveGameFolder $profile}
             if(-not $root -or -not (Test-BaseGameInstallProof -Game $profile -Root $root)){throw ('Choose the original '+$profile.Title+' folder or '+$profile.GameExe+'. The other Thief game is a separate entry.')}
-            Add-PCVRInstallerTestReportTarget -Session $report -Path $root -GameDir $root -Route 'Default'
+            if ($report) {
+                Add-PCVRInstallerTestReportTarget -Session $report -Path $root -GameDir $root -Route 'Default'
+            }
             [void](Save-HubRememberedGameFolder -GameId $Id -Title $profile.Title -GameDir $root -ProbeFiles $profile.BaseGameProofFiles -UserSelected)
             if(Get-Process -Name @('DarkProjectVR','ThiefVR','Thief2VR') -ErrorAction SilentlyContinue){throw 'Close Dark Project VR and both Thief games before installing or removing VR files.'}
             if($Uninstall) {
@@ -195,8 +190,9 @@ function global:Invoke-PCVRDarkProjectSetup {
                 Write-Host '  [OK] This VR integration was removed. The other Thief game was kept.' -ForegroundColor Green
                 $version=''
             }else{
+                Write-Host ('  Installation folder: '+$root) -ForegroundColor Cyan
                 Write-Host '  [1] Prepare only this game (default)  [2] Prepare both installed Thief games'
-                Write-Host '  The publisher applies each game at Play. Only games with the actual VR files and configuration become VR Ready.'
+                Write-Host '  You can close the launcher and play later. Play applies the first-run game settings.'
                 do{$scope=([string](Read-Host 'Installation scope [1]')).Trim()}until($scope -in @('','1','2'))
                 $profiles=@(Get-PCVRDarkProjectProfiles)
                 $roots=@{};$before=@{};$prepared=@{}
@@ -207,7 +203,9 @@ function global:Invoke-PCVRDarkProjectSetup {
                 $archive=Get-PCVRLatePackage $profile $work
                 $expanded=Expand-PublisherVRArchive $archive (Join-Path $work 'package')
                 $stage=Find-PCVRLatePayload $expanded 'DarkProjectVR.exe'
-                foreach($file in @('DarkProjectVR.exe','Thief2_hwtl.exe','d3d9.dll','openxr_loader.dll','main.fxo','thiefgoldvr\hand.mesh')){if(-not [IO.File]::Exists((Join-Path $stage $file))){throw ('Publisher package is missing '+$file)}}
+                foreach($file in @('DarkProjectVR.exe','Thief2_hwtl.exe','d3d9.dll','openxr_loader.dll')){if(-not [IO.File]::Exists((Join-Path $stage $file))){throw ('Publisher package is missing '+$file)}}
+                $bundleBuild=Get-PCVRDarkProjectInstalledBuild -Root $stage -Stage $stage
+                $bundleRuntime=Get-PCVRLateFileHash (Join-Path $stage 'd3d9.dll')
                 foreach($p in $profiles) {
                     foreach($target in $roots[$p.Id]) {
                         $before[$target]=Get-PCVRDarkProjectBefore $target $stage $p
@@ -217,35 +215,35 @@ function global:Invoke-PCVRDarkProjectSetup {
                         }
                     }
                 }
-                Write-Host ('  In Main select '+$(if($profile.DarkProjectGame -eq 'Gold'){'Thief Gold'}else{'Thief 2'})+', check its folder and press Play once.')
-                Write-Host '  For both games, repeat Play for the other game. Close the game and the publisher launcher when finished.'
+                Write-Host ('  When you want to play, select '+$(if($profile.DarkProjectGame -eq 'Gold'){'Thief Gold'}else{'Thief 2'})+' in Main, check its folder and press Play.')
+                Write-Host '  Close the publisher launcher to finish Hub setup. You can start either prepared game later.'
                 Write-Host '  Optional textures are in Mods > Download > VRTextures for the selected game. Drag its downloaded ZIP onto the launcher.'
                 Write-Host '  VRTextures is optional (~0.8 GB Gold / ~1.0 GB Thief 2). Item fits update automatically; no separate fits setup is required.'
                 [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open Dark Project VR...')
                 Invoke-PCVRLateProgram -App (Join-Path $root 'DarkProjectVR.exe') -WorkingDirectory $root -LogDirectory $work
                 Sync-PCVRDarkProjectPublisherStage -Stage $stage -PublisherRoot $root
-                $selectedInstalled=$false;$version='';$selectedProblem=''
+                $selectedInstalled=$false;$version=''
                 foreach($p in $profiles) {
                     $candidates=@($roots[$p.Id])+@(Get-PCVRDarkProjectRoots $p)
                     foreach($target in @($candidates|Select-Object -Unique)) {
-                        Write-PCVRDarkProjectChecks $p $target 'after-publisher'
-                        if(-not (Test-BaseGameInstallProof -Game $p -Root $target) -or -not (Test-PCVRDarkProjectGameFiles $p $target)){
-                            if($p.Id -eq $Id){
-                                $missing=@($p.VrInstallEvidence|Where-Object {$_ -ine 'DarkProjectVR.exe' -and -not [IO.File]::Exists((Join-Path $target $_))})
-                                $selectedProblem=if($missing.Count){' Missing required files: '+($missing -join ', ')+'.'}else{' The NewDark configuration is not set for this game.'}
-                            }
-                            continue
-                        }
+                        if(-not (Test-BaseGameInstallProof -Game $p -Root $target)){continue}
+                        if($prepared[$target]){
+                            Write-PCVRDarkProjectChecks $p $target 'after-publisher'
+                            if(-not (Test-VrInstallEvidenceContract -Game $p -Root $target -Strict -Uncached)){continue}
+                        }elseif(-not (Test-PCVRDarkProjectGameFiles $p $target)){continue}
                         $installed=Get-PCVRDarkProjectInstalledBuild -Root $target -Stage $stage
+                        if(-not $installed -and $bundleBuild -and (Get-PCVRLateFileHash (Join-Path $target 'd3d9.dll')) -eq $bundleRuntime){
+                            $installed=$bundleBuild
+                        }
                         if(-not $installed){Write-Host ('  '+$p.Title+': VR files found, but no publisher build could be read. No version was guessed.') -ForegroundColor Yellow;continue}
                         if(-not $prepared[$target]){Install-PCVRDarkProjectBundle $p $stage $target}
                         Save-PCVRDarkProjectOwnership $target $stage $p $before[$target]
                         $paths=Get-PCVRLateRequired $p $target
                         foreach($file in $paths){Write-PCVRFileCheckResult -Path $file -Present $true -Phase 'after-publisher'}
-                        Confirm-PCVRPublisherSetupFiles -Paths $paths -Folder $target -Retry {throw 'Use Retry to complete the publisher Play step again.'}
+                        Confirm-PCVRPublisherSetupFiles -Paths $paths -Folder $target -Retry {throw 'Use Retry to restore the missing Dark Project VR files.'}
                         $contract=New-PCVRInstallerContract -Id $p.Id -GameName $p.Title -Acquisition GitHub -RequiredInstalledFileGroups @($p.VrInstallEvidence) -ReleasePageUrl $p.DownloadUrl -AntivirusNotice
                         $folder=Join-Path (Split-Path $InstallerFolder -Parent) $p.ReadmeDir
-                        if(-not(Test-VrInstallEvidenceContract -Game $p -Root $target -Strict -Uncached)){throw ('The '+$p.Title+' installation changed before completion. Retry the publisher Play step.')}
+                        if(-not(Test-VrInstallEvidenceContract -Game $p -Root $target -Strict -Uncached)){throw ('The '+$p.Title+' launcher or runtime files changed before completion.')}
                         Write-PCVRDarkProjectChecks $p $target 'before-commit'
                         $selectedStatus=$env:PCVR_HUB_INSTALL_STATUS_PATH
                         try {
@@ -259,10 +257,13 @@ function global:Invoke-PCVRDarkProjectSetup {
                         break
                     }
                 }
-                if(-not $selectedInstalled){throw ('The publisher did not finish '+$profile.Title+'.'+$selectedProblem+' Any verified installation of the other Thief game is kept and refreshed separately. Select the intended game in Main and press Play, then close the launcher.')}
+                if(-not $selectedInstalled){throw ('Could not verify the installed Dark Project VR launcher and runtime build for '+$profile.Title+'. See the file checks above.')}
             }
-            $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $version
-            Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+            if ($report) {
+                $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $version
+                Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+            }
+            Write-Host ''
             Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta
             [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
             return

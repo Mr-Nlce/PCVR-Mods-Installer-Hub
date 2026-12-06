@@ -67,6 +67,10 @@ function global:Get-DetailVrLaunchRows {
     if($Game.TwoMods){
         foreach($definition in @(Get-AlternativeModDefinitions -Game $Game -State $State)){
             $root=if($definition.Root){[string]$definition.Root}else{$gameRoot}
+            if($Game.Id -eq 'dragons-dogma-2-dd2vr'){
+                & $add $definition.Name $Game.HubStartFile '' $root
+                continue
+            }
             if($Game.Id -eq 'house-of-the-dead-2-original-vr'){
                 if($definition.Mode -eq 'ModA'){
                     $target=Get-HotD2VrLaunchTarget -Game $Game

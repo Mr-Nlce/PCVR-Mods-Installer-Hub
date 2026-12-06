@@ -1,5 +1,69 @@
-﻿@{
+@{
     Games = @{
+        'granblue-fantasy-relink-vr' = @{
+            AppIds = @('881020')
+            InstallerFolders = @('GranblueFantasyRelinkVR')
+            Files = @('granblue_fantasy_relink.exe')
+        }
+        'kingdoms-of-amalur-re-reckoning-vr' = @{
+            AppIds = @('1041720')
+            InstallerFolders = @('AmalurReReckoningVR')
+            Files = @('koa.exe')
+        }
+        'dragons-dogma-dark-arisen-vr' = @{
+            AppIds = @('367500')
+            InstallerFolders = @('DragonsDogmaDarkArisenVR')
+            Files = @('DDDA.exe')
+        }
+        'gears-of-war-reloaded-vr' = @{
+            AppIds = @('2523720')
+            InstallerFolders = @('GearsReloadedVR')
+            Files = @('Binaries_x64\GOWDE-Steam.exe')
+        }
+        'ghost-of-tsushima-tsushimavr' = @{
+            AppIds = @('2215430')
+            InstallerFolders = @('TsushimaVR')
+            Files = @('GhostOfTsushima.exe')
+        }
+        'uncharted-kharvox-thief-vr' = @{
+            AppIds = @('1659420')
+            InstallerFolders = @('KharvoxThiefVR')
+            Files = @('u4.exe','Uncharted4_data\build\pc\uncharted4\boot1.psarc')
+        }
+        'assassins-creed-iv-black-flag-vr' = @{
+            AppIds = @('242050')
+            InstallerFolders = @('BlackFlagVR')
+            Files = @('AC4BFSP.exe','DataPC.forge')
+        }
+        'cloudpunk-vrevival' = @{
+            AppIds = @('746850')
+            InstallerFolders = @('CloudpunkVRevival')
+            Files = @('Cloudpunk.exe','GameAssembly.dll')
+        }
+        'ghostbusters-remastered-vr' = @{
+            AppIds = @('1449280')
+            InstallerFolders = @('GhostbustersRemasteredVR')
+            Files = @('ghost.exe','COMMON.POD')
+        }
+        'witcher-2-vr' = @{
+            AppIds = @('20920')
+            InstallerFolders = @('Witcher2VR')
+            Files = @('bin\witcher2.exe')
+        }
+        'the-coin-game-vr' = @{
+            AppIds = @('598980')
+            InstallerFolders = @('TheCoinGameVR')
+            Files = @('TheCoinGame.exe','TheCoinGame_Data\Managed\Assembly-CSharp.dll')
+        }
+        'mimesis-vr' = @{
+            AppIds = @('2827200')
+            InstallerFolders = @('MimesisVR')
+            Files = @('MIMESIS.exe','UnityPlayer.dll')
+        }
+        'colin-mcrae-rally-2-vr' = @{
+            InstallerFolders = @('ColinMcRaeRally2VR')
+            Files = @('CMR2.exe','Game\Bigfiles\common.bfl','FrontEnd\common.bfl','Sounds\surface.bfl')
+        }
         'modern-warfare-remastered-vr' = @{AppIds=@('393080');InstallerFolders=@('MWRVR');Files=@('h1_sp64_ship.exe');FileSets=@(@{Files=@('h1_sp64_ship.exe')})}
         'darkwatch-darker-vr' = @{AppIds=@();InstallerFolders=@('DarkwatchDarkerVR');Files=@('GameData\runtime\assets\packfile.pck','GameData\runtime\assets\audio.pck');FileSets=@(@{Files=@('GameData\runtime\assets\packfile.pck','GameData\runtime\assets\audio.pck')})}
         'blood-dragon-vr' = @{AppIds=@('233270');InstallerFolders=@('BloodDragonVR');Files=@('bin\fc3_blooddragon_d3d11.exe');FileSets=@(@{Files=@('bin\fc3_blooddragon_d3d11.exe')})}
@@ -1851,9 +1915,9 @@
                 @{ Files = @('DOOMEternalx64vk.exe','base\gameresources.resources') }
             )
         }
-        'dragon-s-dogma-2-vr' = @{
+        'dragons-dogma-2-dd2vr' = @{
             AppIds = @('2054970')
-            InstallerFolders = @('REFrameworkVR')
+            InstallerFolders = @('REFrameworkVR','DragonsDogma2VR')
             Files = @('DD2.exe','re_chunk_000.pak')
             FileSets = @(
                 @{ Files = @('DD2.exe','re_chunk_000.pak') }
@@ -2143,6 +2207,24 @@
                 @{ Files = @('Bin/Win64/KingdomCome.exe','Bin/Win64/WHGame.dll','Data/Levels/rataje/level.pak') }
                 @{ Files = @('Bin/Win64MasterMasterEpicPGO/KingdomCome.exe','Bin/Win64MasterMasterEpicPGO/WHGame.dll','Data/Levels/rataje/level.pak') }
             )
+        }
+        'call-of-duty-2-vr' = @{
+            AppIds = @('2630')
+            InstallerFolders = @('CallOfDuty2VR')
+            Files = @('CoD2SP_s.exe','main/iw_00.iwd')
+            FileSets = @( @{ Files = @('CoD2SP_s.exe','main/iw_00.iwd') } )
+        }
+        'kingdom-come-deliverance-ii-kcd2vr' = @{
+            AppIds = @('1771300')
+            InstallerFolders = @('KCD2VR')
+            Files = @('Bin/Win64MasterMasterSteamPGO/KingdomCome.exe','Bin/Win64MasterMasterSteamPGO/WHGame.dll','Data/Levels/trosecko/level.pak')
+            FileSets = @( @{ Files = @('Bin/Win64MasterMasterSteamPGO/KingdomCome.exe','Bin/Win64MasterMasterSteamPGO/WHGame.dll','Data/Levels/trosecko/level.pak') } )
+        }
+        'sulfur-sanctum-vr' = @{
+            AppIds = @('2124120')
+            InstallerFolders = @('SulfurSanctumVR')
+            Files = @('Sulfur.exe','UnityPlayer.dll','Sulfur_Data/Managed/PerfectRandom.Sulfur.Gameplay.dll')
+            FileSets = @( @{ Files = @('Sulfur.exe','UnityPlayer.dll','Sulfur_Data/Managed/PerfectRandom.Sulfur.Gameplay.dll') } )
         }
         'kingdom-come-deliverance-ii-vr' = @{
             AppIds = @('1771300')

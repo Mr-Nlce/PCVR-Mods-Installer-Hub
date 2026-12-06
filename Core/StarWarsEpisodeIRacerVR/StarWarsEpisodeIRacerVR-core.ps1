@@ -242,6 +242,7 @@ Write-Host " Steam/GOG. SteamVR must already be running as OpenXR runtime." -For
 Write-Host " The Hub launches $GAME_EXE with the correct game-folder context." -ForegroundColor Gray
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Magenta
+Write-Host ''
 Write-Host " Now this is podracing. Sebulba still thinks the track is his." -ForegroundColor Magenta
 Write-Host "============================================================" -ForegroundColor Magenta
 Pause-User "Press Enter to exit..." | Out-Null

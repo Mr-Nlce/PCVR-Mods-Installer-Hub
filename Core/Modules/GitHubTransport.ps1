@@ -643,7 +643,7 @@ function global:Resolve-GitHubReleaseAsset {
 
         $result.Url = [string]$asset.browser_download_url
         $result.AssetName = [string]$asset.name
-        $result.AssetUpdatedAt = if($Repo -in @('evilSheep/max-payne-2-vr','Hochgeschwindigkeitsrennfahrer/black-mesa-vr') -and $asset.created_at){[string]$asset.created_at}else{[string]$asset.updated_at}
+        $result.AssetUpdatedAt = if($Repo -in @('evilSheep/max-payne-2-vr','Hochgeschwindigkeitsrennfahrer/black-mesa-vr','mikulasdump/KCD2VR') -and $asset.created_at){[string]$asset.created_at}else{[string]$asset.updated_at}
         $result.Resolved = $true
         $result.Error = ''
         return [pscustomobject]$result
@@ -677,7 +677,7 @@ function global:Get-PCVRGitHubSelectedAssetTimestamp {
         if([string]$data.tag_name -cne [string]$Release.Tag){return ''}
         $assetMatches=@($data.assets|Where-Object { $_.name -ceq $Release.AssetName -and $_.browser_download_url -ceq $Release.Url })
         if($assetMatches.Count -eq 1){
-            $stamp=if($Release.Repo -in @('evilSheep/max-payne-2-vr','Hochgeschwindigkeitsrennfahrer/black-mesa-vr')){[string]$assetMatches[0].created_at}else{[string]$assetMatches[0].updated_at}
+            $stamp=if($Release.Repo -in @('evilSheep/max-payne-2-vr','Hochgeschwindigkeitsrennfahrer/black-mesa-vr','mikulasdump/KCD2VR') -and $assetMatches[0].created_at){[string]$assetMatches[0].created_at}else{[string]$assetMatches[0].updated_at}
             if($stamp -match $pattern){return $stamp}
         }
     }catch{}

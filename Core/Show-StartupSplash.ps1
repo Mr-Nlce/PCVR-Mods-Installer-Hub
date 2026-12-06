@@ -118,7 +118,10 @@ function Get-SplashProgressFraction {
 # Five additional distinct games: Agent 64, I Hate This Place, RE5, Gears E-Day, Code Veronica X (2026-10-31).
 # 2026-11-11: The Darkness II, Tiny Tina's Wonderlands and Gothic 3 were checked individually and add three.
 # 2026-11-26: Transformers: War for Cybertron was individually absent from every existing route; adds one title.
-$tileCount = 372
+# Call of Duty 2 and SULFUR add one game each. KCD2VR adds a route.
+# Dark Arisen and Gears of War: Reloaded add two games. TsushimaVR adds a route.
+# Granblue Fantasy: Relink and Kingdoms of Amalur: Re-Reckoning add two games.
+$tileCount = 378
 # Loading hints - one is picked at random each launch. Written to be
 # confident and accurate: guided installers (never "one click"), only
 # Steam/GOG/Epic for detection, nothing that implies the Hub is shaky.

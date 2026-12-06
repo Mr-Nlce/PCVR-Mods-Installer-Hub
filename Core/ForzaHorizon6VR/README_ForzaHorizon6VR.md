@@ -91,8 +91,8 @@ it to finish, and removes the separate lufz package only after
 ### Setup and first launch
 
 The Hub automatically downloads the newest published release, whether the
-author labels it stable or prerelease, and installs the four-file payload into
-one stable `CheekyRender` folder. Microsoft Visual C++ 2015-2022 Redistributable
+author labels it stable or prerelease, and installs the complete publisher
+package in one `CheekyRender` folder. Microsoft Visual C++ 2015-2022 Redistributable
 (x64) is required.
 
 Prepare the headset and preferred OpenXR runtime, start CheekyRender through
@@ -105,9 +105,10 @@ Chase Camera, then pause and unpause five times. When it reports that the
 profile was updated, restart the game. The next run should report
 `generated profile active`.
 
-CheekyRender alpha 3.5 fixes the Vehicle LOD fix after the latest FH6 update. It keeps the in-launcher setup overlay added in 3.3 for first-run and
-post-update profile generation, so the required camera sequence stays visible
-while the profile is being prepared.
+Release v0.2.3 includes camera discovery and stereo lighting fixes for newer
+FH6 builds. The publisher ZIP includes game-build profiles and a separate HUD
+panel with size, height and distance controls. Toggle the panel with
+[[Alt]] + [[Shift]] + [[H]].
 
 https://github.com/ClarkCheekyKent/cheeky-render-releases
 
@@ -129,9 +130,10 @@ https://github.com/ClarkCheekyKent/cheeky-render-releases
 
 Use **[[Uninstall Mod]]** in CheekyRender before switching or deleting its
 folder. **Uninstall now** opens that author action and verifies that a matching
-CheekyRender `dxgi.dll` is no longer deployed before removing only the four
-shipped payload files. A different or older `dxgi.dll` is never guessed away;
-the separate package is kept for a safe retry. Generated settings are preserved.
+CheekyRender `dxgi.dll` is no longer deployed before removing the installed
+publisher files. If a different or older `dxgi.dll` remains, the separate
+package stays available for another try. Generated settings and edited
+profiles are preserved.
 
 ## Option 4 - GrayHorizon
 

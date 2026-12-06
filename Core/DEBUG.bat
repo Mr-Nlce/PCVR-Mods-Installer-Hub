@@ -357,7 +357,24 @@ echo   341^) Thief II: The Metal Age VR
 echo   342^) Call of Duty: Modern Warfare Remastered VR
 echo   343^) Metroid Prime 2: Echoes VR
 echo   344^) Dead Space (2008) VR
-set /p choice="Enter number (1-344): "
+echo   345^) Cloudpunk VRevival
+echo   346^) Ghostbusters: The Video Game Remastered VR
+echo   347^) The Witcher 2: Assassins of Kings VR
+echo   348^) The Coin Game VR
+echo   349^) MIMESIS VR
+echo   350^) Colin McRae Rally 2.0 VR
+echo   351^) KHARVOX THIEF
+echo   352^) Assassin's Creed IV Black Flag VR
+echo   353^) Call of Duty 2 VR
+echo   354^) Kingdom Come: Deliverance II Motion VR
+echo   355^) SULFUR: Sanctum VR
+echo   356^) Dragon's Dogma 2 VR ^(DD2VR^)
+echo   357^) Dragon's Dogma: Dark Arisen VR
+echo   358^) Gears of War: Reloaded VR
+echo   359^) Ghost of Tsushima DIRECTOR'S CUT VR
+echo   360^) Kingdoms of Amalur: Re-Reckoning VR
+echo   361^) Granblue Fantasy: Relink VR
+set /p choice="Enter number (1-361): "
 if "%choice%"=="1"  (set SCRIPT=%~dp0VRModHub.ps1)
 if "%choice%"=="2"  (set SCRIPT=%~dp07DaysVR\7DaysVR-core.ps1)
 if "%choice%"=="3"  (set SCRIPT=%~dp0AlbaVR\AlbaVR-core.ps1)
@@ -716,6 +733,23 @@ if "%choice%"=="341" (set SCRIPT=%~dp0Thief2DarkProjectVR\Thief2DarkProjectVR-co
 if "%choice%"=="342" (set SCRIPT=%~dp0MWRVR\MWRVR-core.ps1)
 if "%choice%"=="343" (set SCRIPT=%~dp0MetroidPrime2VR\MetroidPrime2VR-core.ps1)
 if "%choice%"=="344" (set SCRIPT=%~dp0DeadSpace2008VR\DeadSpace2008VR-core.ps1)
+if "%choice%"=="345" (set SCRIPT=%~dp0CloudpunkVRevival\CloudpunkVRevival-core.ps1)
+if "%choice%"=="346" (set SCRIPT=%~dp0GhostbustersRemasteredVR\GhostbustersRemasteredVR-core.ps1)
+if "%choice%"=="347" (set SCRIPT=%~dp0Witcher2VR\Witcher2VR-core.ps1)
+if "%choice%"=="348" (set SCRIPT=%~dp0TheCoinGameVR\TheCoinGameVR-core.ps1)
+if "%choice%"=="349" (set SCRIPT=%~dp0MimesisVR\MimesisVR-core.ps1)
+if "%choice%"=="350" (set SCRIPT=%~dp0ColinMcRaeRally2VR\ColinMcRaeRally2VR-core.ps1)
+if "%choice%"=="351" (set SCRIPT=%~dp0KharvoxThiefVR\KharvoxThiefVR-core.ps1)
+if "%choice%"=="352" (set SCRIPT=%~dp0BlackFlagVR\BlackFlagVR-core.ps1)
+if "%choice%"=="353" (set SCRIPT=%~dp0CallOfDuty2VR\CallOfDuty2VR-core.ps1)
+if "%choice%"=="354" (set SCRIPT=%~dp0KCD2VR\KCD2VR-core.ps1)
+if "%choice%"=="355" (set SCRIPT=%~dp0SulfurSanctumVR\SulfurSanctumVR-core.ps1)
+if "%choice%"=="356" (set SCRIPT=%~dp0DragonsDogma2VR\DragonsDogma2VR-core.ps1)
+if "%choice%"=="357" (set SCRIPT=%~dp0DragonsDogmaDarkArisenVR\DragonsDogmaDarkArisenVR-core.ps1)
+if "%choice%"=="358" (set SCRIPT=%~dp0GearsReloadedVR\GearsReloadedVR-core.ps1)
+if "%choice%"=="359" (set SCRIPT=%~dp0TsushimaVR\TsushimaVR-core.ps1)
+if "%choice%"=="360" (set SCRIPT=%~dp0AmalurReReckoningVR\AmalurReReckoningVR-core.ps1)
+if "%choice%"=="361" (set SCRIPT=%~dp0GranblueFantasyRelinkVR\GranblueFantasyRelinkVR-core.ps1)
 if not defined SCRIPT (echo Invalid choice. & pause & exit /b 1)
 
 REM Write a header to the log so the user knows what they're sending

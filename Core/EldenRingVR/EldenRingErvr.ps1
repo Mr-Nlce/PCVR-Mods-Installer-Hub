@@ -156,6 +156,7 @@ try{
     }catch{Write-Warning 'The separate launcher could not be refreshed. Use the matching ERVR button in the Hub.'}
     Write-Host "  [OK] ERVR $version is installed for $BuildMode." -ForegroundColor Green
     Write-Host '  Start the desired OpenXR runtime, then use the matching ERVR button.' -ForegroundColor White
+    Write-Host ''
     Write-Host '  Rise, Tarnished, and raise the shield yourself.' -ForegroundColor Magenta
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     exit 0

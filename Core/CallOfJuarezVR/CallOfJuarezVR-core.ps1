@@ -48,7 +48,7 @@ function Get-CojArchive([string]$Destination){
     if($release -and $release.Resolved -and $release.Url){
         [void](Invoke-SafeDownload -Urls @([string]$release.Url) -Destination $Destination -Label 'Call of Juarez VR' -ManualUrl $script:CojPage -AllowSkip:$false)
     }else{
-        Write-Host '  Current prerelease lookup failed. Use the official publisher ZIP from Downloads.' -ForegroundColor Yellow
+        Write-Host '  Current release lookup failed. Use the official publisher ZIP from Downloads.' -ForegroundColor Yellow
         [void](Open-PCVRPageAfterEnter -Url $script:CojPage -Message 'Press Enter to open Call of Juarez VR releases...')
         while($true){[void](Wait-PCVRExplicitEnter -Message 'After downloading, press Enter to check Downloads...');$found=Find-PCVRDownloadedCandidate -Patterns @('CoJ-VR-*-windows-x64.zip')
             if($found){Write-Host "  Found: $found" -ForegroundColor Cyan;if((Read-Host '  Use this ZIP? Y/N') -match '^(?i:y|yes)$'){Copy-Item -LiteralPath $found -Destination $Destination -Force;break}}
@@ -59,8 +59,9 @@ function Get-CojArchive([string]$Destination){
     }
     return (Get-CojPackageVersion $Destination)
 }
-function Invoke-CojPublisher([string]$Script,[string]$Game,[string]$Action){
+function Invoke-CojPublisher([string]$Script,[string]$Game,[string]$Action,[string]$VideoSettingsPath){
     $args=@('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$Script+'"'),'-Action',$Action,'-GameDirectory',('"'+$Game+'"'))
+    if($VideoSettingsPath){$args+=@('-VideoSettingsPath',('"'+$VideoSettingsPath+'"'))}
     $p=Start-Process -FilePath 'powershell.exe' -ArgumentList $args -Wait -PassThru -ErrorAction Stop
     if($null -eq $p.ExitCode -or $p.ExitCode -ne 0){throw "Publisher $Action failed (exit $($p.ExitCode))."}
 }
@@ -124,10 +125,10 @@ function Wait-CojVideoSettings {
     Write-Host '  [OK] Video.scr found. Continuing this installer.' -ForegroundColor Green
 }
 function Invoke-CojInstaller{
-    $work=$null;$game=$null
+    $work=$null;$game=$null;$video=$null
     try{
-        Write-Host 'Call of Juarez VR - Installer' -ForegroundColor Cyan
-        Write-Host 'Community pre-alpha: original Steam 2006 D3D9 game only. Back up your saves before testing.' -ForegroundColor Yellow
+        Show-PCVRInstallerHeading -Title 'Call of Juarez VR'
+        Write-Host 'This setup uses the original Steam 2006 D3D9 game. Back up your saves before testing.' -ForegroundColor Yellow
         Write-Host 'Start SteamVR before setup. Run Call of Juarez flat once to create Documents\call of juarez\out\Settings\Video.scr.' -ForegroundColor White
         Write-Host 'The Hub prepares a fresh VR session before every Start in VR.' -ForegroundColor White
         Show-AntivirusNotice -Compact
@@ -143,7 +144,7 @@ function Invoke-CojInstaller{
             Wait-CojVideoSettings -VideoPath $video
             if(Get-Process -Name CoJ -ErrorAction SilentlyContinue){throw 'Close Call of Juarez before continuing setup.'}
         }
-        [void](Wait-PCVRExplicitEnter -Message 'Press Enter to check and download the current CoJ VR prerelease...')
+        [void](Wait-PCVRExplicitEnter -Message 'Press Enter to check and download the current CoJ VR release...')
         $work=New-PCVRInstallerTempSession -BasePath ([IO.Path]::GetTempPath())
         $archive=Join-Path $work 'CoJ-VR.zip';$version=Get-CojArchive $archive
         $stage=Join-Path $work 'package';[void][IO.Directory]::CreateDirectory($stage)
@@ -151,7 +152,7 @@ function Invoke-CojInstaller{
         $publisher=Join-Path $stage 'cojvr.ps1'
         Write-Host '  Publisher will patch its tracked D3D9 files and keep its own recovery backups.' -ForegroundColor White
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to run publisher Install / Update...')
-        Invoke-CojPublisher -Script $publisher -Game $game -Action Install
+        Invoke-CojPublisher -Script $publisher -Game $game -Action Install -VideoSettingsPath $video
         foreach($relative in @('d3d9.dll','.cojvr-public-install.json','.cojvr-d3d9-stage.json')){
             if(-not(Test-Path -LiteralPath (Join-Path $game $relative) -PathType Leaf)){throw "Publisher did not leave required file $relative; nothing was marked complete."}
         }

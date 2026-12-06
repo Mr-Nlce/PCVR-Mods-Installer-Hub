@@ -182,7 +182,7 @@ function global:New-ClearLocationButton {
 function global:Get-FlatVRIniValue {
     param([string]$Path, [string]$Section, [string]$Key)
     if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
-    $inside = $false
+    $inside = -not $Section
     try {
         foreach ($line in @(Get-Content -LiteralPath $Path -ErrorAction Stop)) {
             if ($line -match '^\s*\[([^\]]+)\]\s*$') {
@@ -199,7 +199,19 @@ function global:Get-FlatVRIniValue {
 
 function global:Set-FlatVRIniValue {
     param([string]$Path, [string]$Section, [string]$Key, [string]$Value)
-    if (-not $Path -or -not $Section -or -not $Key) { throw 'Incomplete INI switch configuration.' }
+    if (-not $Path -or -not $Key) { throw 'Incomplete INI switch configuration.' }
+    if (-not $Section) {
+        $reader=[IO.StreamReader]::new($Path,[Text.UTF8Encoding]::new($false),$true)
+        try { $content=$reader.ReadToEnd(); $encoding=$reader.CurrentEncoding } finally { $reader.Dispose() }
+        $sectionHeader=[regex]::Match($content,'(?m)^[ \t]*\[[^\r\n\]]+\][ \t]*\r?$')
+        $end=if($sectionHeader.Success){$sectionHeader.Index}else{$content.Length}
+        $pattern=[regex]::new('(?im)^([ \t]*'+[regex]::Escape($Key)+'[ \t]*=[ \t]*)([^;#\r\n]*?)([ \t]*(?:[;#][^\r\n]*)?)(?=\r?$)')
+        $globalSettings=$content.Substring(0,$end)
+        if(-not $pattern.IsMatch($globalSettings)){throw 'The publisher mode setting is missing from its configuration.'}
+        $updated=$pattern.Replace($globalSettings,{param($m) $m.Groups[1].Value+$Value+$m.Groups[3].Value})
+        [IO.File]::WriteAllText($Path,$updated+$content.Substring($end),$encoding)
+        return
+    }
     $lines = @()
     if (Test-Path -LiteralPath $Path -PathType Leaf) { $lines = @(Get-Content -LiteralPath $Path -ErrorAction Stop) }
     $sectionStart = -1; $sectionEnd = $lines.Count; $keyIndex = -1
@@ -253,17 +265,46 @@ function global:Get-FlatVRProxyInfo {
         if(-not $routeState -or -not $routeState.CurrentPresent -or -not $routeState.CurrentDir) { return $null }
         $dir=[string]$routeState.CurrentDir
     }
+    foreach ($file in @($Game.FlatVRIncompatibleFiles | Where-Object { $_ })) {
+        if ([IO.File]::Exists((Join-Path $dir $file))) {
+            return @{Dir=$dir; Error="Another VR loader is active in this copy: $file. Disable that VR mod before switching."}
+        }
+    }
+    if ($Game.FlatVRSteamFlatLaunch) {
+        $id = [string]$Game.SteamId
+        $root = [IO.DirectoryInfo]::new($dir)
+        if ($id -notmatch '^[0-9]+$' -or $root.Parent.Name -ine 'common' -or $root.Parent.Parent.Name -ine 'steamapps' -or
+            -not [IO.File]::Exists((Join-Path $dir $Game.GameExe))) { return $null }
+        $manifest = Join-Path $root.Parent.Parent.FullName "appmanifest_$id.acf"
+        if (-not [IO.File]::Exists($manifest)) { return $null }
+        $installDir = [regex]::Match([IO.File]::ReadAllText($manifest), '(?im)^\s*"installdir"\s+"([^"]+)"')
+        if (-not $installDir.Success -or $installDir.Groups[1].Value -ine $root.Name) { return $null }
+        return @{Dir=$dir; Active=$null; SteamFlatUri="steam://rungameid/$id"}
+    }
     if ($Game.FlatVRPublisherLauncher) {
         $launcher=Join-Path $dir ([string]$Game.FlatVRPublisherLauncher)
         return @{Dir=$dir;Path=$launcher;Active=$null;PublisherLauncher=$launcher}
     }
     # Official INI switch. Missing file/key means the mod's default (VR on),
     # and the first click creates only the documented setting.
-    if ($Game.FlatVRIniFile -and $Game.FlatVRIniSection -and $Game.FlatVRIniKey) {
+    if ($Game.FlatVRIniFile -and $null -ne $Game.FlatVRIniSection -and $Game.FlatVRIniKey) {
+        if ($Game.FlatVREnabled -and $Game.FlatVRDisabled) {
+            $enabled=Join-Path $dir $Game.FlatVREnabled
+            $disabled=Join-Path $dir $Game.FlatVRDisabled
+            if (-not (Test-Path -LiteralPath $enabled) -and [IO.File]::Exists($disabled)) {
+                return @{Dir=$dir; Path=$disabled; Active=$false; EnabledLeaf=[IO.Path]::GetFileName($enabled); DisabledLeaf=[IO.Path]::GetFileName($disabled)}
+            }
+        }
         $iniPath = Join-Path $dir ([string]$Game.FlatVRIniFile)
+        if ($Game.FlatVRIniMustExist -and -not [IO.File]::Exists($iniPath)) {
+            return @{Dir=$dir; Error='Start the game once so its mod can create its settings, then return to switch modes.'}
+        }
         $flatValue = if ($null -ne $Game.FlatVRIniFlatValue) { [string]$Game.FlatVRIniFlatValue } else { '1' }
         $vrValue = if ($null -ne $Game.FlatVRIniVRValue) { [string]$Game.FlatVRIniVRValue } else { '0' }
         $value = Get-FlatVRIniValue -Path $iniPath -Section ([string]$Game.FlatVRIniSection) -Key ([string]$Game.FlatVRIniKey)
+        if (-not $Game.FlatVRIniSection -and $null -eq $value) {
+            return @{Dir=$dir; Error='The publisher mode setting is missing from its configuration.'}
+        }
         return @{
             Dir=$dir; Path=$iniPath; Active=($value -ne $flatValue)
             Ini=@{ Path=$iniPath; Section=[string]$Game.FlatVRIniSection; Key=[string]$Game.FlatVRIniKey; VRValue=$vrValue; FlatValue=$flatValue }
@@ -448,6 +489,11 @@ function global:New-FlatVRToggleButton {
     $goldB = [System.Windows.Media.BrushConverter]::new().ConvertFromString($goldHex)
     $grayB = [System.Windows.Media.BrushConverter]::new().ConvertFromString($grayHex)
     $info0 = if ($isReal) { Get-RealVRToggleInfo -Game $Game } else { Get-FlatVRProxyInfo -Game $Game }
+    if ($Game.FlatVRSteamFlatLaunch) {
+        $lbl.Inlines.Clear()
+        $lbl.Text = 'Play Flat'
+        $lbl.Foreground = $grayB
+    }
     $vrOn0 = if ($info0) { $info0.Active } else { $null }
     if ($vrOn0 -eq $true) {
         $vrRun.Foreground = $goldB; $vrRun.FontWeight = [System.Windows.FontWeights]::Bold
@@ -460,7 +506,9 @@ function global:New-FlatVRToggleButton {
     }
 
     $tip = New-Object System.Windows.Controls.ToolTip
-    $tip.Content = if ($Game.FlatVRPublisherLauncher) {
+    $tip.Content = if ($Game.FlatVRSteamFlatLaunch) {
+        'Starts the original Steam game on the monitor.'
+    } elseif ($Game.FlatVRPublisherLauncher) {
         if($Game.FlatVRPublisherInstructions){[string]$Game.FlatVRPublisherInstructions}else{"Open the publisher launcher and choose Play in VR or Play, no VR. It restores the game's display settings after flat play."}
     } elseif ($isReal) {
         "Switch this game between VR and flat the official R.E.A.L. way (renames RealRepo, re-runs RealConfig). The active mode is shown in gold. Close the game first."
@@ -497,6 +545,12 @@ function global:New-FlatVRToggleButton {
             }
             $nowVR = $true
             $msg = ""
+            if ($Game.FlatVRSteamFlatLaunch) {
+                $flat = Get-FlatVRProxyInfo -Game $Game
+                if (-not $flat -or -not $flat.SteamFlatUri) { throw 'Locate the original Steam installation to play on the monitor.' }
+                Start-Process $flat.SteamFlatUri -ErrorAction Stop
+                return
+            }
             if ($Game.FlatVRPublisherLauncher) {
                 $publisherInfo=Get-FlatVRProxyInfo -Game $Game
                 if(-not $publisherInfo -or -not(Test-Path -LiteralPath $publisherInfo.PublisherLauncher -PathType Leaf)){throw 'The publisher launcher is missing. Repair the VR installation first.'}
@@ -539,6 +593,7 @@ function global:New-FlatVRToggleButton {
                 }
             } else {
             $info = Get-FlatVRProxyInfo -Game $Game
+            if ($info -and $info.Error) { throw $info.Error }
             if (-not $info) {
                 [System.Windows.Forms.MessageBox]::Show(
                     ("Couldn't find " + $Game.Title + "'s folder. Make sure it's installed and located, then try again."),

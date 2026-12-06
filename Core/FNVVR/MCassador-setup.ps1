@@ -95,6 +95,7 @@ function Invoke-MCassadorSetup([switch]$Uninstall) {
         }
         if ([IO.Directory]::Exists($previous)) { Remove-Item -LiteralPath $previous -Recurse -Force }
         Write-Host '  Connect your headset, then choose MCassador on the New Vegas tile. The Hub will activate that profile.'
+        Write-Host ''
         Write-Host '  The Mojave has room for two ways to see it.' -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to return to the Hub...')
     } finally {

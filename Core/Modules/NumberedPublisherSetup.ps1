@@ -49,3 +49,33 @@ function global:Resolve-PCVRDSVRSetup {
     }
     throw 'No usable DSVR setup was found. Retry or supply the official Windows setup EXE.'
 }
+
+function global:Resolve-PCVRGearsSetup {
+    param([scriptblock]$Probe,[scriptblock]$ReadIndex)
+    if (-not $Probe) { $Probe = { param($url) Test-PCVRNumberedSetupUrl $url } }
+    if (-not $ReadIndex) {
+        $ReadIndex = {
+            $request = [Net.HttpWebRequest]::Create('https://talemann-vr.com/GearsOfWar/download.js')
+            $request.Timeout = 5000
+            $request.ReadWriteTimeout = 5000
+            $response = $request.GetResponse()
+            try {
+                $reader = [IO.StreamReader]::new($response.GetResponseStream())
+                try { $reader.ReadToEnd() } finally { $reader.Dispose() }
+            } finally { $response.Dispose() }
+        }
+    }
+
+    $versions = @('2.0') + @(9..0 | ForEach-Object { "1.$_" })
+    try {
+        $index = & $ReadIndex
+        $advertised = [regex]::Match($index, '(?m)^\s*var\s+DOWNLOAD_URL\s*=\s*"https://(?:www\.)?biohazardvr\.com/downloads/(?:files/gearsvr/|click\.php\?id=)GearsVR_([0-9]+(?:\.[0-9]+){1,3})_Setup\.exe"\s*;')
+        if ($advertised.Success) { $versions += $advertised.Groups[1].Value }
+    } catch { Write-Verbose ('Gears VR download page could not be read: ' + $_.Exception.Message) }
+
+    foreach ($version in ($versions | Sort-Object { [version]$_ } -Descending -Unique)) {
+        $url = 'https://www.biohazardvr.com/downloads/files/gearsvr/GearsVR_' + $version + '_Setup.exe'
+        if (& $Probe $url) { return @{ Version = $version; Url = $url } }
+    }
+    throw 'No usable Gears VR setup was found on the publisher server. Retry or supply the official Windows setup EXE.'
+}

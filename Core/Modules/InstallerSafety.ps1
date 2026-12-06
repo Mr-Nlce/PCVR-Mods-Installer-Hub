@@ -2596,7 +2596,9 @@ function global:Find-SteamGameFolder {
             "C:\Program Files (x86)\GOG Galaxy\Games", "C:\Program Files\GOG Galaxy\Games",
             "${env:ProgramFiles(x86)}\GOG Galaxy\Games", "${env:ProgramFiles}\GOG Galaxy\Games",
             "C:\GOG Games", "D:\GOG Games", "E:\GOG Games",
-            "D:\Program Files (x86)\GOG Galaxy\Games", "E:\Program Files (x86)\GOG Galaxy\Games"
+            "D:\Program Files (x86)\GOG Galaxy\Games", "E:\Program Files (x86)\GOG Galaxy\Games",
+            "${env:ProgramFiles(x86)}\GalaxyClient\Games", "${env:ProgramFiles}\GalaxyClient\Games",
+            "C:\Program Files (x86)\GalaxyClient\Games"
         )) {
             if ($root) { foreach ($n in $GogNames) { $c = Join-PathLexical $root $n; if ($Subdir) { $c = Join-PathLexical $c $Subdir }; $cands += $c } }
         }

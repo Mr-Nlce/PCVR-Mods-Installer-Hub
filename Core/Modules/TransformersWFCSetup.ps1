@@ -60,7 +60,8 @@ function Invoke-PCVRTransformersWFCSetup([string]$InstallerFolder,[string]$GameD
     while ($true) {
         $work=$null;$report=$null
         try {
-            Write-Host '  Transformers: War for Cybertron VR - liper76' -ForegroundColor Cyan
+            Show-PCVRInstallerHeading -Title $profile.Title
+            Write-Host '  VR mod by liper76' -ForegroundColor Gray
             Write-Host '  Use your own Windows Steam or retail game. The publisher creates a separate BinariesVR copy.'
             Write-Host '  Original Binaries, game data and saves are kept. Existing VR settings are kept.'
             Show-AntivirusNotice -Compact
@@ -74,8 +75,11 @@ function Invoke-PCVRTransformersWFCSetup([string]$InstallerFolder,[string]$GameD
             Write-Host ('  [OK] Game folder: '+$GameDir) -ForegroundColor Green
             [void](Save-HubRememberedGameFolder -GameId $id -Title $profile.Title -GameDir $GameDir -ProbeFiles $profile.BaseGameProofFiles -UserSelected)
             if(-not $Uninstall){
-                $report=Start-PCVRInstallerTestReport -InstallerId $id -GameTitle $profile.Title -ModName 'TWFC-VR' -InstallerFolder $InstallerFolder
-                Add-PCVRInstallerTestReportTarget -Session $report -Path (Join-Path $GameDir 'BinariesVR') -GameDir $GameDir -Route 'Default'
+                Write-Host ('  VR installation folder: '+(Join-Path $GameDir 'BinariesVR')) -ForegroundColor Cyan
+                if ($profile.UntestedInstaller) {
+                    $report=Start-PCVRInstallerTestReport -InstallerId $id -GameTitle $profile.Title -ModName 'TWFC-VR' -InstallerFolder $InstallerFolder
+                    Add-PCVRInstallerTestReportTarget -Session $report -Path (Join-Path $GameDir 'BinariesVR') -GameDir $GameDir -Route 'Default'
+                }
             }
             $cache=Join-Path $GameDir 'PCVR-TWFCVR\PublisherSetup.exe'
             $receipt=Join-Path $InstallerFolder '.installed_path'
@@ -111,9 +115,12 @@ function Invoke-PCVRTransformersWFCSetup([string]$InstallerFolder,[string]$GameD
                 [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $GameDir -Version $archive.Tag -InstalledPathReceiptPaths @($receipt) -Route 'Default')
                 Write-Host ('  [OK] TWFC VR '+$archive.Tag+' installed. Start your OpenXR runtime, then choose Start in VR.') -ForegroundColor Green
                 if($steam){Write-Host '  Keep Steam open and logged in while playing the VR copy.'}
-                $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $archive.Tag
-                Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+                if ($report) {
+                    $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $archive.Tag
+                    Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+                }
             }
+            Write-Host ''
             Write-Host '  Autobots, transform and roll out!' -ForegroundColor Magenta
             [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
             return

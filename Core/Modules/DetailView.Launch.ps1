@@ -797,6 +797,21 @@ function global:Start-GameInVR {
     # Start in VR (no Mode) launches whichever single mod is present, or
     # falls back to mod A when both exist.
     if ($Game.TwoMods) {
+        if ($Game.Id -eq 'dragons-dogma-2-dd2vr') {
+            try {
+                $dd2State = $global:gameStateMap[$Game.Title]
+                $slot = if ($Mode -eq 'ModB' -or (-not $Mode -and $dd2State.ModBPresent -and -not $dd2State.ModAPresent)) { 'B' } else { 'A' }
+                $dd2Root = Get-AlternativeModValue -Source $dd2State -Name ('Mod' + $slot + 'Root')
+                if (-not $dd2Root) { $dd2Root = Read-InstalledPath -Game $Game }
+                if (-not $dd2Root) { throw 'Locate your Dragon''s Dogma 2 game folder first.' }
+                . (Join-Path (Split-Path $PSScriptRoot -Parent) $Game.HubLaunchScript)
+                $mod = if ($slot -eq 'B') { 'reframework' } else { 'dd2vr' }
+                Start-DD2VRHubRoute -Game $dd2Root -Mod $mod
+            } catch {
+                Write-HubActionFailure -Action ('Start ' + $Game.Title) -Message $_.Exception.Message -ErrorRecord $_
+            }
+            return
+        }
         if ($Game.Id -match '^mass-effect-([123])-le-vr$') {
             $titleNumber = [int]$Matches[1]
             try {
@@ -1077,7 +1092,7 @@ function global:Start-GameInVR {
             try {
                 $targetRoot = Split-Path -Parent $tmPick
                 $registeredSteam = $false
-                if ($Game.Id -eq 'echo-generation-2-vr' -and $tmPick.Replace([char]92, '/').ToLowerInvariant().Contains('/steamapps/common/')) {
+                if ($Game.Id -in 'echo-generation-2-vr','cloudpunk-vr' -and $tmPick.Replace([char]92, '/').ToLowerInvariant().Contains('/steamapps/common/')) {
                     $steamCopy = Find-SteamGameFolder -AppId $Game.SteamId -SteamFolderNames @($Game.SteamFolder) -ProbeExe $Game.GameExe
                     $registeredSteam = $steamCopy -and [IO.Path]::GetFullPath($steamCopy).TrimEnd('\','/') -ieq [IO.Path]::GetFullPath($targetRoot).TrimEnd('\','/')
                 }
@@ -1090,7 +1105,7 @@ function global:Start-GameInVR {
                     Start-Process @start
                 } elseif ($registeredSteam) {
                     Start-Process ('steam://rungameid/' + $Game.SteamId)
-                } elseif ($Game.DoomVrLaunchers -or $Game.Id -eq 'echo-generation-2-vr') {
+                } elseif ($Game.DoomVrLaunchers -or $Game.Id -in 'echo-generation-2-vr','cloudpunk-vr') {
                     $arguments = if ($tmPick -eq $tmPaths['ModA']) { [string]$Game.ModALaunchArgs } else { '' }
                     Start-GameProcess -FilePath $tmPick -Arguments $arguments -WorkingDirectory $targetRoot -Game $Game
                 } else {
@@ -1508,7 +1523,7 @@ function global:Start-GameInVR {
                     "X4: Foundations VR"
                 )
                 $launchWorkDir = $gameDir
-                if ($subfolderExeTitles -contains $Game.Title) {
+                if ($subfolderExeTitles -contains $Game.Title -or $Game.Id -eq 'colin-mcrae-rally-2-vr') {
                     $exeParent = Split-Path -Parent $exePath
                     if ($exeParent) { $launchWorkDir = $exeParent }
                 }

@@ -667,7 +667,8 @@ function global:Invoke-CheckInstalledScan {
         # A separately remembered, still-proven purchased game root can
         # supply the base-game half of this two-root installation.
         if (-not $installed -and ($game.VrInstallRoot -or $game.SeparateLauncherBaseGame -or $game.TwoModsSeparateBaseGame -or $game.RequiresRom) -and ($game.BaseGameProofFiles -or $game.OriginalGameProofSets)) {
-            $rememberedBase = Get-RememberedStagedBaseGameRoot -Game $game -RuntimeRoot $rawRecordedPath
+            $runtimeRoot = if ($locatedGate) { $locatedGate } else { $rawRecordedPath }
+            $rememberedBase = Get-RememberedStagedBaseGameRoot -Game $game -RuntimeRoot $runtimeRoot
             if ($rememberedBase) { $installed=$true; $gameDir=$rememberedBase }
         }
 
@@ -1312,6 +1313,10 @@ function global:Invoke-CheckInstalledScan {
         if (-not $installed -and $game.Id -eq 'echo-generation-2-vr') {
             $gameDir = if ($tmBPresent) { $tmProbe.BRoot } elseif ($tmAPresent) { $tmProbe.ARoot }
             $installed = [bool]$gameDir
+        }
+        if (-not $installed -and $game.TrilexSlot -eq 'B' -and $tmBPresent -and $tmProbe.BRoot) {
+            $gameDir = $tmProbe.BRoot
+            $installed = $true
         }
 
         # VR Ready and Update are strict subsets of "base game installed".
@@ -2820,20 +2825,20 @@ $window.Add_Closing({
     $global:CloseAfterScan = $true
 })
 
-# Thin wrapper: the Check Installed button reuses the scan
-# function above. Anything that wants to refresh the install
-# state programmatically (e.g. the post-install auto-refresh
-# below) calls Invoke-CheckInstalledScan directly.
-$checkInstalledBtn.Add_PreviewMouseLeftButtonDown({
+# Queue the same complete library scan from the button and after a shared setup.
+function global:Start-InstalledGamesScan {
+    param([switch]$AfterInstaller)
     # A scan is already queued or running - don't stack a second one.
     # ScanQueued is separate from ScanInProgress on purpose: the scan
     # function itself owns ScanInProgress as its re-entrancy guard, so
     # setting it here would make the deferred call below bail out.
-    if ($global:ScanInProgress -or $global:ScanQueued -or $global:PostInstallRefreshInProgress) { return }
+    if ($global:ScanInProgress -or $global:ScanQueued -or ($global:PostInstallRefreshInProgress -and -not $AfterInstaller)) { return }
     # Explicit check -> probe online fresh, even if a previous scan in
     # this session marked the server as down.
-    $global:HubScanOnlineDown = $false
-    $global:HubThunderstoreOnlineDown = $false
+    if (-not $AfterInstaller) {
+        $global:HubScanOnlineDown = $false
+        $global:HubThunderstoreOnlineDown = $false
+    }
     # Light the neon border NOW and let this click handler return, then run
     # the scan one dispatcher turn later at Input priority, which sits below
     # Render - so the button's click state and the light are painted first.
@@ -2858,4 +2863,5 @@ $checkInstalledBtn.Add_PreviewMouseLeftButtonDown({
                 } finally { $global:ScanQueued = $false }
             }.GetNewClosure())
     }
-}.GetNewClosure())
+}
+$checkInstalledBtn.Add_PreviewMouseLeftButtonDown({ Start-InstalledGamesScan })

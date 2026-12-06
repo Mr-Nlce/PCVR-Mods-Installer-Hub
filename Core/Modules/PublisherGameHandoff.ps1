@@ -80,7 +80,7 @@ function Get-PCVRTrilexInstallerAssetPatterns {
 }
 
 function Get-PublisherVrApp {
-    param([string]$Work,[string]$Repo,[string]$Pattern,[switch]$Trilex,[ValidateSet('','published')][string]$TagOrder='')
+    param([string]$Work,[string]$Repo,[string]$Pattern,[switch]$Trilex,[ValidateSet('','published')][string]$TagOrder='', [string[]]$AssetPatterns,[switch]$AllowStandaloneTrilex)
     $page = "https://github.com/$Repo/releases"
     $manual = Get-PCVRRecoveryInput
     $ext = if ($Trilex) { '.zip' } else { '.exe' }
@@ -88,11 +88,13 @@ function Get-PublisherVrApp {
         $asset = $manual
     } else {
         Write-Host '  Checking GitHub for the current Windows setup. Downloading may take a few minutes.'
-        $patterns = if ($Trilex) { @(Get-PCVRTrilexInstallerAssetPatterns) } else { @($Pattern) }
+        $patterns = if ($AssetPatterns) { $AssetPatterns } elseif ($Trilex) { @(Get-PCVRTrilexInstallerAssetPatterns) } else { @($Pattern) }
         $release = if($TagOrder){Resolve-GitHubReleaseAsset -Repo $Repo -AssetPatterns $patterns -SkipReleasesWithoutMatchingAsset -TagOrder $TagOrder}else{Resolve-GitHubReleaseAsset -Repo $Repo -AssetPatterns $patterns -SkipReleasesWithoutMatchingAsset}
         if (-not $release.Url) { throw "The current publisher setup could not be resolved. $page" }
         $asset = Join-Path $Work ("publisher" + $ext)
-        $ok = Invoke-SafeDownload -Urls @($release.Url) -Destination $asset -Label 'Publisher setup' -ManualUrl $page -AllowSkip:$false -PlainProgress -FunctionalPayloadOnly -DisableGitHubAssetReresolution
+        $downloadOptions = @{}
+        if ($AllowStandaloneTrilex) { $downloadOptions.NoProgressTimeoutSec = 20 }
+        $ok = Invoke-SafeDownload -Urls @($release.Url) -Destination $asset -Label 'Publisher setup' -ManualUrl $page -AllowSkip:$false -PlainProgress -FunctionalPayloadOnly -DisableGitHubAssetReresolution @downloadOptions
         if (-not $ok) { throw 'Publisher setup download did not complete.' }
     }
     if ($Trilex) {
@@ -105,7 +107,10 @@ function Get-PublisherVrApp {
         $unpacked = Expand-ArchiveOrFallback -ArchivePath $asset -DestinationFolder $expanded -Label 'Trilex Mod Installer' -AllowSkip $false -QuietProgress
         if ($unpacked -notin @('ok','manual','retry')) { throw 'Could not extract the Trilex ZIP.' }
         $apps = @(Get-ChildItem -LiteralPath $expanded -Filter 'TrilexModInstaller.exe' -File -Recurse)
-        if ($apps.Count -ne 1 -or -not [IO.File]::Exists((Join-Path $apps[0].DirectoryName 'catalog.signed.json'))) {
+        if ($apps.Count -ne 1) {
+            throw 'Choose the complete Trilex ZIP containing TrilexModInstaller.exe.'
+        }
+        if (-not $AllowStandaloneTrilex -and -not [IO.File]::Exists((Join-Path $apps[0].DirectoryName 'catalog.signed.json'))) {
             throw 'The ZIP needs the publisher app and its accompanying catalog.'
         }
         $asset = $apps[0].FullName
@@ -120,6 +125,40 @@ function Invoke-PublisherVrApp {
     if (-not $Trilex) { $options.ArgumentList = @('/DIR="' + $Root.TrimEnd('\','/') + '"','/NORESTART') }
     $process = Start-Process @options
     if ($null -eq $process.ExitCode -or $process.ExitCode -ne 0) { throw "Publisher setup exited with code $($process.ExitCode). No Hub success was recorded." }
+}
+
+function Save-PCVRTrilexSiblingLocations([string]$GameId,[datetime]$Started) {
+    try {
+        $catalog = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Catalog.json')) | ConvertFrom-Json
+        $origin = $catalog.games | Where-Object Id -eq $GameId | Select-Object -First 1
+        $byPublisherId = @{}
+        foreach ($candidate in $catalog.games) {
+            if ($candidate.TrilexGame -and $candidate.Id -in $origin.PostInstallRefreshIds) {
+                $byPublisherId[$candidate.TrilexGame] = $candidate
+            }
+        }
+        if (-not $byPublisherId.Count) { return }
+        $directory = Join-Path $env:LOCALAPPDATA 'Trilex\ModInstaller\installations'
+        $recent = Get-ChildItem -LiteralPath $directory -Directory -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'installed.json') -ErrorAction SilentlyContinue } |
+            Where-Object { $_.LastWriteTimeUtc -ge $Started -and $_.Length -le 4MB } |
+            Sort-Object LastWriteTimeUtc -Descending
+        foreach ($file in $recent) {
+            try {
+                $hint = [IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
+                if (-not $hint.gameId -or -not $byPublisherId.ContainsKey([string]$hint.gameId)) { continue }
+                $game = $byPublisherId[[string]$hint.gameId]
+                $receipt = Get-PCVRTrilexReceipt -Root $hint.root -Game $game.TrilexGame -Runtime $game.TrilexHashProof
+                if (-not $receipt -or $receipt.transactionId -cne $hint.transactionId) { continue }
+                $root = Resolve-PCVRGameInstallRoot -GameId $game.Id -Path $receipt.root
+                if (-not $root -or $root -ine $receipt.root.TrimEnd([char[]]'\/')) { continue }
+                $stateName = if ($game.TrilexSlot -eq 'B') { 'mod_b_path' } else { 'installed_path' }
+                if (Save-HubRememberedGameFolder -GameId $game.Id -Title $game.Title -GameDir $root -StateName $stateName) {
+                    $byPublisherId.Remove($game.TrilexGame)
+                }
+            } catch { Write-Verbose $_.Exception.Message }
+        }
+    } catch { Write-Verbose $_.Exception.Message }
 }
 
 function Invoke-PublisherGameHandoff {
@@ -172,7 +211,7 @@ function Invoke-PublisherGameHandoff {
             if ($trilex) {
                 if ($choice -eq '2') {
                     Write-Host '  In Trilex, select the compatible games you want to install or update.'
-                    Write-Host '  Only the originating game is confirmed by this Hub setup. Scan to discover the other games afterward.'
+                    Write-Host '  Keep this game selected. The Hub scans installed games after setup.'
                 } else {
                     Write-Host "  In Trilex, select only $($Game.Title). Leave the other games unchecked."
                 }
@@ -184,7 +223,9 @@ function Invoke-PublisherGameHandoff {
                 Write-Host '  The Community Patch alone is about 1.6 GB. Setup shows progress while the patches are applied.'
             }
             [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open the publisher setup...')
+            $publisherStarted = [datetime]::UtcNow
             Invoke-PublisherVrApp -App $app -Root $root -Trilex:$trilex
+            if ($trilex) { Save-PCVRTrilexSiblingLocations -GameId $Game.Id -Started $publisherStarted }
 
             Write-Host '--- [4/4] Verifying the installed VR files ---' -ForegroundColor Cyan
             if ($trilex) {

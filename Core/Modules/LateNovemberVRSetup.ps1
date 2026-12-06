@@ -3,6 +3,7 @@
 . (Join-Path $PSScriptRoot 'HubState.ps1')
 . (Join-Path $PSScriptRoot 'InstallerTestReport.ps1')
 . (Join-Path $PSScriptRoot 'NumberedPublisherSetup.ps1')
+. (Join-Path $PSScriptRoot 'LibertyCityVRProof.ps1')
 
 function global:Invoke-PCVRLateProgram {
     param([string]$App,[string]$Arguments,[string]$WorkingDirectory,[string]$LogDirectory,[switch]$Elevated,[scriptblock]$StartProgram=$null)
@@ -214,21 +215,32 @@ function global:Invoke-PCVRBorderlands3($Profile,[string]$Root,[string]$Work,[sw
     Write-Host '  [1] Only Borderlands 3 (default)  [2] All compatible games you select  [Q] Cancel'
     do{$scope=([string](Read-Host 'Scope [1]')).Trim()}until($scope -in @('','1','2','Q','q'))
     if($scope -in @('Q','q')){throw 'Cancelled before opening the publisher installer.'}
-    $app=Get-PublisherVrApp -Work $Work -Repo 'trilex07/TrilexModInstaller' -Pattern $Profile.GithubReleaseAssetPatterns[0] -Trilex
+    $app=Get-PublisherVrApp -Work $Work -Repo 'trilex07/TrilexModInstaller' -AssetPatterns $Profile.GithubReleaseAssetPatterns -Trilex -AllowStandaloneTrilex
     Write-Host ('  Select Borderlands 3, the matching Steam/Epic edition and this folder: '+$Root)
-    if($scope -ne '2'){Write-Host '  Leave all other games unchecked.'}else{Write-Host '  Other selected games are discovered by a later Hub scan; only Borderlands 3 is confirmed here.'}
+    if($scope -ne '2'){Write-Host '  Leave all other games unchecked.'}else{Write-Host '  Keep Borderlands 3 selected. The Hub scans installed games after setup.'}
     if($Uninstall){Write-Host '  Choose Restore / uninstall and close Trilex when it completes.'}
-    else{Write-Host '  Use DirectX 11. Click Install selected and close Trilex when it completes.'}
+    else{Write-Host '  Use DirectX 11. In Trilex, choose Install mod or Update mod and close it when the operation completes.'}
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open the Borderlands 3 publisher setup...')
     $before=Get-PCVRTrilexReceipt $Root 'borderlands3' $Profile.TrilexHashProof
+    $publisherStarted=[datetime]::UtcNow
     Invoke-PCVRLateProgram -App $app -WorkingDirectory ([IO.Path]::GetDirectoryName($app)) -LogDirectory $Work
+    if(-not $Uninstall){Save-PCVRTrilexSiblingLocations -GameId $Profile.Id -Started $publisherStarted}
     $installed=Get-PCVRTrilexReceipt $Root 'borderlands3' $Profile.TrilexHashProof
     if($Uninstall){if($installed){throw 'Trilex still reports Borderlands 3 VR installed. Complete Restore / uninstall, then retry.'};return}
     if(-not $installed -or ($before -and $before.transactionId -eq $installed.transactionId)){throw 'Trilex closed without a new complete Borderlands 3 install/repair. Retry and select the correct game and folder.'}
     return [string]$installed.version
 }
 
-function global:Get-PCVRLibertyLayout([string]$Root) {
+function global:Get-PCVRLibertyLayout([string]$Root, [string]$PortableRoot) {
+    if ($PortableRoot) {
+        $app = Join-Path $PortableRoot 'app'
+        $data = Join-Path $PortableRoot 'data'
+        $user = Join-Path $PortableRoot 'user'
+        $marker = Join-Path $app '.portable-pcvr'
+        if (-not [IO.File]::Exists($marker) -or [IO.File]::ReadAllText($marker).Trim() -cne 'WindowsPcvr') {
+            throw ('The folder reported by Setup has no Windows PCVR installation: '+$PortableRoot)
+        }
+    } else {
     $settings=Join-Path $Root 'PublisherSettings\settings.json'
     if(-not [IO.File]::Exists($settings)){throw 'Complete Windows PCVR installation in Liberty City VR Setup first.'}
     $s=[IO.File]::ReadAllText($settings)|ConvertFrom-Json
@@ -244,7 +256,8 @@ function global:Get-PCVRLibertyLayout([string]$Root) {
             $app=Join-Path $app $current.Directory
         }
     }
-    $required=@('libertyvr-game.exe','libertyvr-pcvr.exe','openxr_loader.dll','openxr-notices\LICENSE','openxr-notices\JsonCpp-LICENSE','IMGUI_LICENSE.txt','LIBRW_LICENSE.txt')
+    }
+    $required=Get-PCVRLibertyRuntimeFiles $app
     foreach($file in $required){if(-not [IO.File]::Exists((Join-Path $app $file))){throw ('Liberty City PCVR runtime is incomplete: '+$file)}}
     foreach($component in @('SDL3','avcodec','avformat','avutil','swresample','avdevice','avfilter','swscale')){if(-not @(Get-ChildItem -LiteralPath $app -File -Filter ($component+'*.dll')).Count){throw ('Liberty City runtime dependency is missing: '+$component)}}
     if(-not [IO.File]::Exists((Join-Path $data '.libertyvr-pcvr-data'))){throw 'The publisher has not prepared the original game data.'}
@@ -252,7 +265,84 @@ function global:Get-PCVRLibertyLayout([string]$Root) {
     if([IO.Directory]::Exists((Join-Path $data 'variants'))){$variants+=@(Get-ChildItem -LiteralPath (Join-Path $data 'variants') -Directory|Select-Object -ExpandProperty FullName)}
     $valid=@($variants|Where-Object {[IO.File]::Exists((Join-Path $_ 'data\gta3.dat')) -and [IO.File]::Exists((Join-Path $_ 'models\gta3.img'))})
     if(-not $valid.Count){throw 'Prepared GTA III game data is incomplete. Re-import your own PC files or Xbox ISO in Setup.'}
-    return @{App=$app;Data=$data;User=$user;Original=$valid[0];Required=$required}
+    return @{App=$app;Data=$data;User=$user;Original=$valid[0];Required=$required;PortableRoot=$PortableRoot}
+}
+
+function global:Find-PCVRLibertyPython([string]$Preferred) {
+    $candidates = @($Preferred)
+    $candidates += @(Get-Command python3.exe,python.exe -All -CommandType Application -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+    foreach ($path in @((Join-Path $env:LOCALAPPDATA 'Programs\Python'), $env:ProgramFiles) | Where-Object { $_ -and [IO.Directory]::Exists($_) }) {
+        $candidates += @(Get-ChildItem -LiteralPath $path -Directory -Filter 'Python*' | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'python.exe' })
+    }
+    foreach ($hive in 'HKCU:\Software\Python\PythonCore','HKLM:\Software\Python\PythonCore','HKLM:\Software\WOW6432Node\Python\PythonCore') {
+        $candidates += @(Get-ChildItem -LiteralPath $hive -ErrorAction SilentlyContinue | ForEach-Object { (Get-ItemProperty -LiteralPath ($_.PSPath+'\InstallPath') -ErrorAction SilentlyContinue).ExecutablePath })
+    }
+    foreach ($candidate in $candidates | Where-Object { $_ } | Select-Object -Unique) {
+        if ($candidate -match '(?i)[\\/]WindowsApps[\\/]' -or [IO.Path]::GetFileName($candidate) -notin 'python.exe','python3.exe' -or -not [IO.File]::Exists($candidate)) { continue }
+        $start = [Diagnostics.ProcessStartInfo]::new($candidate, '-I -c "import sys; sys.exit(sys.version_info < (3, 11) or sys.version_info.major != 3)"')
+        $start.UseShellExecute = $false
+        $start.CreateNoWindow = $true
+        try {
+            $process = [Diagnostics.Process]::Start($start)
+            try {
+                if (-not $process.WaitForExit(3000)) { $process.Kill(); continue }
+                if ($process.ExitCode -eq 0) { return $candidate }
+            } finally { $process.Dispose() }
+        } catch { Write-Verbose $_.Exception.Message }
+    }
+}
+
+function global:Read-PCVRLibertyTriPack([string]$PreferredPython) {
+    Write-Host '  [1] VR only (default)'
+    Write-Host '  [2] VR with Tri-Pack III for PC Classic: HD vehicles and weapons, updated HUD, fonts, particles and Claude.'
+    do { $selection = Read-Host 'Choose setup [1/2]' } until ($null -eq $selection -or $selection -in '','1','2')
+    if ($selection -ne '2') { return }
+    $pythonUrl = 'https://www.python.org/ftp/python/3.15.2/python-3.15.2-amd64.exe'
+    $packUrl = 'https://libertycity.net/files/gta-3/38239-gta3-hd-vehicles-tri-pack-iii.html'
+    Write-Host ''
+    Write-Host '  TRI-PACK III PREREQUISITES' -ForegroundColor Cyan
+    do {
+        $python = Find-PCVRLibertyPython $PreferredPython
+        if ($python) { break }
+        Write-Host '  Python 3.11 or newer is required for Tri-Pack III.' -ForegroundColor Yellow
+        Write-Host '  [R] Search again   [V] VR only   [P] Open Python download'
+        $answer = Read-Host 'Choose an action or paste the path to python.exe'
+        if ($null -eq $answer -or $answer -in '','V') { return }
+        if ($answer -eq 'P') {
+            try { Start-Process $pythonUrl -ErrorAction Stop } catch { Write-Host ('  Open this link in your browser: '+$pythonUrl) }
+        } elseif ($answer -ne 'R') {
+            $PreferredPython = ConvertTo-PCVRCanonicalUserPath $answer
+        }
+    } while ($true)
+    Write-Host ('  [OK] Python 3.11+ found: '+$python) -ForegroundColor Green
+
+    $downloads = Get-PCVRDownloadsFolder
+    do {
+        $archive = if ($downloads) {
+            Get-ChildItem -LiteralPath $downloads -File -Filter '*.rar' -ErrorAction SilentlyContinue |
+                Where-Object Name -Match '(?i)tri[ -]*pack[ -]*iii' |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+        if ($archive) { break }
+        Write-Host '  No Tri-Pack III RAR was found in Downloads.' -ForegroundColor Yellow
+        if ($downloads) { Write-Host ('  Searched: '+$downloads) -ForegroundColor Cyan }
+        Write-Host '  [R] Search Downloads again   [V] VR only   [T] Open Tri-Pack page'
+        $answer = Read-Host 'Choose an action or drag/paste the Tri-Pack III RAR'
+        if ($null -eq $answer -or $answer -in '','V') { return }
+        if ($answer -eq 'T') {
+            try { Start-Process $packUrl -ErrorAction Stop } catch { Write-Host ('  Open this link in your browser: '+$packUrl) }
+        } elseif ($answer -ne 'R') {
+            $candidate = ConvertTo-PCVRCanonicalUserPath $answer
+            if ([IO.File]::Exists($candidate) -and [IO.Path]::GetExtension($candidate) -ieq '.rar') {
+                $archive = $candidate
+                break
+            }
+            Write-Host '  Select the downloaded Tri-Pack III .rar file.' -ForegroundColor Yellow
+        }
+    } while ($true)
+    Write-Host ('  [OK] Tri-Pack III archive found: '+$archive) -ForegroundColor Green
+    return @{Python=$python;Archive=$archive}
 }
 
 function global:Invoke-PCVRTEW2Publisher($Profile,[string]$Root,[string]$Work,[switch]$Uninstall) {
@@ -292,33 +382,122 @@ function global:Invoke-PCVRTEW2Publisher($Profile,[string]$Root,[string]$Work,[s
     return $version
 }
 
-function global:Install-PCVRLiberty($Profile,[string]$Stage,[string]$Root,[string]$Work) {
-    $kit=Join-Path $Root 'Kit';Install-PCVRLatePayload $Profile $Stage $kit
+function global:Install-PCVRLiberty($Profile,[string]$Stage,[string]$Root,[string]$Work,[string]$PortableDestination) {
+    $kit=Join-Path $Root 'Kit'
     $settings=Join-Path $Root 'PublisherSettings';[void][IO.Directory]::CreateDirectory($settings)
     $file=Join-Path $settings 'settings.json'
-    if(-not [IO.File]::Exists($file)){
-        $s=@{Version=1;Repository=$kit;Workplace=(Join-Path $Root 'Workplace');PcvrInstallDirectory=(Join-Path $Root 'Player\app');PcvrDataDirectory=(Join-Path $Root 'Player\data');PcvrUserDirectory=(Join-Path $Root 'Player\user');AllowToolDownloads=$true}
-        $original=Get-PCVRRememberedGameFolder -GameId $Profile.Id -StateNames @('base_game_path') -ProbeFiles @('data\gta3.dat','models\gta3.img')
-        if($original){$s.GameDirectory=$original}
-        [IO.File]::WriteAllText($file,($s|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+    $s=@{Version=1;Repository=$kit;Workplace=(Join-Path $Root 'Workplace');PcvrInstallDirectory=(Join-Path $Root 'Player\app');PcvrDataDirectory=(Join-Path $Root 'Player\data');PcvrUserDirectory=(Join-Path $Root 'Player\user');AllowToolDownloads=$true}
+    if ([IO.File]::Exists($file)) {
+        foreach ($prop in ([IO.File]::ReadAllText($file)|ConvertFrom-Json).PSObject.Properties) { $s[$prop.Name] = $prop.Value }
     }
-    Write-Host '  Select Windows PCVR (not Quest), choose your own GTA III PC folder or supported Xbox ISO, then Install.'
-    Write-Host '  The PCVR kit contains prebuilt binaries. No Android SDK or compiler is needed.'
-    Write-Host '  Keep separate app, prepared-data and save folders. Close Setup after successful installation.'
+    $s.Repository = $kit
+    $original=Get-PCVRRememberedGameFolder -GameId $Profile.Id -StateNames @('user_located','base_game_path') -ProbeFiles @('data\gta3.dat','models\gta3.img')
+    if (-not $original) {
+        $steam = Find-SteamGameFolder -AppId $Profile.SteamId -SteamFolderNames @($Profile.SteamFolder) -ProbeExe $Profile.GameExe -HubGameId $Profile.Id
+        if (Test-PublisherVRGame @{Base=$Profile.BaseGameProofFiles} $steam) { $original = $steam }
+    }
+    if (-not $original -and (Test-PublisherVRGame @{Base=$Profile.BaseGameProofFiles} $s.GameDirectory)) { $original=$s.GameDirectory }
+    if ($original) { $s.GameDirectory=$original }
+    $triPack = Read-PCVRLibertyTriPack $s.Python
+    if ($triPack) { $s.Python=$triPack.Python }
+    [IO.File]::WriteAllText($file,($s|ConvertTo-Json -Depth 20),[Text.UTF8Encoding]::new($false))
+    $map = Join-Path $Root 'pcvrhub-liberty-launch.json'
+    if (-not $PortableDestination -and [IO.File]::Exists($map)) {
+        try { $PortableDestination=([IO.File]::ReadAllText($map)|ConvertFrom-Json).PortableRoot } catch { Write-Verbose $_.Exception.Message }
+    }
+    if (-not $PortableDestination) {
+        $PortableDestination = 'C:\LCVRBuild-PCVR'
+        # A previous Hub build could leave a successful publisher install unregistered.
+        $latest = Get-ChildItem -LiteralPath (Join-Path $settings 'logs') -File -Filter 'setup-*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+        if ($latest) {
+            $past = Get-PCVRLibertyPublisherDestination @($latest)
+            if ($past -and [IO.File]::Exists((Join-Path $past 'app\.portable-pcvr'))) { $PortableDestination=$past }
+        }
+    }
+    Write-Host '  Preparing the publisher setup files...' -ForegroundColor Gray
+    Install-PCVRLatePayload $Profile $Stage $kit
+
+    Write-Host ''
+    Write-Host '  MANUAL STEPS IN LIBERTY CITY VR SETUP  ' -ForegroundColor Black -BackgroundColor Yellow
+    Write-Host ''
+    Write-Host '  1. Select Windows PCVR' -ForegroundColor Yellow
+    Write-Host '     Set Install folder to the VR destination:'
+    Write-Host ('     '+$PortableDestination) -ForegroundColor Cyan
+    if ($triPack) {
+        Write-Host '     Tick Install Tri-Pack III.'
+    } else {
+        Write-Host '     Leave Install Tri-Pack III unticked.'
+    }
+
+    Write-Host ''
+    Write-Host '  2. Open Your game files and select PC copy' -ForegroundColor Yellow
+    Write-Host '     Choose the original GTA III folder with data, models and audio.'
+    if ($original) { Write-Host ('     '+$original) -ForegroundColor Cyan }
+    Write-Host '     Copy from an existing installation is for moving a VR install.' -ForegroundColor DarkGray
+    if ($triPack) {
+        Write-Host ''
+        Write-Host '  3. Open Setup help and select the Tri-Pack III archive' -ForegroundColor Yellow
+        Write-Host '     Use this Tri-Pack III archive:'
+        Write-Host ('     '+$triPack.Archive) -ForegroundColor Cyan
+        Write-Host '     If needed, set Tool locations > Python 3 executable to:'
+        Write-Host ('     '+$triPack.Python) -ForegroundColor Cyan
+        $installStep = 4
+    } else {
+        Write-Host '     VR only can also import a supported original Xbox ISO.' -ForegroundColor DarkGray
+        $installStep = 3
+    }
+
+    Write-Host ''
+    Write-Host ('  '+$installStep+'. Install and close Setup') -ForegroundColor Yellow
+    Write-Host '     Wait for Setup to confirm installation before closing it.'
+    Write-Host ''
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open Liberty City VR Setup...')
+    if ($original) {
+        try { Set-Clipboard -Value $original -DeferManualFallback -ErrorAction Stop } catch { Write-Verbose $_.Exception.Message }
+        if ($global:PCVRLastClipboardWriteSucceeded) { Write-Host '  GTA III folder copied. In PC copy > Choose folder, focus the address bar, then paste with Ctrl+V.' }
+    }
+    $logs = Join-Path $settings 'logs'
+    $oldLogs = @(Get-ChildItem -LiteralPath $logs -File -Filter 'setup-*.log' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+    $portableKit = [IO.File]::Exists((Join-Path $kit 'PCVR\win-x64\app\libertyvr-engine-classic.dll'))
+    $previousWrite = $null
+    if (-not $portableKit) {
+        $previous = try { Get-PCVRLibertyLayout $Root } catch { $null }
+        if ($previous) { $previousWrite = [IO.File]::GetLastWriteTimeUtc((Join-Path $previous.App 'libertyvr-game.exe')) }
+    }
     $old=$env:LCVR_SETTINGS_DIR
     try{$env:LCVR_SETTINGS_DIR=$settings;Invoke-PCVRLateProgram -App (Join-Path $kit 'Setup\LibertySetup.exe') -WorkingDirectory $kit -LogDirectory $Work}
     finally{$env:LCVR_SETTINGS_DIR=$old}
-    $layout=Get-PCVRLibertyLayout $Root
+    $newLogs = @(Get-ChildItem -LiteralPath $logs -File -Filter 'setup-*.log' -ErrorAction SilentlyContinue | Where-Object Name -NotIn $oldLogs)
+    $destination = Get-PCVRLibertyPublisherDestination $newLogs
+    if ($destination) {
+        $layout=Get-PCVRLibertyLayout $Root $destination
+    } elseif ($portableKit) {
+        throw 'Setup closed without confirming a Windows PCVR installation. Finish Install in the publisher window and check its setup log.'
+    } else {
+        $layout=Get-PCVRLibertyLayout $Root
+        if ($previousWrite -and [IO.File]::GetLastWriteTimeUtc((Join-Path $layout.App 'libertyvr-game.exe')) -eq $previousWrite) { throw 'Setup closed before completing the Windows PCVR installation.' }
+    }
+    Write-Host ('  [OK] Publisher installed Windows PCVR in: '+$(if($destination){$destination}else{$layout.App})) -ForegroundColor Green
     $runtimeManifest=Join-Path $layout.App '.pcvrhub_liberty-city-vr_ownership.csv'
     $runtimeRoot=ConvertTo-PCVRLateFileSystemPath $layout.App
-    @(Get-ChildItem -LiteralPath $runtimeRoot -File -Recurse|Where-Object {$_.Name -notmatch '^[.]pcvrhub' -and $_.Extension -notin @('.ini','.cfg','.log')}|ForEach-Object {
+    @(Get-ChildItem -LiteralPath $runtimeRoot -File -Recurse|Where-Object {$_.Name -notmatch '^[.]pcvrhub' -and $_.Name -ne '.portable-pcvr' -and $_.Extension -notin @('.ini','.cfg','.log')}|ForEach-Object {
         [pscustomobject]@{RelativePath=$_.FullName.Substring($runtimeRoot.Length+1);HadOriginal=$false;InstalledSha256=(Get-PCVRLateFileHash $_.FullName)}
     })|Export-Csv -LiteralPath $runtimeManifest -NoTypeInformation -Encoding UTF8
     [IO.File]::WriteAllText((Join-Path $Root 'pcvrhub-liberty-launch.json'),($layout|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LibertyCityVRLaunch.ps1') -Destination (Join-Path $Root 'LibertyCityVRLaunch.ps1') -Force
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LibertyCityVRProof.ps1') -Destination (Join-Path $Root 'LibertyCityVRProof.ps1') -Force
     [IO.File]::WriteAllText((Join-Path $Root 'PLAY-LIBERTY-CITY-VR.cmd'),'@echo off'+"`r`n"+'powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0LibertyCityVRLaunch.ps1"'+"`r`n"+'exit /b %errorlevel%'+"`r`n",[Text.UTF8Encoding]::new($false))
+}
+
+function global:Get-PCVRLibertyPublisherDestination([IO.FileInfo[]]$Logs) {
+    foreach ($log in $Logs | Sort-Object LastWriteTimeUtc -Descending) {
+        foreach ($line in [IO.File]::ReadAllLines($log.FullName)) {
+            if ($line -match '^PCVR installed: (.+)$') {
+                $path = $Matches[1].Trim()
+                if ($path -match '^(?:[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+\\)' -and [IO.Directory]::Exists($path)) { return [IO.Path]::GetFullPath($path) }
+            }
+        }
+    }
 }
 
 function global:Invoke-PCVRLateNovemberSetup {
@@ -328,10 +507,12 @@ function global:Invoke-PCVRLateNovemberSetup {
     while($true){
         $work=$null;$report=$null
         try{
-            Write-Host ('  '+$profile.Title+' - '+$profile.Author) -ForegroundColor Cyan
+            if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $profile.Title }
+            Write-Host ('  VR mod by '+$profile.Author) -ForegroundColor Gray
             Write-Host ('  '+$profile.Notice)
             Show-AntivirusNotice -Compact
             if($profile.StandaloneVR){
+                $libertyDestination = ''
                 if($Id -eq 'liberty-city-vr' -and -not $GameDir){
                     $manual=Get-PCVRRecoveryInput
                     if($manual -and ([IO.File]::Exists($manual) -or [IO.Directory]::Exists($manual))){
@@ -346,11 +527,26 @@ function global:Invoke-PCVRLateNovemberSetup {
                     [void](Save-HubRememberedGameFolder -GameId $Id -Title $profile.Title -GameDir $GameDir -ProbeFiles @('data\gta3.dat','models\gta3.img') -StateName 'base_game_path' -UserSelected)
                     $GameDir=''
                 }
+                if($Id -eq 'liberty-city-vr' -and $GameDir -and -not $Uninstall -and
+                    [IO.File]::Exists((Join-Path $GameDir 'app\.portable-pcvr')) -and
+                    -not [IO.File]::Exists((Join-Path $GameDir 'pcvrhub-liberty-launch.json'))){
+                    $libertyDestination=$GameDir
+                    $GameDir=''
+                }
                 $saved=Get-PCVRRememberedGameFolder -GameId $Id -ProbeFiles @($profile.LaunchExe)
+                if (-not $saved -and $Id -eq 'liberty-city-vr') {
+                    $receipt = Join-Path $InstallerFolder '.installed_path'
+                    if ([IO.File]::Exists($receipt)) {
+                        $recorded = [IO.File]::ReadAllText($receipt).Trim()
+                        if ($recorded -and (Test-PCVRLibertyRuntime $recorded)) { $saved = $recorded }
+                    }
+                }
                 $root=if($GameDir){ConvertTo-PCVRCanonicalUserPath $GameDir}elseif($saved){$saved}else{Join-Path $env:LOCALAPPDATA ('PCVR Mods Installer Hub\'+$profile.ArchivePortableFolder)}
-                Write-Host ('  VR program folder: '+$root)
                 if(-not $Uninstall -and -not $GameDir -and -not $saved){
-                    $answer=Read-Host 'Press Enter to use this folder, or paste a different dedicated destination (Q cancels)'
+                    $label=if($Id -eq 'liberty-city-vr'){'Hub integration folder'}else{'VR installation folder'}
+                    Write-Host ('  Suggested '+$label+': '+$root)
+                    $question=if($Id -eq 'liberty-city-vr'){'Press Enter to use this Hub folder. The VR game destination is selected in publisher Setup (Q cancels)'}else{'Press Enter to use this folder, or paste a different dedicated destination (Q cancels)'}
+                    $answer=Read-Host $question
                     if($null -eq $answer -or $answer.Trim() -ieq 'Q'){throw 'Setup cancelled.'}
                     if($answer.Trim()){$root=ConvertTo-PCVRCanonicalUserPath $answer}
                 }
@@ -360,10 +556,16 @@ function global:Invoke-PCVRLateNovemberSetup {
                 [void](Save-HubRememberedGameFolder -GameId $Id -Title $profile.Title -GameDir $root -ProbeFiles $profile.BaseGameProofFiles -UserSelected)
             }
             if(-not [IO.Path]::IsPathRooted($root)){throw 'Choose an absolute writable installation folder.'}
+            if (-not $Uninstall) {
+                $label=if($Id -eq 'liberty-city-vr'){'Hub integration folder'}else{'Installation folder'}
+                Write-Host ('  '+$label+': '+$root) -ForegroundColor Cyan
+            }
             if(Get-Process -Name @([IO.Path]::GetFileNameWithoutExtension($profile.LaunchExe),[IO.Path]::GetFileNameWithoutExtension($profile.GameExe)) -ErrorAction SilentlyContinue){throw 'Close the game and its VR launcher before continuing.'}
             $work=New-PCVRInstallerTempSession -BasePath ([IO.Path]::GetTempPath())
-            $report=Start-PCVRInstallerTestReport -InstallerId $Id -GameTitle $profile.Title -ModName $profile.Mod -InstallerFolder $InstallerFolder
-            Add-PCVRInstallerTestReportTarget -Session $report -Path $root -GameDir $root -Route 'Default'
+            if ($profile.UntestedInstaller) {
+                $report=Start-PCVRInstallerTestReport -InstallerId $Id -GameTitle $profile.Title -ModName $profile.Mod -InstallerFolder $InstallerFolder
+                Add-PCVRInstallerTestReportTarget -Session $report -Path $root -GameDir $root -Route 'Default'
+            }
             [void](Wait-PCVRExplicitEnter -Message $(if($Uninstall){'Press Enter to remove this VR integration; original game data and saves are kept...'}else{'Press Enter to download or use the current official publisher package...'}))
             if($Id -eq 'the-evil-within-2-vr'){
                 $version=Invoke-PCVRTEW2Publisher $profile $root $work -Uninstall:$Uninstall
@@ -402,7 +604,7 @@ function global:Invoke-PCVRLateNovemberSetup {
                         Install-PCVRLatePayload $profile $stage $root
                         Write-Host '  On first Play in Dark Project VR, choose Thief Gold. The launcher applies its NewDark configuration.'
                     }
-                    'liberty-city-vr'{Install-PCVRLiberty $profile $stage $root $work}
+                    'liberty-city-vr'{Install-PCVRLiberty $profile $stage $root $work $libertyDestination}
                 }
                 $version=if($Id -eq 'blood-dragon-vr' -and -not $Uninstall){Get-PCVRBloodDragonVersion $root}else{$archive.Tag}
             }
@@ -426,8 +628,11 @@ function global:Invoke-PCVRLateNovemberSetup {
                 [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $root -Version $version -Route 'Default' -InstalledPathReceiptPaths @((Join-Path $InstallerFolder '.installed_path')) -InstalledVersionReceiptPaths @((Join-Path $InstallerFolder '.installed_version')))
                 Write-Host ('  [OK] '+$profile.Title+' '+$version+' installed. Use Start in VR in the Hub.') -ForegroundColor Green
             }
-            $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $version
-            Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+            if ($report) {
+                $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $version
+                Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+            }
+            Write-Host ''
             Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta
             [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
             return

@@ -118,6 +118,13 @@ $env:PCVR_HUB_REPORT_WRITTEN = ''
 $sessionFailure = ''
 $exitForReport = 1
 $testReportModule = Join-Path $wrapperDir 'Modules\InstallerTestReport.ps1'
+$showStartupLog = $false
+if ($GameId -and [IO.File]::Exists($testReportModule)) {
+    try {
+        . $testReportModule
+        $showStartupLog = Test-PCVRUntestedInstaller -InstallerId $GameId
+    } catch { Write-Verbose $_.Exception.Message }
+}
 
 function Save-WrapperTestReport {
     param([string]$Outcome,[string]$Message)
@@ -207,7 +214,7 @@ if ($publishedStatusPath) {
 }
 $recoveryModule = Join-Path (Split-Path -Parent $PSCommandPath) 'Modules\InstallerRecovery.ps1'
 if (-not (Test-Path -LiteralPath $recoveryModule -PathType Leaf)) {
-    if ($log) { Write-Host "  Installer log: $log" -ForegroundColor Gray }
+    if ($log -and $showStartupLog) { Write-Host "  Installer log: $log" -ForegroundColor Gray }
     throw "Universal installer recovery module is missing: $recoveryModule"
 }
 . $recoveryModule
@@ -295,7 +302,7 @@ if ($installerTempNote) {
 if ($installerAttempt -gt 1 -and -not $LogPath) {
     $log = New-InstallerLog -Attempt $installerAttempt
 }
-if ($log) { Write-Host "  Installer log: $log" -ForegroundColor Gray }
+if ($log -and $showStartupLog) { Write-Host "  Installer log: $log" -ForegroundColor Gray }
 Write-InstallerLogLine "[WRAPPER] Attempt $installerAttempt"
 $logPrefix = if ($log) { try { [IO.File]::ReadAllText($log) } catch { '' } } else { '' }
 
@@ -688,6 +695,7 @@ function Invoke-InstallerCoreRunspace {
         [void]$capture.Add(('[WRAPPER] Core state={0}; exit={1}; hadErrors={2}; invocationSucceeded={3}' -f $state,$(if($hasNumericExit){$numericExit}else{'none'}),$pipeline.HadErrors,$callSucceeded))
         return [pscustomobject]@{
             Success = $success
+            Cancelled = $runspace.SessionStateProxy.GetVariable('PCVRInstallerCancelled') -eq $true
             ExitCode = $(if ($hasNumericExit -and (-not $callSucceeded -or $numericExit -eq 0)) { $numericExit } else { $null })
             State = $state
             Failure = $(if ($invokeFailure) { $invokeFailure } elseif ($pipeline.Streams.Error.Count) { $pipeline.Streams.Error[$pipeline.Streams.Error.Count - 1] })
@@ -744,7 +752,7 @@ try {
     if ($coreScript -and (Test-Path -LiteralPath $coreScript -PathType Leaf)) {
         $coreResult = Invoke-InstallerCoreRunspace -Path $coreScript -Arguments $coreArgs -TranscriptPath $log
         Save-InstallerCoreCapture -Result $coreResult
-        if ($coreResult.ExitCode -eq 75) {
+        if ($coreResult.Cancelled -or $coreResult.ExitCode -eq 75) {
             $wrapperExitCode = 75
             break InstallerRun
         }

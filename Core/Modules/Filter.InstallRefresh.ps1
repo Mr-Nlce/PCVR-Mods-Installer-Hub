@@ -191,6 +191,10 @@ function global:Get-PostInstallDetectionSnapshot {
         $recordedPath = $postTwoProbe.ARoot
         $baseGamePresent = $true
     }
+    if ((-not $baseGamePresent -or -not $recordedPath) -and $Game.TrilexSlot -eq 'B' -and $postTwoProbe.BPresent -and $postTwoProbe.BRoot) {
+        $recordedPath = $postTwoProbe.BRoot
+        $baseGamePresent = $true
+    }
     if ($Game.TwoModsSeparateBaseGame) {
         # A publisher launcher is in its own folder. It never proves that the
         # licensed retail executable still exists, including immediately
@@ -310,6 +314,9 @@ function global:Apply-PostInstallDetectionSnapshot {
     try {
         if ($global:currentDetailGame -and $global:currentDetailGame.Title -in $changedTitles -and $global:discoverDetail.Visibility -eq [System.Windows.Visibility]::Visible) { Show-DiscoverDetail -Game $global:currentDetailGame }
     } catch {}
+    if ($Snapshot.ConfirmedInstallerSuccess -and ($Snapshot.Game.DoomVrLaunchers -or $Snapshot.Game.PostInstallRefreshIds) -and $global:window -and $global:window.Dispatcher) {
+        Start-InstalledGamesScan -AfterInstaller
+    }
 }
 
 function global:Invoke-PostInstallRefresh {

@@ -290,6 +290,30 @@ function global:Resolve-ProvenGameRoot {
         (Test-BaseGameInstallProof -Game $Game -Root $Root)) { return $Root }
 }
 
+function global:Test-ScanSteamAppRegistration {
+    param($Game, [string]$Root)
+    $path = [regex]::Match($Root, '(?i)^(.+?)[\\/]steamapps[\\/]common[\\/]([^\\/]+)(?:[\\/]|$)')
+    if (-not $path.Success) { return $true }
+
+    $id = [string]$Game.SteamId
+    if ($id -match '^\d+$') {
+        $manifest = Join-HubPathLexical $path.Groups[1].Value "steamapps/appmanifest_$id.acf"
+        try {
+            $body = [IO.File]::ReadAllText($manifest)
+            $registeredId = [regex]::Match($body, '(?m)^\s*"appid"\s+"(\d+)"').Groups[1].Value
+            $installFolder = [regex]::Match($body, '(?m)^\s*"installdir"\s+"([^"\r\n]*)"').Groups[1].Value
+            $flags = [regex]::Match($body, '(?m)^\s*"StateFlags"\s+"(\d+)"').Groups[1].Value
+            [uint32]$state = 0
+            if ($registeredId -eq $id -and $path.Groups[2].Value -ieq $installFolder -and
+                [uint32]::TryParse($flags, [ref]$state) -and ($state -band 4)) { return $true }
+        } catch { <# Missing or unreadable Steam registration. #> }
+    }
+    # The independent VR launcher can remain usable after Steam unregisters
+    # the expansion. Require its existing runtime proof to keep that route.
+    return ($Game.ModFile -and [IO.File]::Exists((Join-HubPathLexical $Root ([string]$Game.ModFile))) -and
+        (Test-VrInstallEvidenceContract -Game $Game -Root $Root))
+}
+
 function global:Test-BaseGameInstallProof {
     param($Game, [string]$Root, [switch]$Uncached)
     if(-not $Uncached -and $Game -and $Root -and $global:HubScanEvidenceCache){
@@ -306,7 +330,8 @@ function global:Test-BaseGameInstallProof {
     # must never establish that any original game is installed.
     if ($Game.OriginalProofKind -eq 'ExternalTool') { return $false }
     if ($Game.OriginalGameProofSets) {
-        return Test-PCVRGameInstallProof -Root $Root -FileSets $Game.OriginalGameProofSets -MinimumBytes ([long]$Game.BaseGameProofMinBytes)
+        return ((Test-PCVRGameInstallProof -Root $Root -FileSets $Game.OriginalGameProofSets -MinimumBytes ([long]$Game.BaseGameProofMinBytes)) -and
+            (-not $Game.RequireSteamAppRegistration -or (Test-ScanSteamAppRegistration -Game $Game -Root $Root)))
     }
 
 
@@ -352,7 +377,8 @@ function global:Test-BaseGameInstallProof {
 
     [int64]$minimum = 0
     try { if ($Game.BaseGameProofMinBytes) { $minimum = [int64]$Game.BaseGameProofMinBytes } } catch {}
-    return ($minimum -le 0 -or $matchedBytes -ge $minimum)
+    return (($minimum -le 0 -or $matchedBytes -ge $minimum) -and
+        (-not $Game.RequireSteamAppRegistration -or (Test-ScanSteamAppRegistration -Game $Game -Root $Root)))
 }
 
 # ---------------------------------------------------------------
@@ -1045,6 +1071,19 @@ function global:Get-TwoModsPresence {
                     }
                 }
             }
+            if ($Game.Id -eq 'cloudpunk-vr') {
+                $probe = [string]$definition.ProbeFile
+                $files = @($probe) + @($definition.RequiredGroups)
+                $runtime = @{ Id=$Game.Id; ModFile=$probe; VrInstallEvidence=$files; _ExternalVrProbe=$true }
+                $presentHere = Test-VrInstallEvidenceContract -Game $runtime -Root $root -Strict
+                if (-not $presentHere -and $definition.Slot -eq 'A' -and $externalAtRoot -and
+                    -not [IO.File]::Exists((Join-Path $root $Game.ModBProbeFile))) {
+                    # Astienth also supports a uniquely located mod-manager
+                    # plugin or an explicit Doorstop preloader in another root.
+                    $managed = Get-LocatedExternalVrContract -Game $runtime -Root $root -Requested
+                    $presentHere = $managed -and (Test-VrInstallEvidenceContract -Game $managed -Root $root -Strict)
+                }
+            }
             if ($presentHere -and $definition.Slot -eq 'A' -and $Game.Id -match '^mass-effect-([123])-le-vr$') {
                 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'MassEffect1VR\MEVR-State.ps1')
                 $presentHere = [bool](Get-MEVRInstalledVersion $root ([int]$Matches[1]))
@@ -1450,7 +1489,7 @@ function global:Get-DualModePresence {
 
     $depotDir = $null
     if ($Game.DepotPath) {
-        foreach ($cand in (Get-DepotCandidatePaths -Game $Game)) {
+        foreach ($cand in (Get-DepotCandidatePaths -Game $Game -Libs $Libs)) {
             if (@($Game.DepotForbiddenFiles | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $cand ([string]$_)) -PathType Leaf) }).Count) { continue }
             if ((& $rootHasVr $cand $depotRelList $depotRequiredList @($Game.DepotBaseGameProofFiles) $false 'Confirmed') -and
                 (Test-DepotPinnedReceiptContract -Game $Game -Root $cand)) { $depotDir = $cand }

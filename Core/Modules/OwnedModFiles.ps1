@@ -54,6 +54,7 @@ function global:Install-OwnedModPayload {
         [switch]$ReconcileIdenticalOwnedFiles,
         # The caller has scoped the payload to its dedicated runtime files.
         [switch]$NoOriginalBackup,
+        [string]$FirstRelativePath,
         [string]$ProgressLabel = ''
     )
     $manifest = ConvertTo-PCVROwnedIOPath (Join-Path $GameRoot ".pcvrhub_${Identity}_ownership.csv")
@@ -75,6 +76,11 @@ function global:Install-OwnedModPayload {
     $sourceIoRoot = ConvertTo-PCVROwnedIOPath $SourceRoot -Force
     $sourceFiles = @(Get-ChildItem -LiteralPath $sourceIoRoot -Recurse -File -ErrorAction Stop)
     $sourceBase=[IO.Path]::GetFullPath($sourceIoRoot).TrimEnd([char[]]"\/")
+    if ($FirstRelativePath) {
+        $firstFile = [IO.Path]::Combine($sourceBase, (Assert-PCVROwnedRelativePath -Relative $FirstRelativePath))
+        $sourceFiles = @($sourceFiles | Where-Object FullName -EQ $firstFile) +
+            @($sourceFiles | Where-Object FullName -NE $firstFile)
+    }
     $progressIndex = 0
     try {
       foreach ($file in $sourceFiles) {

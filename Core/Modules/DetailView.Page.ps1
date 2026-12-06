@@ -742,7 +742,7 @@ function global:Show-DiscoverDetail {
         Add-HoverScale -Element $vrPill -Scale 1.08
     }
 
-    $famName = Get-ModFamily -Game $Game -IsExternal $false
+    $famName = [string]$Game.TilePill
     $famBg  = ConvertTo-MediaColor "#16161a"
     $famPillColor = [System.Windows.Media.Color]::FromRgb(
         [byte]([Math]::Round($famAcc.R*0.18 + $famBg.R*0.82)),
@@ -766,8 +766,10 @@ function global:Show-DiscoverDetail {
     ))
     $famTxt2.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
     $famPill2.Child = $famTxt2
-    $titleRow.Children.Add($famPill2) | Out-Null
-    Add-HoverScale -Element $famPill2 -Scale 1.08
+    if ($famName) {
+        $titleRow.Children.Add($famPill2) | Out-Null
+        Add-HoverScale -Element $famPill2 -Scale 1.08
+    }
 
     # Controls pill (Motion Controls / Gamepad VR / Motion + Gamepad)
     # sits next to the family pill - same row, no extra vertical
@@ -2807,7 +2809,7 @@ function global:Show-DiscoverDetail {
         $variant = @(@($ownGames) + @($ownGamesGP) + @($externalGames) | Where-Object Id -eq $Game.InstallerChildId)[0]
         if ($variant -and $variant.InstallerParentId -eq $Game.Id) {
             $variantLink = [System.Windows.Controls.Button]::new()
-            $variantLink.Content = $variant.Author + ' — Setup and launch'
+            $variantLink.Content = if ($variant.Bat -like 'LukeRossVR*') {'Option 2 - R.E.A.L. VR'} else {$variant.Author + ' — Setup and launch'}
             $variantLink.Tag = $variant
             $variantLink.Margin = [System.Windows.Thickness]::new(0,0,10,0)
             $variantLink.Add_Click({ param($sender, $eventArgs) Show-DiscoverDetail -Game $sender.Tag })
@@ -3473,7 +3475,7 @@ function global:Show-DiscoverDetail {
     $fvSt2 = $global:gameStateMap[$Game.Title]
     $flatSlotAvailable = -not $Game.FlatVRRootSlot -or [bool](Get-AlternativeModValue $fvSt2 ('Mod'+[string]$Game.FlatVRRootSlot+'Present'))
     if ($Game.FlatVRRootRoute -eq 'Current' -and -not $fvSt2.CurrentPresent) { $flatSlotAvailable=$false }
-    if ((($Game.ModFile -and ($Game.ModFile -match 'BepInEx')) -or $Game.FlatVREnabled -or $Game.FlatVRIniFile -or $Game.FlatVRPublisherLauncher -or ($Game.Bat -and ($Game.Bat -match 'LukeRossVR'))) -and $fvSt2 -and $flatSlotAvailable -and ($fvSt2.Tag -in @("vrinstalled","vrupdate"))) {
+    if ((($Game.ModFile -and ($Game.ModFile -match 'BepInEx')) -or $Game.FlatVREnabled -or $Game.FlatVRIniFile -or $Game.FlatVRPublisherLauncher -or $Game.FlatVRSwap -or $Game.FlatVRSteamFlatLaunch -or ($Game.Bat -and ($Game.Bat -match 'LukeRossVR'))) -and $fvSt2 -and $flatSlotAvailable -and ($fvSt2.Tag -in @("vrinstalled","vrupdate"))) {
         $flatBtn = New-FlatVRToggleButton -Game $Game -AccentHex $accentHex
         $flatBtn.Margin = [System.Windows.Thickness]::new(8, 0, 0, 0)
         Add-StandardHover -Border $flatBtn

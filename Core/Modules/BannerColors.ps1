@@ -474,4 +474,18 @@ $global:BannerColorMap = @{
     'steam:1262560' = '#a15d58'  # red city silhouette
     'steam:387290' = '#985583'  # violet forest against the sunset
     'steam:1687950' = '#ad3547'  # red framing on the left
+
+    # Use the established catalogue palette for these game banners.
+    'steam:2630' = '#c3ae76'  # Call of Duty 2
+    'steam:2124120' = '#d8b558'  # SULFUR
+    'steam:1449280' = '#80eb9e'  # Ghostbusters Remastered
+    'steam:598980' = '#ed8eee'  # The Coin Game
+    'steam:2827200' = '#8ac9a4'  # MIMESIS
+    'name:ColinMcRaeRally2VR' = '#f0bc63'
+    'steam:242050' = '#d2af79'  # Assassin's Creed IV Black Flag
+    'steam:20920' = '#dfa36e'  # The Witcher 2
+    'steam:367500' = '#dc905d'  # Dragon's Dogma: Dark Arisen
+    'steam:2523720' = '#d86b5f'  # Gears of War: Reloaded
+    'steam:1041720' = '#c594e5'  # Kingdoms of Amalur: Re-Reckoning
+    'steam:881020' = '#83cce6'  # Granblue Fantasy: Relink
 }

@@ -138,5 +138,6 @@ foreach ($file in $trackFiles) {
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ""
 Write-Host "[OK] Community tracks installed. Racer PCVR binaries were not touched." -ForegroundColor Green
+Write-Host ''
 Write-Host "Now this is podracing. The bonus circuits just opened." -ForegroundColor Magenta
 Pause-User "Press Enter to exit..." | Out-Null

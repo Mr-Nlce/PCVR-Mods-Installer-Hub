@@ -18,9 +18,9 @@ $ErrorActionPreference = "Stop"
 # -------------------------------------------------------
 $CURRENT_AUTHOR   = "Blowntobytes"
 $CURRENT_PACKAGE  = "Resurrected_VRMod"
-$CURRENT_FALLBACK_VERSION = "1.1.2"
-$CURRENT_FALLBACK_URL = "https://github.com/Blowntobytes/RoR2VRMod/releases/download/v1.1.2/Blowntobytes-Resurrected_VRMod-1.1.2.zip"
-$CURRENT_FALLBACK_CDN_URL = "https://gcdn.thunderstore.io/live/repository/packages/Blowntobytes-Resurrected_VRMod-1.1.2.zip"
+$CURRENT_FALLBACK_VERSION = "1.1.3"
+$CURRENT_FALLBACK_URL = "https://github.com/Blowntobytes/RoR2VRMod/releases/download/v1.1.3/Blowntobytes-Resurrected_VRMod-1.1.3.zip"
+$CURRENT_FALLBACK_CDN_URL = "https://gcdn.thunderstore.io/live/repository/packages/Blowntobytes-Resurrected_VRMod-1.1.3.zip"
 
 # -------------------------------------------------------
 # Option 2 - last confirmed current pairing, frozen in its own depot.

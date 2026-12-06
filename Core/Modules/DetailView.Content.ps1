@@ -401,6 +401,29 @@ function global:Get-DetailReadmePairCardWidth {
     return [Math]::Max(260,[Math]::Min(500,($Available - 24) / 2))
 }
 
+function global:Split-DetailTroubleshooting {
+    param([string]$Body)
+    $label = ''
+    $buffer = [Collections.Generic.List[string]]::new()
+    $fence = ''
+    foreach ($line in ($Body -split '\r?\n')) {
+        if ($line -match '^ {0,3}(`{3,}|~{3,})(.*)$') {
+            $marker = $Matches[1]
+            if (-not $fence) { $fence = $marker }
+            elseif ($marker[0] -eq $fence[0] -and $marker.Length -ge $fence.Length -and -not $Matches[2].Trim()) {
+                $fence = ''
+            }
+        } elseif (-not $fence -and $line -match '^ {0,3}###[ \t]+(.+?)\s*$') {
+            [pscustomobject]@{ Heading = $label; Body = ($buffer -join "`n").Trim() }
+            $label = $Matches[1] -replace '[ \t]+#+$', ''
+            $buffer.Clear()
+            continue
+        }
+        $buffer.Add($line)
+    }
+    [pscustomobject]@{ Heading = $label; Body = ($buffer -join "`n").Trim() }
+}
+
 function global:New-DetailSection {
     param(
         [string]$Heading,
@@ -410,7 +433,8 @@ function global:New-DetailSection {
         $LinkSession = $null,
         $AppendChild = $null,
         [string]$ImageBaseDir = $null,
-        [switch]$PreserveSubheadings
+        [switch]$PreserveSubheadings,
+        [Windows.Controls.StackPanel]$BodyHost
     )
     if (-not $LinkSession) {
         $LinkSession = New-ReadmeLinkSession -Game $Game -Texts @($Heading, $Body) -BaseDir $ImageBaseDir
@@ -418,6 +442,14 @@ function global:New-DetailSection {
     $isRequirements = $Heading -match '^(?i:requirements|what you need)$'
     $isIntro = $Heading -match '^(?i:about the game|about this mod)$'
     $isLinkList = $Heading -match '^(?i:links(?: & support)?|resources?|discord discussion & support|support\b.*|donations?)$'
+    $symptoms = @()
+    if ($Heading -match '^(?i:troubleshooting|known issues(?: and troubleshooting)?)$') {
+        $parts = @(Split-DetailTroubleshooting $Body)
+        if ($parts.Count -gt 1) {
+            $Body = $parts[0].Body
+            $symptoms = @($parts | Select-Object -Skip 1 | Where-Object { $_.Body })
+        }
+    }
     # Markdown -> nice typography. Source is ASCII via [char]
     # escapes so the release audit stays clean. The actual
     # bold/code inline parsing happens in Set-TextBlockWithLinks
@@ -1077,52 +1109,56 @@ function global:New-DetailSection {
             if ($null -ne $global:DetailWidthBlocks) { $global:DetailWidthBlocks.Add($ptb) | Out-Null }
         }
     }
-    $box = New-Object System.Windows.Controls.Border
-    $box.CornerRadius = [System.Windows.CornerRadius]::new(6)
-    $box.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#13131a")
-    $box.BorderThickness = [System.Windows.Thickness]::new(1)
-    $box.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#222230")
-    $box.Padding = [System.Windows.Thickness]::new(14, 10, 14, 12)
-    $box.Margin = [System.Windows.Thickness]::new(0, 0, 0, 10)
-    $box.MaxWidth = $readmeMaxW + 28
-    $box.HorizontalAlignment = [System.Windows.HorizontalAlignment]::Left
-    $sectionWidth = [System.Windows.Data.Binding]::new('ActualWidth')
-    $sectionWidth.RelativeSource = [System.Windows.Data.RelativeSource]::new([System.Windows.Data.RelativeSourceMode]::FindAncestor, [System.Windows.Controls.Panel], 1)
-    [void]$box.SetBinding([System.Windows.FrameworkElement]::WidthProperty, $sectionWidth)
-    if ($isIntro) {
-        $box.Background = [System.Windows.Media.Brushes]::Transparent
-        $box.BorderThickness = [System.Windows.Thickness]::new(0)
-        $box.Padding = [System.Windows.Thickness]::new(2, 2, 2, 8)
-    }
+    if ($BodyHost) {
+        $stack = $BodyHost
+    } else {
+        $box = New-Object System.Windows.Controls.Border
+        $box.CornerRadius = [System.Windows.CornerRadius]::new(6)
+        $box.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#13131a")
+        $box.BorderThickness = [System.Windows.Thickness]::new(1)
+        $box.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#222230")
+        $box.Padding = [System.Windows.Thickness]::new(14, 10, 14, 12)
+        $box.Margin = [System.Windows.Thickness]::new(0, 0, 0, 10)
+        $box.MaxWidth = $readmeMaxW + 28
+        $box.HorizontalAlignment = [System.Windows.HorizontalAlignment]::Left
+        $sectionWidth = [System.Windows.Data.Binding]::new('ActualWidth')
+        $sectionWidth.RelativeSource = [System.Windows.Data.RelativeSource]::new([System.Windows.Data.RelativeSourceMode]::FindAncestor, [System.Windows.Controls.Panel], 1)
+        [void]$box.SetBinding([System.Windows.FrameworkElement]::WidthProperty, $sectionWidth)
+        if ($isIntro) {
+            $box.Background = [System.Windows.Media.Brushes]::Transparent
+            $box.BorderThickness = [System.Windows.Thickness]::new(0)
+            $box.Padding = [System.Windows.Thickness]::new(2, 2, 2, 8)
+        }
 
-    $stack = New-Object System.Windows.Controls.StackPanel
-    $box.Child = $stack
+        $stack = New-Object System.Windows.Controls.StackPanel
+        $box.Child = $stack
 
-    # Accent left bar in heading row
-    $headRow = New-Object System.Windows.Controls.StackPanel
-    $headRow.Orientation = [System.Windows.Controls.Orientation]::Horizontal
-    $headRow.Margin = [System.Windows.Thickness]::new(0, 0, 0, 6)
-    $bar = New-Object System.Windows.Controls.Border
-    $bar.Width = 3
-    $bar.CornerRadius = [System.Windows.CornerRadius]::new(2)
-    $bar.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($AccentHex)
-    $bar.Margin = [System.Windows.Thickness]::new(0, 1, 8, 1)
-    $headRow.Children.Add($bar) | Out-Null
+        # Accent left bar in heading row
+        $headRow = New-Object System.Windows.Controls.StackPanel
+        $headRow.Orientation = [System.Windows.Controls.Orientation]::Horizontal
+        $headRow.Margin = [System.Windows.Thickness]::new(0, 0, 0, 6)
+        $bar = New-Object System.Windows.Controls.Border
+        $bar.Width = 3
+        $bar.CornerRadius = [System.Windows.CornerRadius]::new(2)
+        $bar.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($AccentHex)
+        $bar.Margin = [System.Windows.Thickness]::new(0, 1, 8, 1)
+        $headRow.Children.Add($bar) | Out-Null
 
-    $h = New-Object System.Windows.Controls.TextBlock
-    Set-TextBlockWithLinks -TextBlock $h -Text $Heading -LinkSession $LinkSession -AccentHex $AccentHex -BaseFont $headFont
-    $h.FontSize = $headFont
-    $h.FontWeight = [System.Windows.FontWeights]::SemiBold
-    $h.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#f0f0f4")
-    $h.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
-    $headRow.Children.Add($h) | Out-Null
-    $stack.Children.Add($headRow) | Out-Null
-    # Register the heading so Apply-DetailSize can rescale it with
-    # the body. We tag it as a heading so the resizer knows to use
-    # font+1 rather than the plain body size.
-    if ($null -ne $global:DetailReadmeTextBlocks) {
-        $h.Tag = "heading"
-        $global:DetailReadmeTextBlocks.Add($h) | Out-Null
+        $h = New-Object System.Windows.Controls.TextBlock
+        Set-TextBlockWithLinks -TextBlock $h -Text $Heading -LinkSession $LinkSession -AccentHex $AccentHex -BaseFont $headFont
+        $h.FontSize = $headFont
+        $h.FontWeight = [System.Windows.FontWeights]::SemiBold
+        $h.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#f0f0f4")
+        $h.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
+        $headRow.Children.Add($h) | Out-Null
+        $stack.Children.Add($headRow) | Out-Null
+        # Register the heading so Apply-DetailSize can rescale it with
+        # the body. We tag it as a heading so the resizer knows to use
+        # font+1 rather than the plain body size.
+        if ($null -ne $global:DetailReadmeTextBlocks) {
+            $h.Tag = "heading"
+            $global:DetailReadmeTextBlocks.Add($h) | Out-Null
+        }
     }
 
     # Body rendering: split out markdown image syntax
@@ -1287,10 +1323,37 @@ function global:New-DetailSection {
 
     if ($resources.Count) { [void]$stack.Children.Add((New-DetailResourceCards -Links $resources -Font ([int]$rmCfg0.Font))) }
 
+    foreach ($symptom in $symptoms) {
+        $expander = [Windows.Controls.Expander]::new()
+        $expander.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#363642')
+        $expander.BorderThickness = [Windows.Thickness]::new(1)
+        $expander.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#1b1b25')
+        $expander.Margin = [Windows.Thickness]::new(0, 3, 0, 3)
+        $expander.HorizontalContentAlignment = 'Stretch'
+        $expander.Cursor = [Windows.Input.Cursors]::Hand
+        $label = [Windows.Controls.TextBlock]::new()
+        $label.Margin = [Windows.Thickness]::new(4, 4, 8, 4)
+        $label.TextWrapping = 'Wrap'
+        Set-TextBlockWithLinks -TextBlock $label -Text $symptom.Heading -LinkSession $LinkSession -AccentHex $AccentHex -BaseFont $rmCfg0.Font
+        $label.FontSize = $rmCfg0.Font
+        $label.FontWeight = [Windows.FontWeights]::SemiBold
+        $label.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#f0f0f4')
+        $expander.Header = $label
+        if ($null -ne $global:DetailReadmeTextBlocks) {
+            [void]$global:DetailReadmeTextBlocks.Add($label)
+        }
+        $content = [Windows.Controls.StackPanel]::new()
+        $content.Margin = [Windows.Thickness]::new(14, 4, 10, 4)
+        $content.Cursor = [Windows.Input.Cursors]::Arrow
+        New-DetailSection -Body $symptom.Body -AccentHex $AccentHex -Game $Game -LinkSession $LinkSession -ImageBaseDir $ImageBaseDir -BodyHost $content
+        $expander.Content = $content
+        [void]$stack.Children.Add($expander)
+    }
+
     if ($AppendChild) {
         $stack.Children.Add($AppendChild) | Out-Null
     }
 
-    return $box
+    if (-not $BodyHost) { return $box }
 }
 

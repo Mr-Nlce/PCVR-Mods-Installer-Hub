@@ -11,6 +11,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\Modules\InstallerSafety.ps1')
+. (Join-Path $PSScriptRoot '..\Modules\OwnedModFiles.ps1')
 if (-not $StateRoot) { $StateRoot = $PSScriptRoot }
 
 function Write-OK   { param($m) Write-Host "  [OK] $m" -ForegroundColor Green }
@@ -268,8 +269,11 @@ if ($Mod -eq 'naluluna') {
         Write-Info 'It was not deleted, and the CheekyRender package was kept because ownership cannot be proven.'
         Stop-Here 1
     }
-    foreach ($file in @('CheekyRender.exe','dxgi.dll','README.txt','host\xrfb-openxr-host.exe')) {
-        Remove-OwnedLeaf -Root $cheekyRoot -Relative $file
+    $result = Uninstall-OwnedModPayload -GameRoot $cheekyRoot -Identity 'cheekyrender'
+    if (-not $result.Found) {
+        foreach ($file in @('CheekyRender.exe','dxgi.dll','README.txt','host\xrfb-openxr-host.exe')) {
+            Remove-OwnedLeaf -Root $cheekyRoot -Relative $file
+        }
     }
     Remove-EmptyOwnedFolders -Root $cheekyRoot -RelativeFolders @('host','.')
     foreach ($marker in @('.installed_version_b')) {

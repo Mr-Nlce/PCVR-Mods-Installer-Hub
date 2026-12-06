@@ -5714,20 +5714,20 @@ $global:BannerFxExtraGames = [ordered]@{
     # Runde 8: foreground overlays; existing routing and frequency remain authoritative.
     'reeds' = @('Dredge VR','Witcher 3 VR','Red Dead Redemption VR','Kingdom Come: Deliverance VR','Kingdom Come: Deliverance II VR','Days Gone VR','Far Cry Primal VR','Ghost of Tsushima VR','How to Fish XR','theHunter: Call of the Wild VR','Alan Wake VR')
     'ferns' = @('Tomb Raider: Legend VR','Far Cry VR','Crysis VR','Turok VR','Dino Trauma VR','Uncharted: Legacy of Thieves VR','Tomb Raider 1 VR','Indiana Jones: Great Circle VR','Avatar: Frontiers of Pandora VR','Far Cry Primal VR','Sons of the Forest','Grounded VR')
-    'pampas' = @('Ghost of Tsushima VR','Horizon Zero Dawn VR','Horizon Zero Dawn Remastered VR','Horizon Forbidden West VR','Kunitsu-Gami: Path of the Goddess VR','Elden Ring','Elden Ring VR','Big Walk VR','Breath of the Wild VR')
+    'pampas' = @('Ghost of Tsushima VR','Horizon Zero Dawn VR','Horizon Zero Dawn Remastered VR','Horizon Forbidden West VR','Kunitsu-Gami: Path of the Goddess VR','Elden Ring','Elden Ring VR','Big Walk VR','Breath of the Wild VR','Ghost of Tsushima DIRECTOR''S CUT VR','Granblue Fantasy: Relink VR')
     'wheat' = @('Kingdom Come: Deliverance VR','Kingdom Come: Deliverance II VR','Witcher 3 VR','Gothic II VR','Red Dead Redemption VR','Stardew Valley VR','Mount & Blade II: Bannerlord VR','Oblivion (2006)','Assassin''s Creed Valhalla VR','Far Cry 5 VR','Dinkum VR')
-    'meadow' = @('Black & White VR','Stardew Valley VR','Breath of the Wild VR','Legend of Zelda: Twilight Princess','Hogwarts Legacy VR','Witcher 3 VR','Kingdom Come: Deliverance II VR','Slime Rancher VR','Dinkum VR','Tinykin VR','Ghost of Tsushima VR','Pokemon Dramatic Shape VR','Alba VR')
+    'meadow' = @('Black & White VR','Stardew Valley VR','Breath of the Wild VR','Legend of Zelda: Twilight Princess','Hogwarts Legacy VR','Witcher 3 VR','Kingdom Come: Deliverance II VR','Slime Rancher VR','Dinkum VR','Tinykin VR','Ghost of Tsushima VR','Pokemon Dramatic Shape VR','Alba VR','Kingdoms of Amalur: Re-Reckoning VR','Granblue Fantasy: Relink VR')
     'sunflowers' = @('Stardew Valley VR','Far Cry 5 VR','Dinkum VR','Red Dead Redemption VR','Slime Rancher VR','Life is Strange: BtS','A Kingdom for Keflings VR','Grounded VR')
     'cornfield' = @('Far Cry 5 VR','Outlast 2 VR','RE Village VR','Days Gone VR','Sons of the Forest','7 Days to Die VR','Resident Evil 7 VR','Red Dead Redemption VR','Stardew Valley VR')
     'hangingmoss' = @('Red Dead Redemption VR','Dredge VR','Witcher 3 VR','Far Cry 5 VR','Alan Wake VR','Vampire: The Masquerade - Bloodlines VR','Resident Evil 7 VR','Hollow Knight VR','Lunacid VR','Idols of Ash VR')
     'branches' = @('Black & White VR','Skyrim VR','Witcher 3 VR','Firewatch VR','Valheim VR','Sons of the Forest','Kingdom Come: Deliverance VR','Kingdom Come: Deliverance II VR','Gothic II VR','theHunter: Call of the Wild VR','Enshrouded VR','Oblivion (2006)','Grounded VR')
     'pinebranches' = @('SnowRunner VR','Skyrim VR','Far Cry 4 VR','Far Cry 5 VR','Firewatch VR','Days Gone VR','Valheim VR','TLOU Part II VR','PEAK VR','Big Walk VR','Sons of the Forest')
-    'sakura' = @('Ghost of Tsushima VR','Kunitsu-Gami: Path of the Goddess VR','Onimusha 2 VR','Ghostwire: Tokyo VR','Judgment VR','Shenmue I & II','Street Fighter 6 VR','Little Witch Nobeta VR','Monster Hunter Rise VR')
+    'sakura' = @('Ghost of Tsushima VR','Kunitsu-Gami: Path of the Goddess VR','Onimusha 2 VR','Ghostwire: Tokyo VR','Judgment VR','Shenmue I & II','Street Fighter 6 VR','Little Witch Nobeta VR','Monster Hunter Rise VR','Ghost of Tsushima DIRECTOR''S CUT VR')
     'mapleleaves' = @('Ghost of Tsushima VR','Witcher 3 VR','Firewatch VR','Kingdom Come: Deliverance II VR','Life is Strange: BtS','Kunitsu-Gami: Path of the Goddess VR','Assassin''s Creed Valhalla VR','Red Dead Redemption VR','theHunter: Call of the Wild VR')
     'palmfronds' = @('GTA Vice City VR','Far Cry 6 VR','Far Cry VR','Crysis VR','Uncharted: Legacy of Thieves VR','Raft VR','Saints Row: The Third VR','Grand Theft Auto V VR','Alba VR','Another Crab''s Treasure')
-    'sandbags' = @('Call of Duty (2003) VR','Call of Duty: World at War VR','Call of Duty 4 VR','Call of Duty: Modern Warfare 2 Campaign Remastered VR','Battlefield 1942 VR','NAM VR','Arma 3 VR','World War II GI VR','Return to Castle Wolfenstein VR','Spec Ops: The Line VR','Ready Or Not VR')
-    'ruins' = @('Fallout 3 VR','Fallout 4 VR','Fallout: New Vegas VR','Anomaly VR','Anomaly GAMMA','TLOU Part I VR','TLOU Part II VR','Days Gone VR','7 Days to Die VR','Atomic Heart VR','Spec Ops: The Line VR','Far Cry New Dawn VR')
-    'girders' = @('Final Fantasy VII Remake Intergrade VR','Teardown VR','Half-Life VR','Black Mesa VR','Red Faction VR','Shipbreaker VR','Techtonica VR','Scrap Mechanic VR','Spider-Man Remastered VR','Spiderman 2 VR','Mirror''s Edge Catalyst VR')
+    'sandbags' = @('Call of Duty (2003) VR','Call of Duty: World at War VR','Call of Duty 4 VR','Call of Duty: Modern Warfare 2 Campaign Remastered VR','Battlefield 1942 VR','NAM VR','Arma 3 VR','World War II GI VR','Return to Castle Wolfenstein VR','Spec Ops: The Line VR','Ready Or Not VR','Gears of War: Reloaded VR')
+    'ruins' = @('Fallout 3 VR','Fallout 4 VR','Fallout: New Vegas VR','Anomaly VR','Anomaly GAMMA','TLOU Part I VR','TLOU Part II VR','Days Gone VR','7 Days to Die VR','Atomic Heart VR','Spec Ops: The Line VR','Far Cry New Dawn VR','Gears of War: Reloaded VR')
+    'girders' = @('Final Fantasy VII Remake Intergrade VR','Teardown VR','Half-Life VR','Black Mesa VR','Red Faction VR','Shipbreaker VR','Techtonica VR','Scrap Mechanic VR','Spider-Man Remastered VR','Spiderman 2 VR','Mirror''s Edge Catalyst VR','Gears of War: Reloaded VR')
     'pipes' = @('Final Fantasy VII Remake Intergrade VR','BioShock Remastered','BioShock 2 Remastered','Half-Life VR','Black Mesa VR','Doom 3 BFG VR','Fallout 4 VR','Atomic Heart VR','Techtonica VR','White Knuckle VR','Lethal Company VR','SOMA VR','GTFO VR')
     'cablebundles' = @('Cyberpunk 2077','Cloudpunk VR','Cloudpunk: City of Ghosts VR','Ghostwire: Tokyo VR','Judgment VR','Watch Dogs VR','Watch Dogs Legion VR','Half-Life 2 VR','HL2 VR Ep. One','Deus Ex: Human Revolution - DC','Selaco VR','My Friendly Neighborhood VR')
     'cockpit' = @('Star Wars: X-Wing VR','Freespace 2 VR','Rebel Galaxy VR','X4: Foundations VR','Star Trucker VR','Starfield VR','Kerbal Space Program','Outer Wilds VR','Nuclear Option VR','Star Wars Outlaws VR')
@@ -5739,28 +5739,28 @@ $global:BannerFxExtraGames = [ordered]@{
     'cactus' = @('Red Dead Redemption VR','Call of Juarez VR','Fallout: New Vegas VR','Borderlands GOTY Enhanced','Grand Theft Auto V VR','Rustler VR','Redneck Rampage VR','Far Cry 2 VR')
     'acacia' = @('Far Cry 2 VR','Far Cry Primal VR','Horizon Forbidden West VR','Assassin''s Creed Odyssey VR','Spec Ops: The Line VR','Monster Hunter Wilds','Ghost Recon Wildlands VR')
     'pumpkins' = @('Ghosts n Goblins Resurrection VR','Vampire Hunters VR','Little Witch Nobeta VR','Stardew Valley VR','Hogwarts Legacy VR','Bendy VR','Blood VR','Mouse P.I. For Hire VR')
-    'torii' = @('Ghost of Tsushima VR','Kunitsu-Gami: Path of the Goddess VR','Ghostwire: Tokyo VR','Onimusha 2 VR','Shenmue I & II','Judgment VR','Monster Hunter Rise VR','Street Fighter 6 VR')
+    'torii' = @('Ghost of Tsushima VR','Kunitsu-Gami: Path of the Goddess VR','Ghostwire: Tokyo VR','Onimusha 2 VR','Shenmue I & II','Judgment VR','Monster Hunter Rise VR','Street Fighter 6 VR','Ghost of Tsushima DIRECTOR''S CUT VR')
     'icicles' = @('Skyrim VR','SnowRunner VR','Far Cry 4 VR','Subnautica: Below Zero','TLOU Part II VR','Dark Souls III VR','PEAK VR','Valheim VR','RE Village VR','Hogwarts Legacy VR')
     'ranchfence' = @('Red Dead Redemption VR','Stardew Valley VR','Far Cry 5 VR','Days Gone VR','Kingdom Come: Deliverance VR','Dinkum VR','Call of Juarez VR','theHunter: Call of the Wild VR','Outlast 2 VR')
     'crowd' = @('Trombone Champ VR','Metal: Hellsinger VR','Brütal Legend VR','Street Fighter 6 VR','Bomb Rush Cyberfunk','Sayonara Wild Hearts','Retrowave 2 VR','Saints Row: The Third VR')
     'catwalk' = @('Half-Life VR','Black Mesa VR','Doom 3 BFG VR','Alien: Isolation VR','SOMA VR','Quake 2 VR','GTFO VR','Selaco VR','Prey (2006) VR','Portal 2 VR')
-    'brambles' = @('Dark Souls Remastered','Dark Souls III VR','Elden Ring','Elden Ring VR','Diablo II: Resurrected','Witcher 3 VR','Lunacid VR','Hollow Knight VR','Hollow Knight Silksong','Little Witch Nobeta VR')
-    'roots' = @('Elden Ring','Elden Ring VR','Hollow Knight VR','Hollow Knight Silksong','Lunacid VR','Valheim VR','Enshrouded VR','Dark Souls III VR','Kunitsu-Gami: Path of the Goddess VR','Grounded VR')
+    'brambles' = @('Dark Souls Remastered','Dark Souls III VR','Elden Ring','Elden Ring VR','Diablo II: Resurrected','Witcher 3 VR','Lunacid VR','Hollow Knight VR','Hollow Knight Silksong','Little Witch Nobeta VR','Dragon''s Dogma: Dark Arisen VR')
+    'roots' = @('Elden Ring','Elden Ring VR','Hollow Knight VR','Hollow Knight Silksong','Lunacid VR','Valheim VR','Enshrouded VR','Dark Souls III VR','Kunitsu-Gami: Path of the Goddess VR','Grounded VR','Kingdoms of Amalur: Re-Reckoning VR')
     'basalt' = @('DOOM (2016) VR','Doom Eternal VR','DOOM Eternal VR - Motion','Diablo II: Resurrected','Dark Souls Remastered','Brütal Legend VR','Elden Ring','Metal: Hellsinger VR','Painkiller Black Edition','Hexen II VR','Dungeon Keeper 2 VR')
     'ribs' = @('Elden Ring','Elden Ring VR','Dark Souls Remastered','Dark Souls III VR','Skyrim VR','Monster Hunter Wilds','Monster Hunter Rise VR','Dragon''s Dogma 2 VR','Turok VR','Hollow Knight VR')
-    'swordfield' = @('Dark Souls Remastered','Dark Souls II VR','Dark Souls III VR','Elden Ring','Elden Ring VR','Mount & Blade II: Bannerlord VR','Kingdom Come: Deliverance II VR','Blade of Darkness VR','Ghost of Tsushima VR','Onimusha 2 VR')
-    'battlements' = @('Kingdom Come: Deliverance VR','Kingdom Come: Deliverance II VR','Skyrim VR','Dragon''s Dogma 2 VR','Gothic II VR','Mount & Blade II: Bannerlord VR','Blade of Darkness VR','Oblivion (2006)','Dark Souls II VR','Assassin''s Creed Valhalla VR')
+    'swordfield' = @('Dark Souls Remastered','Dark Souls II VR','Dark Souls III VR','Elden Ring','Elden Ring VR','Mount & Blade II: Bannerlord VR','Kingdom Come: Deliverance II VR','Blade of Darkness VR','Ghost of Tsushima VR','Onimusha 2 VR','Dragon''s Dogma: Dark Arisen VR','Ghost of Tsushima DIRECTOR''S CUT VR','Kingdoms of Amalur: Re-Reckoning VR','Granblue Fantasy: Relink VR')
+    'battlements' = @('Kingdom Come: Deliverance VR','Kingdom Come: Deliverance II VR','Skyrim VR','Dragon''s Dogma 2 VR','Gothic II VR','Mount & Blade II: Bannerlord VR','Blade of Darkness VR','Oblivion (2006)','Dark Souls II VR','Assassin''s Creed Valhalla VR','Dragon''s Dogma: Dark Arisen VR','Kingdoms of Amalur: Re-Reckoning VR')
     'alienflora' = @('Aliens versus Predator 2 VR','Avatar: Frontiers of Pandora VR','Subnautica VR','Subnautica: Below Zero','Outer Wilds VR','High on Life VR','Metroid Prime VR','Starfield VR','Deep Rock Galactic VR','Mass Effect 2 LE VR')
     'scrapheap' = @('Wreckfest 2 VR', 'Wreckfest VR', 'Fallout 4 VR','Fallout 3 VR','Road Redemption VR','Borderlands GOTY Enhanced','Scrap Mechanic VR','Shipbreaker VR','Far Cry New Dawn VR','Rustler VR','Teardown VR')
     'treetrunks' = @('Sons of the Forest','Firewatch VR','Kingdom Come: Deliverance VR','Kingdom Come: Deliverance II VR','Witcher 3 VR','Days Gone VR','Valheim VR','Alan Wake VR','theHunter: Call of the Wild VR','Skyrim VR','Big Walk VR')
-    'stalagmites' = @('Deep Rock Galactic VR','Tomb Raider 1 VR','Hollow Knight VR','Lunacid VR','Skyrim VR','Valheim VR','Indiana Jones: Great Circle VR','Penumbra: Overture VR','Morrowind VR','Hytale VR')
+    'stalagmites' = @('Deep Rock Galactic VR','Tomb Raider 1 VR','Hollow Knight VR','Lunacid VR','Skyrim VR','Valheim VR','Indiana Jones: Great Circle VR','Penumbra: Overture VR','Morrowind VR','Hytale VR','Dragon''s Dogma: Dark Arisen VR')
     'tirewall' = @('Wreckfest 2 VR', 'Wreckfest VR', 'Forza Horizon 5 VR','Forza Horizon 6 VR','Gran Turismo 2 PCVR','Circuit Superstars VR','New Star GP VR','Sunrise GP VR','Richard Burns Rally VR','Art of Rally VR','TrackMania Nations Forever','TrackMania United Forever')
-    'pier' = @('Dredge VR','Raft VR','How to Fish XR','Assassin''s Creed Odyssey VR','Stardew Valley VR','Outbound VR','Alba VR','Dinkum VR','Sons of the Forest')
+    'pier' = @('Dredge VR','Raft VR','How to Fish XR','Assassin''s Creed Odyssey VR','Stardew Valley VR','Outbound VR','Alba VR','Dinkum VR','Sons of the Forest','Granblue Fantasy: Relink VR')
     'serverracks' = @('Watch Dogs VR','Watch Dogs 2 VR','Watch Dogs Legion VR','Cyberpunk 2077','Deus Ex: Human Revolution - DC','SOMA VR','Atomic Heart VR','Portal 2 VR','Moros Protocol VR','Pragmata VR')
     'specimens' = @('Half-Life VR','Black Mesa VR','BioShock Remastered','Resident Evil 2R VR','Resident Evil 3R VR','Prey (2006) VR','Singularity VR','Atomic Heart VR','Metroid Prime VR','Doom 3 BFG VR')
     'arcaderow' = @('Echo Generation 2 VR','Judgment VR','Shenmue I & II','Retrowave 2 VR','Bomb Rush Cyberfunk','Street Fighter 6 VR','House of the Dead Remake VR','Virtua Cop 2 VR','Ring Racers VR')
     'deadtrees' = @('Among the Sleep VR','Silent Hill VR','Silent Hill 3 VR','Outlast 2 VR','Alan Wake VR','Days Gone VR','Witcher 3 VR','Bendy VR','Little Witch Nobeta VR','Diablo II: Resurrected','Vampire Hunters VR','Tormented Souls VR')
-    'barricade' = @('Left 4 Dead 2 VR','7 Days to Die VR','Project Zomboid VR','Resident Evil 2R VR','Resident Evil 7 VR','RE Village VR','Killing Floor 2 VR','Days Gone VR','TLOU Part I VR','Outlast VR')
+    'barricade' = @('Left 4 Dead 2 VR','7 Days to Die VR','Project Zomboid VR','Resident Evil 2R VR','Resident Evil 7 VR','RE Village VR','Killing Floor 2 VR','Days Gone VR','TLOU Part I VR','Outlast VR','Gears of War: Reloaded VR')
     'vending' = @('Ghostwire: Tokyo VR','Judgment VR','Shenmue I & II','Cyberpunk 2077','Cloudpunk VR','Stray VR','Lethal Company VR','Content Warning VR','R.E.P.O. VR','MiSide VR')
     # Round 9
     'dogtags' = @(
@@ -6032,6 +6032,25 @@ foreach($effect in @('gears','tracers','lightning')){$global:BannerFxExtraGames[
 foreach($effect in @('radar','scope','searchbeams')){$global:BannerFxExtraGames[$effect]+=@('Metal Gear Solid 2 VR')}
 foreach($effect in @('fog','flashlight','bloodmoon')){$global:BannerFxExtraGames[$effect]+=@('F.E.A.R. VR (NeuroLoc)','F.E.A.R. Extraction Point VR','F.E.A.R. Perseus Mandate VR')}
 foreach($effect in @('visor','alienflora','ruins','glyphs','lasers')){$global:BannerFxExtraGames[$effect]+=@('Metroid Prime 2: Echoes VR')}
+
+foreach($effect in @('neoncity','raindrops','neonsigns','cablebundles','neonrain')){$global:BannerFxExtraGames[$effect]+=@('Cloudpunk VR')}
+foreach($effect in @('jungle','vines','torches','goldenrays','lootbeams')){$global:BannerFxExtraGames[$effect]+=@('Uncharted: Legacy of Thieves Motion VR')}
+foreach($effect in @('sailboats','tides','stormfront','skulls','caustics')){$global:BannerFxExtraGames[$effect]+=@("Assassin's Creed IV Black Flag VR")}
+foreach($effect in @('sandbags','warflags','warsmoke','wintertrees')){$global:BannerFxExtraGames[$effect]+=@('Call of Duty 2 VR')}
+foreach($effect in @('battlements','swordfield','torches','leaves','fireflies')){$global:BannerFxExtraGames[$effect]+=@('Kingdom Come: Deliverance II Motion VR')}
+foreach($effect in @('fog','torches','embers','candles')){$global:BannerFxExtraGames[$effect]+=@('SULFUR: Sanctum VR')}
+foreach($effect in @('fog','lightning','embers')){$global:BannerFxExtraGames[$effect]+=@('Ghostbusters: The Video Game Remastered VR')}
+foreach($effect in @('fog','leaves','fireflies','embers','lightning')){$global:BannerFxExtraGames[$effect]+=@('The Witcher 2: Assassins of Kings VR')}
+foreach($effect in @('coins','neonsigns','confetti','starburst','pixels')){$global:BannerFxExtraGames[$effect]+=@('The Coin Game VR')}
+foreach($effect in @('fog','fireflies','lightning','dust','raindrops')){$global:BannerFxExtraGames[$effect]+=@('MIMESIS VR')}
+foreach($effect in @('dust','roadlines','tiretracks','checkered','leaves')){$global:BannerFxExtraGames[$effect]+=@('Colin McRae Rally 2.0 VR')}
+
+foreach($effect in @($global:BannerFxExtraGames.Keys)){
+    $global:BannerFxExtraGames[$effect]=@($global:BannerFxExtraGames[$effect]|Where-Object {$_ -ne "Dragon's Dogma 2 VR"})
+}
+foreach($effect in @('battlements','embers','swordfield','goldenrays','torches')){
+    $global:BannerFxExtraGames[$effect] += @("Dragon's Dogma 2 VR")
+}
 
 # Keep recent-title assignments available before either edition builds its index.
 foreach($effect in @('fog','dust','warsmoke','tracers','radar')){$global:BannerFxExtraGames[$effect]+=@('Call of Duty: Modern Warfare Remastered VR')}
@@ -8548,7 +8567,7 @@ function global:Add-BfxSkybow {
     }
     for ($n = 0; $n -lt 8; $n++) {
         $arm = New-Object System.Windows.Controls.Canvas
-        [void]$arm.Children.Add((New-BfxGlow 16 '#ffffff' 0.8))
+        [void]$arm.Children.Add((New-BfxGlow 6 '#ffffff' 0.62))
         $at = Set-BfxTransforms $arm 0 0; $ar = $r0 - ($n % 6) * $band
         $kx = @(); $ky = @(); for ($q = 0; $q -le 16; $q++) { $u = $q / 16.0; $ang = (15 + 150 * $u) * [Math]::PI / 180; $kx += , @($u, (- [Math]::Cos($ang) * $ar * $sx)); $ky += , @($u, (- [Math]::Sin($ang) * $ar)) }
         Start-BfxKeys $at.T $global:BfxP.X $kx 9 ($n / 8.0); Start-BfxKeys $at.T $global:BfxP.Y $ky 9 ($n / 8.0)

@@ -663,6 +663,26 @@ if (-not $steamGamePath) {
  }
 }
 
+$linkedRoute = switch ([string]$selectedGame.AppId) {
+ '1771300' { @{Id='kingdom-come-deliverance-ii-vr'; ConflictingFile='Mods\KCD2VR\Data\KCD2VR.pak'; ModName='KCD2VR'} }
+ '1659420' { @{Id='uncharted-legacy-of-thieves-vr'; ConflictingFile='KHARVOX-THIEF\ThiefLauncher.exe'; ModName='KHARVOX THIEF'} }
+}
+if ($linkedRoute) {
+ $root = Resolve-PCVRGameInstallRoot -GameId $linkedRoute.Id -Path $steamGamePath
+ if ($root) { $steamGamePath = $root }
+ while ([IO.File]::Exists((Join-Path $steamGamePath $linkedRoute.ConflictingFile))) {
+  Write-Warn ('This copy contains '+$linkedRoute.ModName+'. Use a separate game copy for R.E.A.L. VR.')
+  $answer = ([string](Read-Host 'Drop or paste the other game folder, or Q to cancel')).Trim()
+  if ($answer -in '', 'Q') {
+   $global:PCVRInstallerCancelled = $true
+   return
+  }
+  $other = Resolve-PCVRGameInstallRoot -GameId $linkedRoute.Id -Path (ConvertTo-PCVRCanonicalUserPath $answer)
+  if ($other) { $steamGamePath = $other; $detectedSource = 'Specified path' }
+  else { Write-Warn 'That folder is missing the original game files.' }
+ }
+}
+
 # Find the EXE recursively inside the game folder - handles sub-folders
 # like bin\, Game\, Binaries\Win64\ and so on.
 #
@@ -695,7 +715,7 @@ $exeNames = @($selectedGame.Exe)
 if ($selectedGame.AltExes) { $exeNames += @($selectedGame.AltExes) }
 $exeMatches = @()
 foreach ($en in $exeNames) {
-    $exeMatches += @(Get-ChildItem -Path $steamGamePath -Filter $en -Recurse -ErrorAction SilentlyContinue)
+    $exeMatches += @(Get-ChildItem -LiteralPath $steamGamePath -Filter $en -Recurse -ErrorAction SilentlyContinue)
 }
 $exeMatches = @($exeMatches | Sort-Object FullName -Unique)
 $exeFound = $null
@@ -798,7 +818,7 @@ if ($detectedSource -eq "Steam") {
  if ($exeFound) { $launchExe = $exeFound.FullName }
  else {
  # Re-search to find the exe under the chosen folder
- $hit = Get-ChildItem -Path $installPath -Filter $selectedGame.Exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+ $hit = Get-ChildItem -LiteralPath $installPath -Filter $selectedGame.Exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
  if ($hit) { $launchExe = $hit.FullName }
  }
  if ($launchExe) {
@@ -830,10 +850,16 @@ Write-Step 4 4 "Installing"
 
 Write-Host " Extracting mod files ... " -NoNewline -ForegroundColor White
 try {
- Expand-Archive -Path $zipPath -DestinationPath $installPath -Force
+ if ($linkedRoute) {
+  $extraction = Expand-ArchiveOrFallback -ArchivePath $zipPath -DestinationFolder $installPath -Label 'R.E.A.L. VR' -AllowSkip:$false -QuietProgress
+  if ($extraction -ne 'ok') { throw 'R.E.A.L. VR extraction did not complete.' }
+ } else {
+  Expand-Archive -LiteralPath $zipPath -DestinationPath $installPath -Force
+ }
  Write-Host "OK" -ForegroundColor Green
  Write-OK "Files extracted to: $installPath"
 } catch {
+ if ($linkedRoute) { throw }
  Write-Host "FAILED" -ForegroundColor Red
  Write-Host " $_" -ForegroundColor Gray
  $__fb = Invoke-InstallerFallback -Action "mod archive extraction" `
@@ -863,12 +889,12 @@ try {
 try {
     $safeName = ($GameTitle -replace '[^A-Za-z0-9]', '_')
     if (-not $safeName) { $safeName = "default" }
-    Set-Content -Path (Join-Path $PSScriptRoot ".installed_path_$safeName") -Value $installPath -Encoding UTF8 -Force
-    Set-Content -Path (Join-Path $PSScriptRoot ".real_version_$safeName") -Value $REAL_VERSION -Encoding UTF8 -Force
+    Set-Content -LiteralPath (Join-Path $PSScriptRoot ".installed_path_$safeName") -Value $installPath -Encoding UTF8 -Force
+    Set-Content -LiteralPath (Join-Path $PSScriptRoot ".real_version_$safeName") -Value $REAL_VERSION -Encoding UTF8 -Force
     # Also record the version INSIDE the mod's install folder, so ANY Hub -
     # even a fresh one that never installed it - reads the right version and
     # doesn't wrongly show "Update". The Hub-local marker stays as a fallback.
-    try { Set-Content -Path (Join-Path $installPath ".real_vr_version") -Value $REAL_VERSION -Encoding UTF8 -Force } catch {}
+    try { Set-Content -LiteralPath (Join-Path $installPath ".real_vr_version") -Value $REAL_VERSION -Encoding UTF8 -Force } catch {}
 } catch {}
 
 $configBat = Join-Path $installPath "RealConfig.bat"
@@ -954,8 +980,21 @@ goto end
 
 :end
 '@
-Set-Content -Path $disableVrBat -Value $disableVrContent -Encoding ASCII
+Set-Content -LiteralPath $disableVrBat -Value $disableVrContent -Encoding ASCII
 Write-OK "Created: DISABLE_VR.bat"
+
+if ($linkedRoute -and $GameTitle -and $env:PCVR_HUB_INSTALL_STATUS_PATH) {
+ . (Join-Path $PSScriptRoot '..\Modules\InstallerFoundation.ps1')
+ $root = Resolve-PCVRGameInstallRoot -GameId $linkedRoute.Id -Path $installPath
+ if (-not $root) { throw 'The verified R.E.A.L. VR installation has no original game folder.' }
+ $rootPrefix = [IO.Path]::GetFullPath($root).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+ $payload = [IO.Path]::GetFullPath((Join-Path $installPath 'RealRepo\RealVR64.dll'))
+ if (-not $payload.StartsWith($rootPrefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'The R.E.A.L. VR files are outside the original game folder.' }
+ $contract = New-PCVRInstallerContract -Id $linkedRoute.Id -GameName $GameTitle -Acquisition External `
+  -RequiredInstalledFileGroups @($payload.Substring($rootPrefix.Length)) -ReleasePageUrl $PATREON_URL
+ [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $root -Version $REAL_VERSION -Route 'Default' `
+  -InstalledPathReceiptPaths @((Join-Path $PSScriptRoot ".installed_path_$safeName")))
+}
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Magenta

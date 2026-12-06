@@ -59,6 +59,7 @@ function Initialize-PCVRBloodRushDump([string]$Folder) {
 function Invoke-PCVRPortablePublisherSetup([string]$Id, [string]$InstallerFolder, [string]$GameDir, [switch]$Uninstall, [switch]$HubConfirmed) {
     $ErrorActionPreference = 'Stop'
     $p = Get-PCVRPublisherArchiveProfile $Id
+    if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $p.Title }
     $folder = Join-Path $env:LOCALAPPDATA ('PCVR Mods Installer Hub\' + $p.ArchivePortableFolder)
     if ($p.ArchivePortableMode -ne 'WaW') {
         $remembered = Get-PCVRRememberedGameFolder -GameId $Id -ProbeFiles @($p.LaunchExe)
@@ -142,7 +143,10 @@ function Invoke-PCVRPortablePublisherSetup([string]$Id, [string]$InstallerFolder
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $folder -Version $archive.Tag -InstalledPathReceiptPaths @($receipt))
         $snapshot = $null
         Write-Host '  [OK] Setup finished. Use Start in VR in the Hub.' -ForegroundColor Green
-        if ($p.Quip) { Write-Host ('  '+$p.Quip) -ForegroundColor Magenta }
+        if ($p.Quip) {
+            Write-Host ''
+            Write-Host ('  '+$p.Quip) -ForegroundColor Magenta
+        }
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } catch {
         if ($snapshot) { Restore-PCVRPublisherZipSnapshot -GameRoot $folder -Snapshot $snapshot }

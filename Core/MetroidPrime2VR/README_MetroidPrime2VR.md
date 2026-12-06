@@ -14,7 +14,7 @@ Explore the light and dark worlds of Aether as Samus Aran, recovering lost abili
 ## Installation and first start
 
 1. Run the Hub installer. It selects the latest **Windows-x64 ZIP**, including prereleases, and installs the complete runtime in a separate Echoes folder. It does not modify Prime 1.
-2. Choose **Import game** in the Hub to open PrimedGun Echoes. Select **Select Game** and choose your own supported Echoes disc image.
+2. With the runtime installed, **Install** in the Hub opens PrimedGun Echoes if a disc still needs to be selected. Choose **Select Game** and select your own supported Echoes disc image.
 3. Connect your headset and make its OpenXR runtime active. In **Port Config**, keep **Enable VR** enabled. Choose **Save Settings**, then **Play**.
 4. Refresh/scan in the Hub after selecting the image. Runtime files and the original game are checked separately before **VR Ready** is shown.
 

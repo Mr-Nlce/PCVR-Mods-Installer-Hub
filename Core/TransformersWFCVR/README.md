@@ -1,8 +1,8 @@
 # Transformers: War for Cybertron VR
 
-## About the Game
+## About this mod
 
-Fight through Cybertron as an Autobot or Decepticon, changing between robot and vehicle forms. liper76's OpenXR mod adds a first-person stereo view, tracked hands, two-handed aiming, physical interactions and a floating HUD.
+liper76's OpenXR mod adds a first-person stereo view, tracked hands, two-handed aiming, physical interactions and a floating HUD.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ Select a melee weapon in the weapon wheel, then swing the hand holding it into a
 - **Forward movement slows near the stick's upper edge:** update the mod, then adjust **Stick full-speed threshold (outer)** in VR settings. This addresses a [reported controller issue fixed in 1.0.7](https://github.com/liper76/TWFC-VR/issues/6). Disconnect a conflicting physical or emulated gamepad while testing.
 - **Missing files after setup:** check the selected folder, publisher output and the Hub installer log. Setup offers a targeted recovery path; a missing file by itself does not prove antivirus quarantine.
 
-When asking for help, include the mod version, game edition, headset, connection method, runtime and BinariesVR/twfcvr.log. The modder asks for reproducible game/mod problems in the [GitHub issue tracker](https://github.com/liper76/TWFC-VR/issues). Use the Hub's **Provide feedback** action for this Untested installer and attach its generated test-result TXT.
+When asking for help, include the mod version, game edition, headset, connection method, runtime and BinariesVR/twfcvr.log. The modder asks for reproducible game/mod problems in the [GitHub issue tracker](https://github.com/liper76/TWFC-VR/issues).
 
 ## Links
 

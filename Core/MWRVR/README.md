@@ -1,6 +1,6 @@
 # Call of Duty: Modern Warfare Remastered VR
 
-## About the Game
+## About this mod
 
 Return to the modern military campaign with tracked hands, physical reloading and room-scale movement. This unofficial port by lesan0622 / Sian is based on Aeka0's Overlord. It covers **Modern Warfare Remastered**, not the original Call of Duty 4 or Modern Warfare 2 Remastered.
 

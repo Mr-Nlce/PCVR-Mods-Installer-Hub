@@ -236,7 +236,7 @@ function global:Read-InstalledPath {
 # steamapps\common - that is where the normal Steam copy lives, and
 # that is the other half of a DualMode entry, not the depot build.
 function global:Get-DepotCandidatePaths {
-    param($Game)
+    param($Game, [string[]]$Libs = @())
     $out = @()
     # The disposable installer lab supplies recorded roots for every title and
     # must not probe real C:\Games depots on the host PC. Production never sets
@@ -290,6 +290,23 @@ function global:Get-DepotCandidatePaths {
                 if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Container) -and $out -notcontains $candidate) { $out += $candidate }
             }
         } catch {}
+    }
+    if ($Game.DualMode -and $Game.DepotPath) {
+        # A declared Steam content fallback can be a historical standalone depot.
+        # Keep normal store fallbacks out of the pinned route.
+        $steamContentPaths = @($Game.FallbackPaths | Where-Object { $_ -match '^STEAM_CONTENT[\\/].+' })
+        if ($steamContentPaths.Count) {
+            if (-not $Libs -and -not $global:HubFileSystemLabRoot -and (Get-Command Get-HubSteamLibraries -ErrorAction SilentlyContinue)) {
+                $Libs = @(Get-HubSteamLibraries)
+            }
+            foreach ($fallback in $steamContentPaths) {
+                foreach ($lib in $Libs) {
+                    if (-not $lib) { continue }
+                    $candidate = Join-HubPathLexical $lib ('steamapps\content' + $fallback.Substring('STEAM_CONTENT'.Length))
+                    if ($out -notcontains $candidate) { $out += $candidate }
+                }
+            }
+        }
     }
     return $out
 }

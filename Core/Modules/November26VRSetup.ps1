@@ -92,16 +92,41 @@ function Invoke-PCVRNovember26Install($Profile,[string]$Root,[string]$InstallerF
         Write-Host '  [1] Only this game    [2] All compatible games you select in NeuroLoc setup    [Q] Cancel'
         do { $scope=([string](Read-Host 'Install scope [1]')).Trim() } until ($scope -in @('','1','2','Q','q'))
         if ($scope -in @('Q','q')) { throw 'Installation cancelled before opening the publisher setup.' }
-        if ($scope -eq '2') { Write-Host '  Select only the installed games you want to modify. Scan the Hub afterward for the other games.' }
+        if ($scope -eq '2') { Write-Host '  Keep this game checked and select any other installed games you want to modify.' }
         else { Write-Host ('  Leave ONLY '+$Profile.Title+' checked. Clear the other two game checkboxes.') }
         $collection=if ($Profile.OriginalGameSteamSubdir -and (Split-Path -Leaf $Root) -ieq $Profile.OriginalGameSteamSubdir) { Split-Path -Parent $Root } else { $Root }
         Write-Host '  Choose GOG or Steam, select the game/collection folder below, confirm it, then INSTALL SELECTED.'
         Write-Host ('  '+$collection) -ForegroundColor Cyan
-        Write-Host '  Close the publisher installer after it reports completion. This Hub run confirms only the originating game.'
+        Write-Host '  Close the publisher installer after it reports completion. The Hub scans installed games after setup.'
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open NeuroLoc setup...')
         $recordPath=Join-Path $Root 'fearvr-installation.json'
         $previousWriteTicks=if([IO.File]::Exists($recordPath)){(Get-Item -LiteralPath $recordPath).LastWriteTimeUtc.Ticks}else{[long]-1}
+        $siblings=@(foreach($id in $Profile.PostInstallRefreshIds) {
+            $sibling=Get-PCVRPublisherArchiveProfile $id
+            $target=if($sibling.OriginalGameSteamSubdir){Join-Path $collection $sibling.OriginalGameSteamSubdir}else{$collection}
+            if(-not (Test-PublisherVRGame @{Base=$sibling.BaseGameProofFiles} $target)){continue}
+            $previous=Get-Item -LiteralPath (Join-Path $target 'fearvr-installation.json') -ErrorAction SilentlyContinue
+            @{Game=$sibling;Root=$target;Ticks=if($previous){$previous.LastWriteTimeUtc.Ticks}else{[long]-1}}
+        })
         Invoke-PCVRNovember26Native -App $app -WorkingDirectory $expanded
+        foreach($candidate in $siblings) {
+            try {
+                $sibling=$candidate.Game
+                $target=$candidate.Root
+                $siblingVersion=Get-PCVRNeuroLocVersion -Root $target -Bundle $expanded -Exe $sibling.GameExe -PreviousWriteTicks $candidate.Ticks
+                if(-not $siblingVersion){continue}
+                $siblingContract=New-PCVRInstallerContract -Id $sibling.Id -GameName $sibling.Title -Acquisition GitHub -AntivirusNotice `
+                    -RequiredInstalledFileGroups @(Get-PCVRNovember26Required $sibling) -ReleasePageUrl $sibling.DownloadUrl
+                $siblingFolder=Join-Path (Split-Path -Parent $InstallerFolder) $sibling.ReadmeDir
+                $originStatus=$env:PCVR_HUB_INSTALL_STATUS_PATH
+                try {
+                    $env:PCVR_HUB_INSTALL_STATUS_PATH=''
+                    [void](Complete-PCVRInstallTransaction -Contract $siblingContract -GameDir $target -Version $siblingVersion -InstalledPathReceiptPaths @((Join-Path $siblingFolder '.installed_path')))
+                } finally { $env:PCVR_HUB_INSTALL_STATUS_PATH=$originStatus }
+                [void](Save-HubRememberedGameFolder -GameId $sibling.Id -Title $sibling.Title -GameDir $target)
+                Write-Host ('  [OK] '+$sibling.Title+' '+$siblingVersion+' installed.') -ForegroundColor Green
+            } catch { Write-Verbose $_.Exception.Message }
+        }
         $version=Get-PCVRNeuroLocVersion -Root $Root -Bundle $expanded -Exe $Profile.GameExe -PreviousWriteTicks $previousWriteTicks
         if (-not $version) { throw 'No installed NeuroLoc version was found in the selected game folder. Setup may have closed without installing; retry and check the selected folder.' }
         $copy={
@@ -120,7 +145,8 @@ function Invoke-PCVRNovember26Install($Profile,[string]$Root,[string]$InstallerF
     [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $Root -Version $version -InstalledPathReceiptPaths @((Join-Path $InstallerFolder '.installed_path')))
     Write-Host ('  [OK] '+$Profile.Title+' '+$version+' installed.') -ForegroundColor Green
     Write-Host '  Start your OpenXR runtime, then choose Start in VR in the Hub.'
-    if (-not $isMgs) { Write-Host '  Select VR in the dedicated launcher. Other games selected in NeuroLoc setup are discovered by Scan installed games.' }
+    if (-not $isMgs) { Write-Host '  Select VR in the dedicated launcher. The Hub scans installed games when this setup closes.' }
+    Write-Host ''
     Write-Host ('  '+$Profile.Quip) -ForegroundColor Magenta
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
 }
@@ -130,7 +156,8 @@ function Invoke-PCVRNovember26Setup([string]$Id,[string]$InstallerFolder,[string
     while ($true) {
         $work=$null
         try {
-            Write-Host ('  '+$profile.Title+' - '+$profile.Description) -ForegroundColor Cyan
+            if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $profile.Title }
+            if ($profile.Description) { Write-Host ('  '+$profile.Description) }
             Show-AntivirusNotice -Compact
             Write-Host ('  '+$profile.Notice)
             if ($Id -ne 'mgs2-pcvr' -and -not $GameDir -and [IO.Path]::DirectorySeparatorChar -eq '\') {

@@ -145,7 +145,7 @@ function Invoke-NewGameVRSetup([string]$Key,[string]$InstallerFolder){
  $ErrorActionPreference='Stop';$p=Get-NewGameVRProfile $Key;$test=Get-NewGameVRTest;$work=$null;$groups=@();$report=$null;$changed=$false;$committed=$false;$link=$null;$oldLink=$null;$linkChanged=$false
  $candidate=Test-PCVRUntestedInstaller -InstallerId $p.Id
  try{
-  Write-Host ('='*60) -ForegroundColor Cyan;Write-Host ('  '+$p.Title+' Installer') -ForegroundColor Cyan;Write-Host ('='*60) -ForegroundColor Cyan
+  Show-PCVRInstallerHeading -Title $p.Title
   Write-Host '  Close the game and its VR launcher before installation or updates.' -ForegroundColor White
   if($Key -eq 'Ratchet1'){Write-Host '  Bring your own original US Ratchet & Clank disc image (SCUS-97199).' -ForegroundColor Yellow;Write-Host '  The VR package already includes ReRAC. Disc extraction needs about 5 GB and several minutes.' -ForegroundColor White}
   if($Key -eq 'Contracts'){Write-Host '  Requires the original Steam 1.75 or supported legacy 1.74 game. Publisher Setup checks it.' -ForegroundColor Yellow;Write-Host '  Start the normal game once and choose your graphics resolution, then close it.' -ForegroundColor White}

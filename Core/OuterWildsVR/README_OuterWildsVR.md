@@ -46,26 +46,36 @@ was Raicuparta's first VR mod and one of the most popular Flat2VR mods.
 
 ## Troubleshooting
 
-- **"Failed to initialize player" / "Failed to load PlayerSettings":**
-  check the game version and make sure you're not on the
-  Steam beta branch, then verify the integrity of the game files (Steam:
-  right-click Outer Wilds -> Properties -> Local Files -> Verify; Epic: the
-  three dots -> Verify)
-- **Stuck at the first loading screen:** check that the store client and account
-  are connected. Start through `OWML.Launcher.exe` once after every NomaiVR
-  install or update. For Xbox, accept the first login prompt; if needed, start
-  through the Xbox app without skipping its logos.
-- **Flat screen / theatre:** in Steam game Properties, disable *Use Desktop
-  Game Theatre*; also turn off SteamVR's desktop theatre presentation.
-- **No controller icons or input:** some controllers lack published icons.
-  Keep hand prompts enabled, and reset to default SteamVR bindings while the
-  game is running if custom bindings stopped working after an update.
-- **Poor performance:** reduce in-game shadows, antialiasing and ambient
-  occlusion; lower SteamVR resolution (for example from 150% to 100%). The
-  game's own resolution and V-sync settings do not control VR rendering.
-- **Keyboard does not work:** stable NomaiVR disables it to avoid an end-sequence
-  performance bug. Keyboard-dependent add-on mods may need the publisher's
-  prerelease; changing branch is outside this pinned Hub setup.
+### Failed to initialize player or load PlayerSettings
+
+- Check the game version and make sure the Steam beta branch is disabled.
+- Verify the game files in Steam through **Properties > Local Files > Verify**, or in Epic through **… > Verify**.
+
+### Stuck at the first loading screen
+
+- Check that the store client and account are connected.
+- Start through `OWML.Launcher.exe` once after each NomaiVR install or update.
+- On Xbox, accept the first login prompt. If needed, start through the Xbox app and let its logos finish.
+
+### Flat screen or theatre mode
+
+- Disable **Use Desktop Game Theatre** in the Steam game properties.
+- Turn off desktop theatre presentation in SteamVR.
+
+### Missing controller icons or input
+
+- Some controllers lack published icons. Keep hand prompts enabled.
+- If custom bindings stopped working after an update, restore default SteamVR bindings while the game is running.
+
+### Poor performance
+
+- Reduce in-game shadows, antialiasing and ambient occlusion.
+- Lower SteamVR resolution, for example from 150% to 100%.
+- Use the SteamVR resolution setting for VR rendering. The game's own resolution and V-sync settings do not control it.
+
+### Keyboard does not work
+
+Stable NomaiVR disables the keyboard to avoid a performance bug at the end of the game. Keyboard-dependent add-on mods may need the publisher's prerelease. This Hub setup uses the pinned stable branch.
 
 ## Controls
 

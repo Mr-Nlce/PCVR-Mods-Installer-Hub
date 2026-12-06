@@ -375,6 +375,7 @@ if (Test-Path $gameExePath) {
 
 Write-Host ""
 Write-Host " The realms are broken. The old magic is waking." -ForegroundColor Green
+Write-Host ''
 Write-Host " Step through the portal." -ForegroundColor Magenta
 Write-Host ""
 Pause-User "Press Enter to exit."

@@ -14,6 +14,7 @@ param(
 )
 
 . (Join-Path $PSScriptRoot "..\Modules\InstallerSafety.ps1")
+. (Join-Path $PSScriptRoot "..\Modules\OwnedModFiles.ps1")
 
 $Host.UI.RawUI.WindowTitle = "Forza Horizon 6 VR Installer"
 $ErrorActionPreference = "Stop"
@@ -153,21 +154,19 @@ function Install-CheekyPayload {
         New-Item -ItemType Directory -Path $stage -Force | Out-Null
         $expanded = Expand-ArchiveOrFallback -ArchivePath $ArchivePath -DestinationFolder $stage -Label 'CheekyRender VR mod' `
             -SkipMessage 'Skipped - CheekyRender was not installed.'
-        if ([string]$expanded -notin @('ok','manual')) { return [string]$expanded }
+        if ([string]$expanded -notin @('ok','manual','retry')) { return [string]$expanded }
         $launcher = Get-ChildItem -LiteralPath $stage -Filter 'CheekyRender.exe' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $launcher) { throw 'CheekyRender.exe is missing from the downloaded release.' }
         $payload = Split-Path -Parent $launcher.FullName
-        foreach ($required in @('CheekyRender.exe','dxgi.dll','README.txt','host\xrfb-openxr-host.exe')) {
+        foreach ($required in @('dxgi.dll','host\xrfb-openxr-host.exe')) {
             if (-not (Test-Path -LiteralPath (Join-Path $payload $required) -PathType Leaf)) {
                 throw "The CheekyRender release is incomplete: $required is missing."
             }
         }
         New-Item -ItemType Directory -Path $Destination -Force | Out-Null
-        # Copy the author's four owned payload items into one stable folder.
-        # Generated profiles/settings are not in this list and survive updates.
-        foreach ($leaf in @('CheekyRender.exe','dxgi.dll','README.txt','host')) {
-            Copy-Item -LiteralPath (Join-Path $payload $leaf) -Destination $Destination -Recurse -Force
-        }
+        # Publisher DLLs, launcher configuration and bundled profiles stay
+        # alongside the launcher. Ownership data preserves local settings.
+        [void](Install-OwnedModPayload -SourceRoot $payload -GameRoot $Destination -Identity 'cheekyrender' -NoOriginalBackup)
         return 'ok'
     } finally {
         if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }

@@ -70,10 +70,10 @@ function Restore-MELEFileBackup {
 # -------------------------------------------------------
 function Write-Header {
  Clear-Host
- Write-Host "============================================================" -ForegroundColor Blue
+ Write-Host "============================================================" -ForegroundColor Magenta
  Write-Host " Mass Effect 1 VR - Installer" -ForegroundColor Cyan
  Write-Host " Legendary Edition (ME1) | Motion Controls or Gamepad" -ForegroundColor Gray
- Write-Host "============================================================" -ForegroundColor Blue
+ Write-Host "============================================================" -ForegroundColor Magenta
  Write-Host ""
 }
 function Write-Step { param($n,$t,$x) Write-Host ""; Write-Host "--- [$n/$t] $x ---" -ForegroundColor Cyan; Write-Host "" }

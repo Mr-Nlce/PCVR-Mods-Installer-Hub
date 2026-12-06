@@ -129,7 +129,7 @@ function global:Update-FavoritePortraitVisual {
     $heart = $null; $game = $null
     try { $heart = $Tile.Resources.Item('favoritePortraitHeart'); $game = $Tile.Resources.Item('game') } catch { }
     if ($heart) {
-        $heart.Visibility = if (Test-GameFavorite -Game $game) { [System.Windows.Visibility]::Visible } else { [System.Windows.Visibility]::Collapsed }
+        $heart.Visibility = if (Test-GameFavorite -Game $game) { [System.Windows.Visibility]::Visible } else { [System.Windows.Visibility]::Hidden }
     }
 }
 
@@ -186,6 +186,27 @@ function global:Start-FavoritePulse {
     $grow.EasingFunction = [System.Windows.Media.Animation.CubicEase]::new()
     $scale.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleXProperty, $grow)
     $scale.BeginAnimation([System.Windows.Media.ScaleTransform]::ScaleYProperty, $grow)
+}
+
+function global:Start-FavoritePortraitFlight {
+    param($Tile, [System.Windows.Point]$Origin)
+    Update-FavoritePortraitVisual -Tile $Tile
+    $heart = $Tile.Resources.Item('favoritePortraitHeart')
+    if (-not $heart) { return }
+    $heart.RenderTransform = $null
+    if ($heart.Visibility -ne [System.Windows.Visibility]::Visible) { return }
+
+    $center = [System.Windows.Point]::new($heart.ActualWidth / 2, $heart.ActualHeight / 2)
+    $destination = $heart.TranslatePoint($center, $Tile)
+    $offset = [System.Windows.Media.TranslateTransform]::new($Origin.X - $destination.X, $Origin.Y - $destination.Y)
+    $heart.RenderTransform = $offset
+    $duration = [TimeSpan]::FromMilliseconds(390)
+    $x = [System.Windows.Media.Animation.DoubleAnimation]::new($offset.X, 0, $duration)
+    $y = [System.Windows.Media.Animation.DoubleAnimation]::new($offset.Y, 0, $duration)
+    $x.EasingFunction = [System.Windows.Media.Animation.CubicEase]::new()
+    $y.EasingFunction = $x.EasingFunction
+    $offset.BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $x)
+    $offset.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $y)
 }
 
 function global:Start-FavoriteCardAnimation {

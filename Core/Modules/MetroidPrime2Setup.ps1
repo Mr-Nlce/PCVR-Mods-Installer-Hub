@@ -37,8 +37,8 @@ function Test-MetroidPrime2Files([string]$Root,[string]$Phase) {
 function Invoke-MetroidPrime2Setup([string]$InstallerFolder,[string]$GameDir='') {
     $id='metroid-prime-2-vr'
     $profile=Get-PCVRPublisherArchiveProfile $id
-    Write-Host '============================================================' -ForegroundColor Magenta
-    Write-Host '  Metroid Prime 2: Echoes VR - PrimedGun Echoes' -ForegroundColor Cyan
+    Show-PCVRInstallerHeading -Title $profile.Title
+    Write-Host '  PrimedGun Echoes' -ForegroundColor Gray
     Write-Host '  Native OpenXR; Windows releases and prereleases update automatically.'
     Write-Host '  Your own Echoes disc is required. No game data is downloaded.' -ForegroundColor Yellow
     Write-Host '  USA G2ME01 revision 0 is recommended; PAL and Trilogy are experimental.'
@@ -73,11 +73,14 @@ function Invoke-MetroidPrime2Setup([string]$InstallerFolder,[string]$GameDir='')
         $contract=New-PCVRInstallerContract -Id $id -GameName $profile.Title -Acquisition GitHub -AntivirusNotice -ReleasePageUrl $profile.DownloadUrl -RequiredInstalledFileGroups ((Get-MetroidPrime2RequiredFiles)+@('.pcvrhub_metroid-prime-2-vr_ownership.csv'))
         [void](Request-PCVRPublisherRomStorage -GameId 'metroid-prime-2-vr' -GameRoot $folder)
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $folder -Version $archive.Tag -InstalledPathReceiptPaths @((Join-Path $InstallerFolder '.installed_path')) -Route Current)
-        Write-Host '  [OK] Echoes runtime installed. First choose Import game in the Hub.' -ForegroundColor Green
+        Write-Host '  [OK] Echoes runtime installed.' -ForegroundColor Green
+        Write-Host '  If your disc still needs to be selected, Install in the Hub opens the Echoes launcher.'
         Write-Host '  In PrimedGun Echoes: Select Game -> your own Echoes disc image.'
         Write-Host '  Start your OpenXR runtime. Port Config -> Enable VR -> Save Settings -> Play.'
         Write-Host '  After selecting the disc, refresh/scan in the Hub to confirm VR Ready.'
         Write-Host '  Settings, memory cards and saves stay in the user folder. Prime 1 saves cannot transfer.'
+        Write-Host ''
+        Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } finally { Remove-PCVRInstallerTempSession -Path $work }
 }

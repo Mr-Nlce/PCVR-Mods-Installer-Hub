@@ -1,10 +1,12 @@
 # Thief II: The Metal Age VR
 
-Untested Installer — please send the generated installer test report after testing.
-
 ## About the Game
 
-Garrett faces the Mechanists in a city of machines and secrets. Dark Project VR brings tracked hands and physical stealth interactions to Thief II: The Metal Age.
+Garrett faces the Mechanists in a city of machines and secrets.
+
+## About this mod
+
+Dark Project VR brings tracked hands and physical stealth interactions to Thief II: The Metal Age.
 
 ## Before Installing
 
@@ -14,9 +16,9 @@ Use a clean original Thief 2 folder containing THIEF2.EXE. The original game EXE
 
 Choose whether to prepare only this game or both installed Thief games. The Hub downloads the publisher-designated Latest Windows bundle. The separate fits and vrtextures uploads are additional data, not replacement VR-mod releases.
 
-The Hub then opens Dark Project VR. In Main select Thief 2, check its folder and press Play once. The publisher copies the runtime and configures NewDark for the selected game. For both games, repeat Play for the other game. Close the game and publisher launcher to let the Hub verify the actual installations.
+The Hub checks the launcher and VR runtime in each prepared game folder. Close the publisher window to finish setup. You can start the game later. When you select Play in Dark Project VR, the launcher applies the NewDark settings for that game.
 
-A downloaded launcher alone is not VR Ready. Thief 2 needs THIEF2.EXE, Thief2VR.exe, the VR runtime files and matching configuration. If you installed only Gold, only that entry becomes VR Ready; the selected setup explains what remains to be done.
+If you chose both games, the Hub scans installed games after setup and checks each Thief folder separately.
 
 ## Starting in VR
 
@@ -49,7 +51,7 @@ The fits release contains item-to-hand placement data. The current bundle includ
 
 [Publisher runtime guidance](https://github.com/jrubimf/DarkProjectVR)
 
-**Only one game is VR Ready** — Open the publisher's Main page, select the other game and check its folder. Press Play once for that game. Close the publisher and return to the Hub. A Gold installation does not prove a Thief 2 installation.
+**Only one game is VR Ready**. Check that both original games are installed and choose Prepare both installed Thief games. Return to the Hub after closing the publisher launcher.
 
 **Weapons swing on their own or interactions are unstable** — The modder identifies low FPS as a possible cause. Reduce VR resolution and compare frame pacing; use the publisher Options menu to adjust settings.
 
@@ -65,7 +67,7 @@ The fits release contains item-to-hand placement data. The current bundle includ
 
 ## Uninstall Guide
 
-Close both Thief games and the publisher launcher, then use Uninstall now for the intended game. The other game is kept. Original game EXEs, saves, changed settings, fan missions and optional textures are preserved. With a publisher-only installation without a Hub ownership record, removal is limited to this game's dedicated VR executable; shared files are retained.
+Close both Thief games and the publisher launcher, then use Uninstall now for the intended game. The other game is kept. Original game EXEs, saves, changed settings, fan missions and optional textures are preserved. With a publisher-only installation without a Hub ownership record, removal is limited to this game's VR executables; shared files are retained.
 
 ## Links
 

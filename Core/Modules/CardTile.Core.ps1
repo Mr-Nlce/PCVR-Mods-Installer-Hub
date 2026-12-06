@@ -233,6 +233,7 @@ $global:WIP_GAME_TITLES = @(
     'Call of Duty: Modern Warfare Remastered VR',
     'The Evil Within 2 VR',
     'Metal Gear Solid 2 VR',
+    'Ghost of Tsushima DIRECTOR''S CUT VR',
 
     'Vampire Hunters VR',
     'Resident Evil 5 VR',

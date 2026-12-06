@@ -37,6 +37,7 @@ function Get-PCVRWakerTarget($Profile, [string]$GameDir) {
 function Invoke-PCVRWakerSetup([string]$InstallerFolder, [string]$GameDir, [switch]$Uninstall, [switch]$HubConfirmed) {
     $ErrorActionPreference = 'Stop'
     $profile = Get-PCVRPublisherArchiveProfile 'wind-waker-hd-vr'
+    if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $profile.Title }
     $folder = Get-PCVRWakerTarget $profile $GameDir
     $receipt = Join-Path $InstallerFolder '.installed_path'
     $ownership = '.pcvrhub_wind-waker-hd-vr_ownership.csv'
@@ -53,7 +54,7 @@ function Invoke-PCVRWakerSetup([string]$InstallerFolder, [string]$GameDir, [swit
         Write-Host '  [OK] Launcher and tools removed. Saves and game data are in the data folder.' -ForegroundColor Green
         return
     }
-    Write-Host ''
+    Write-Host ('  Installation folder: '+$folder) -ForegroundColor Cyan
     Write-Host '  VR mode by VR-WakerHD (https://github.com/VR-WakerHD/)'
     Write-Host '  Have your own Wii U Wind Waker HD dump ready. The publisher wizard accepts a WUA, WUD/WUX or an extracted game folder.'
     Write-Host '  For WUD/WUX, have your own disc key and Wii U common key ready. The publisher wizard handles those files.'
@@ -102,6 +103,8 @@ function Invoke-PCVRWakerSetup([string]$InstallerFolder, [string]$GameDir, [swit
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $folder -Version $archive.Tag -InstalledPathReceiptPaths @($receipt))
         $snapshot = $null
         Write-Host '  Start in VR opens the publisher launcher. Choose Play VR.' -ForegroundColor Green
+        Write-Host ''
+        Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } catch {
         if ($snapshot) { Restore-PCVRPublisherZipSnapshot -GameRoot $folder -Snapshot $snapshot }
@@ -114,11 +117,12 @@ function Invoke-PCVRWakerSetup([string]$InstallerFolder, [string]$GameDir, [swit
 function Invoke-PCVRMostWanted2012Setup([string]$InstallerFolder, [string]$GameDir, [switch]$Uninstall) {
     $ErrorActionPreference = 'Stop'
     $profile = Get-PCVRPublisherArchiveProfile 'nfsmw-2012-sqofer-vr'
+    if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $profile.Title }
     $proof = @{Id=$profile.Id; Title=$profile.Title; Folder=$profile.SteamFolder; Exe=$profile.GameExe; App=$profile.SteamId; Base=$profile.BaseGameProofFiles}
     $folder = Get-PublisherVRGame $proof $(if ($GameDir) { @{Game=$GameDir} })
     if (Get-Process -Name 'NFS13','MostWantedVR' -ErrorAction SilentlyContinue) { throw 'Close Most Wanted and its VR launcher before continuing.' }
     $action = if ($Uninstall) { 'Uninstall VR mod' } else { 'Install / Update' }
-    Write-Host ''
+    if (-not $Uninstall) { Write-Host ('  Installation folder: '+$folder) -ForegroundColor Cyan }
     Write-Host '  This setup requires the Steam edition of Most Wanted (2012) with the supported NFS13.exe v1.5.0.0.'
     Write-Host '  The publisher setup checks executable compatibility. If required files disappear, the Hub offers targeted recovery.'
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to download the publisher setup...')
@@ -178,7 +182,10 @@ function Invoke-PCVRMostWanted2012Setup([string]$InstallerFolder, [string]$GameD
             -ReleasePageUrl $profile.DownloadUrl -AntivirusNotice
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $folder -Version $tag -InstalledPathReceiptPaths @($receipt))
         Write-Host '  Start in VR opens the Most Wanted VR launcher. Connect the headset and choose Save and launch.' -ForegroundColor Green
-        if ($profile.Quip) { Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta }
+        if ($profile.Quip) {
+            Write-Host ''
+            Write-Host ('  '+$profile.Quip) -ForegroundColor Magenta
+        }
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

@@ -1,14 +1,14 @@
 ﻿# Call of Juarez VR
 
-## About the Game
+## About this mod
 
-The original 2006 western campaign gains tracked head and hands, native stereo, and experimental physical interactions through rubocopter's community pre-alpha. This Hub route supports only the publisher-confirmed **Steam D3D9 `CoJ.exe`** build. `CoJ_DX10.exe`, GOG, DVD and other editions are not supported by this package.
+Rubocopter's VR mod adds native stereo, tracked hands and physical interactions to the original 2006 western campaign. The publisher completed the campaign in v1.0.0 on PS VR2 with Sense controllers and SteamVR. This Hub installer supports the original **Steam D3D9 `CoJ.exe`**. The publisher offers an experimental GOG route separately.
 
 ## Before installing
 
 Back up your saves, run the Steam D3D9 game flat once, and exit. This creates `Documents\call of juarez\out\Settings\Video.scr`, which the publisher needs. Start SteamVR and leave it running. Close the game before installing, updating, preparing a session or removing the mod. Unsigned VR files can trigger antivirus warnings; a missing file is only a symptom until an actual protection event is found.
 
-The Hub checks the current GitHub prerelease and downloads the **complete publisher ZIP**. It verifies the package layout, then invokes the publisher's own Install/Update action. The whole package is retained for later session preparation and uninstall. The game and saves are not bundled.
+The Hub downloads the **complete publisher ZIP** from GitHub, checks its layout and runs the publisher's Install/Update action. The Hub keeps the package for later session preparation and uninstall. Use the `CoJ.exe` D3D9 route for VR.
 
 ## Start in VR
 
@@ -18,7 +18,7 @@ The publisher's `CoJ-VR.cmd` also offers resolution profiles, diagnostics, manua
 
 ## Controls
 
-Prealpha.5 adds physical bow draw, two-hand rifle support and virtual holsters. Support for the Remington was exercised by the publisher on PS VR2; Winchester and SawOff handling is experimental. Physical rifle and shotgun reloads are not implemented: use the game's normal reload action. Options > Game contains turn mode, cinematic mode and optional weapon guides.
+The mod supports physical bow draw, two-handed long guns and virtual holsters. Version 1.0.0 adds manual handling profiles for more long guns, including the Winchester and Sawed-Off. Conventional reload remains selectable. Options > Game contains turn mode, cinematic mode and optional weapon guides.
 
 | Button | Action |
 | --- | --- |
@@ -36,9 +36,15 @@ Prealpha.5 adds physical bow draw, two-hand rifle support and virtual holsters. 
 
 Manual reload is experimental and retains ordinary handling for unsupported weapons. The publisher's guide has controller-specific details, including Sense and Vive mappings.
 
-## Update and removal
+## Updating
 
-The Hub resolves prereleases and records the version inside the live publisher package. An update uses the same publisher Install/Update action while the game is closed. **Uninstall now** invokes the publisher's Uninstall/Restore action, which restores its tracked D3D9 files and recovery backups. Preserve the package and backup files until removal has completed.
+Close the game before updating. The publisher preserves manual reload and explicit resolution settings when updating from prealpha.7.
+
+## Troubleshooting
+
+- **Setup is waiting for Video.scr.** Start the original Steam game in D3D9 mode, reach the main menu and close it. Then let setup check again.
+- **Resolution did not change.** Start SteamVR with the headset connected before using Auto or a percentage profile. Choose Preserve to keep the current size.
+- **Returning to flat play.** The mod patches the original D3D9 executable, game archives and display settings. Use the Hub's Uninstall Guide to restore the stock game before playing flat in the same folder.
 
 ## Support rubocopter
 

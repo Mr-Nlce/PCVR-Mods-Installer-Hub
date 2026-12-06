@@ -7,7 +7,8 @@ $Host.UI.RawUI.WindowTitle='Far Cry 2 VR Installer'
 $script:FC2Id='far-cry-2-vr'
 $script:FC2Repo='Braxusx/FarCry2VR'
 $script:FC2Page='https://github.com/Braxusx/FarCry2VR/releases'
-$script:FC2Reviewed='https://github.com/Braxusx/FarCry2VR/releases/download/v1.0.2/FarCry2VR-Launcher_1.0.2.exe'
+$script:FC2ReviewedVersion='v1.1.4'
+$script:FC2Reviewed='https://github.com/Braxusx/FarCry2VR/releases/download/v1.1.4/FarCry2VR-Launcher_1.1.4.exe'
 $script:FC2Identity='farcry2vr'
 $script:FC2Files=@('dinput8.dll','fc2vr.ini','fc2vr_dlss_host64.exe','nvngx_dlss.dll','openxr_loader.dll')
 $script:FC2Required=@('bin\FarCry2.exe','bin\dinput8.dll','bin\fc2vr_dlss\fc2vr_dlss_host64.exe|bin\fc2vr_dlss_host64.exe','bin\fc2vr_dlss\nvngx_dlss.dll|bin\nvngx_dlss.dll',
@@ -126,11 +127,11 @@ function Get-FC2Archive([string]$Destination) {
         $url=[string]$release.Url;$version=[string]$release.Tag
     }else{
         Write-Host '  [!!] The current GitHub release could not be confirmed.' -ForegroundColor Yellow
-        Write-Host '  The last reviewed publisher launcher is v1.0.2. A newer release may exist.' -ForegroundColor White
-        if((Read-Host '  Download reviewed v1.0.2? Y/N').Trim() -notmatch '^(?i)y(?:es)?$'){
+        Write-Host "  The last reviewed publisher launcher is $script:FC2ReviewedVersion. A newer release may exist." -ForegroundColor White
+        if((Read-Host "  Download reviewed $script:FC2ReviewedVersion? Y/N").Trim() -notmatch '^(?i)y(?:es)?$'){
             throw 'Use recovery to open the official release page and hand over its current launcher or ZIP.'
         }
-        $url=$script:FC2Reviewed;$version='v1.0.2'
+        $url=$script:FC2Reviewed;$version=$script:FC2ReviewedVersion
     }
     [void](Invoke-SafeDownload -Urls @($url) -Destination $Destination -Label "Far Cry 2 VR $version" `
         -ManualUrl $script:FC2Page -AllowSkip:$false -Validator {param($p) [bool](Get-FC2PackageInfo $p)})

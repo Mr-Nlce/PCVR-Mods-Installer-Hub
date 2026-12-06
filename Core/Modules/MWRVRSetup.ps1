@@ -5,18 +5,17 @@ function Invoke-PCVRMWRSetup([string]$InstallerFolder,[string]$GameDir,[switch]$
     $id='modern-warfare-remastered-vr'
     $profile=Get-PCVRPublisherArchiveProfile $id
     while($true) {
-        $work=$null;$report=$null
+        $work=$null
         try {
-            Write-Host '  Modern Warfare Remastered VR - lesan0622 / Sian' -ForegroundColor Cyan
+            Show-PCVRInstallerHeading -Title $profile.Title
+            Write-Host '  VR mod by lesan0622 / Sian' -ForegroundColor Gray
             Write-Host '  Campaign only; Steam is the publisher-tested edition. This is an early beta.'
             Show-AntivirusNotice -Compact
-            $report=Start-PCVRInstallerTestReport -InstallerId $id -GameTitle $profile.Title -ModName $profile.Mod -InstallerFolder $InstallerFolder
             if($GameDir){$root=Resolve-PCVRGameInstallRoot -GameId $id -Path $GameDir}
             else{$root=Get-PCVRArchiveGameFolder $profile}
             if(-not(Test-PublisherVRGame @{Base=$profile.BaseGameProofFiles} $root)) {throw 'Choose the Modern Warfare Remastered folder containing h1_sp64_ship.exe, or drop that EXE. This is not the original Call of Duty 4 or MW2 Remastered.'}
             if(Get-Process -Name @('overlord','h1_sp64_ship') -ErrorAction SilentlyContinue){throw 'Close Modern Warfare Remastered and its VR launcher before continuing.'}
             [void](Save-HubRememberedGameFolder -GameId $id -Title $profile.Title -GameDir $root -ProbeFiles $profile.BaseGameProofFiles -UserSelected)
-            Add-PCVRInstallerTestReportTarget -Session $report -Path $root -GameDir $root -Route 'Default'
             Write-Host ('  Game folder: '+$root)
             $receipt=Join-Path $InstallerFolder '.installed_path'
             $version=''
@@ -60,13 +59,11 @@ function Invoke-PCVRMWRSetup([string]$InstallerFolder,[string]$GameDir,[switch]$
                 Write-Host ('  [OK] MWR VR '+$version+' installed. Use Start in VR, then Singleplayer in the launcher.') -ForegroundColor Green
                 Write-Host '  For problems: focus the game and press Ctrl+Shift+F8 to create the publisher diagnostic ZIP. The game page links current known issues.'
             }
-            $reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Success -ModVersion $version
-            Show-PCVRInstallerTestReportResult -ReportPath $reportPath
+            Write-Host ''
             Write-Host '  All ghillied up. Mind the holster.' -ForegroundColor Magenta
             [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
             return
         }catch{
-            if($report -and -not $report.Completed){try{$reportPath=Complete-PCVRInstallerTestReport -Session $report -Outcome Failed -FailureMessage $_.Exception.Message;Show-PCVRInstallerTestReportResult -ReportPath $reportPath}catch{Write-Host ('  Test report: '+$_.Exception.Message)}}
             if($env:PCVR_HUB_TEST_MODE -eq '1'){throw}
             [void](Invoke-PCVRUniversalRecovery -FailureMessage $_.Exception.Message -GameId $id -InstallerFolder $InstallerFolder -RecoveryPageUrl $profile.DownloadUrl)
             $GameDir=''

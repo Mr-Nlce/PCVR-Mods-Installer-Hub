@@ -11,6 +11,7 @@ function Invoke-PCVRPublisherPowerShell([string]$Script, [string[]]$Arguments) {
 function Invoke-PCVRGamePublisherHandoff([string]$Id, [string]$InstallerFolder, [string]$GameDir, [switch]$Uninstall, [switch]$HubConfirmed) {
     $ErrorActionPreference = 'Stop'
     $p = Get-PCVRPublisherArchiveProfile $Id
+    if (-not $Uninstall) { Show-PCVRInstallerHeading -Title $p.Title }
     $game = if ($GameDir) { [IO.Path]::GetFullPath($GameDir) } else { Get-PCVRArchiveGameFolder $p }
     if (-not (Test-PublisherVRGame @{Base=$p.BaseGameProofFiles} $game)) { throw 'Choose the folder containing the supported original game.' }
     if (Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($p.GameExe)) -ErrorAction SilentlyContinue) { throw 'Close the game before continuing.' }
@@ -34,7 +35,9 @@ function Invoke-PCVRGamePublisherHandoff([string]$Id, [string]$InstallerFolder, 
         Write-Host '  [OK] Publisher uninstall completed.'
         return
     }
-    Write-Host ('  Original game: '+$game)
+    Write-Host ('  Original game folder: '+$game)
+    $vrFolder = if ($Id -eq 'bf2142-vr') { Join-Path $game 'BF2142VR' } else { $publisherDir }
+    Write-Host ('  VR installation folder: '+$vrFolder) -ForegroundColor Cyan
     Write-Host '  Close the game first. If files disappear after setup, targeted antivirus recovery is available.'
     if ($Id -eq 'batman-arkham-knight-vr') {
         Write-Host '  Launch the Steam edition once to its main menu and quit before installing.'
@@ -87,6 +90,8 @@ function Invoke-PCVRGamePublisherHandoff([string]$Id, [string]$InstallerFolder, 
         $contract = New-PCVRInstallerContract -Id $Id -GameName $p.Title -Acquisition GitHub -RequiredInstalledFileGroups $required -ReleasePageUrl $p.DownloadUrl -AntivirusNotice
         [void](Complete-PCVRInstallTransaction -Contract $contract -GameDir $game -Version $version -InstalledPathReceiptPaths @($receipt))
         Write-Host '  [OK] Publisher setup completed. Use Start in VR in the Hub.'
+        Write-Host ''
+        Write-Host ('  '+$p.Quip) -ForegroundColor Magenta
         [void](Wait-PCVRExplicitEnter -Message 'Press Enter to close setup...')
     } finally {
         Remove-PCVRInstallerTempSession -Path $work

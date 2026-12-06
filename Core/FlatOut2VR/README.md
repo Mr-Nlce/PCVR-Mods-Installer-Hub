@@ -1,8 +1,8 @@
 # FlatOut 2 VR
 
-## About the Game
+## About this mod
 
-FlatOut 2 adds native stereo 3D, head tracking in race cameras and a floating HUD. Drive with a gamepad, wheel, keyboard or VR controllers.
+Saikava's mod adds native stereo 3D, head tracking in race cameras and a floating HUD. Drive with a gamepad, wheel, keyboard or VR controllers.
 
 ## Install and play
 

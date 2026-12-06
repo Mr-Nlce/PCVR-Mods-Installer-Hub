@@ -93,10 +93,9 @@ function global:New-GameCardFrosted {
     $grid.RowDefinitions.Add($r1)
     $grid.RowDefinitions.Add($r2)
 
-    # Family pill: small accent-tinted label in the top-left of the
-    # card. Replaces the previous 2px accent bar. Externals get a
-    # neutral "External" label so they still get a pill at all.
-    $famName = Get-ModFamily -Game $game -IsExternal $isExternal
+    # The catalog assigns useful, short badges for the space next to the controls.
+    $famName = [string]$game.TilePill
+    $tileControls = if ($game.TileControls) { $game.TileControls } else { $game.Controls }
     $famPill = [System.Windows.Controls.Border]::new()
     $famPill.CornerRadius = [System.Windows.CornerRadius]::new([int](3*$sc))
     $famPill.Padding = [System.Windows.Thickness]::new([int](6*$sc), [int](2*$sc), [int](6*$sc), [int](2*$sc))
@@ -130,11 +129,16 @@ function global:New-GameCardFrosted {
     # (~80*sc), so their cap is tighter; single-glyph MC/GP pills leave more room.
     $famTxt.TextWrapping = [System.Windows.TextWrapping]::NoWrap
     $famPill.ClipToBounds = $true
-    $__widePill = ($game.Controls -eq "VRGP" -or $game.Controls -eq "BOTH")
+    $__widePill = $tileControls -in 'VRGP','BOTH'
     $famPill.MaxWidth = if ($__widePill) {
         if ($game.Gem) { [int](50 * $sc) } else { [int](68 * $sc) }
     } else {
         if ($game.Gem) { [int](86 * $sc) } else { [int](104 * $sc) }
+    }
+    if (-not $famName) {
+        $famPill.Visibility = [System.Windows.Visibility]::Hidden
+        $famPill.MinHeight = [int](14 * $sc)
+        $famPill.Width = 0
     }
 
     # Top stack holds pill + title group together in row 0
@@ -426,7 +430,8 @@ function global:New-GameCardFrosted {
     $tileMod = if ($game.TileMod) { [string]$game.TileMod } else { [string]$game.Mod }
     $tileAuthor = if ($game.TileAuthor) { [string]$game.TileAuthor } else { [string]$game.Author }
     $hideTileAuthor = [bool]$game.HideTileAuthor
-    if ($isLongTitle -and $tileMod -and $tileAuthor -and -not $game.ImprovementTag) {
+    $separateCredits = $game.InstallerChildId -and $game.TileAuthor
+    if ($isLongTitle -and $tileMod -and $tileAuthor -and -not $game.ImprovementTag -and -not $separateCredits) {
         try {
             $metaProbe = New-Object System.Windows.Media.FormattedText(
                 ($tileMod + " . by " + $tileAuthor),
@@ -466,6 +471,7 @@ function global:New-GameCardFrosted {
         $modText.FontFamily = [System.Windows.Media.FontFamily]::new("Segoe UI")
         $modText.Margin = [System.Windows.Thickness]::new(0, [int](2*$sc), 0, 0)
         [void]$titleStack.Children.Add($modText)
+        if ($separateCredits) { $card.Resources.Add('modText', $modText) }
 
         # Add-on banner: small blue "+ <AddonName> add-on" tag right
         # below the mod-version line. Shows whenever the catalog entry
@@ -625,7 +631,7 @@ function global:New-GameCardFrosted {
             $modRun.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($game.Accent)
             [void]$metaLine.Inlines.Add($modRun)
         }
-        if ($tileMod -and $tileAuthor -and -not $game.ImprovementTag -and -not $hideTileAuthor) {
+        if ($tileMod -and $tileAuthor -and -not $game.ImprovementTag -and -not $hideTileAuthor -and -not $separateCredits) {
             $sepRun = [System.Windows.Documents.Run]::new()
             $sepRun.Text = " . "
             $sepRun.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#444455")
@@ -633,7 +639,7 @@ function global:New-GameCardFrosted {
         }
         # ImprovementTag games (and $hideTileAuthor titles): modder name
         # hidden on the tile (detail page keeps it).
-        if ($tileAuthor -and -not $game.ImprovementTag -and -not $hideTileAuthor) {
+        if ($tileAuthor -and -not $game.ImprovementTag -and -not $hideTileAuthor -and -not $separateCredits) {
             $authRun = [System.Windows.Documents.Run]::new()
             # Same marker rule as the separate-line layout above - the ORDER
             # the catalog wrote is kept - but as ONE run: this compact line
@@ -655,6 +661,15 @@ function global:New-GameCardFrosted {
         # The hover preview overlays this area. Stash the meta line so the
         # hover handler can hide it (avoids the image clipping the text).
         $card.Resources.Add("modText", $metaLine)
+        if ($separateCredits) {
+            $authorText = [System.Windows.Controls.TextBlock]::new()
+            $authorText.Text = "by $tileAuthor"
+            $authorText.FontFamily = $metaLine.FontFamily
+            $authorText.FontSize = [int](9*$sc)
+            $authorText.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#888899")
+            [void]$titleStack.Children.Add($authorText)
+            $card.Resources.Add("authorText", $authorText)
+        }
         # ImprovementTag on a LONG-title card: render the same blue
         # "+ ... mod" box the short-title path uses (the mod name above is
         # suppressed for these). Without this the tag never showed on long
@@ -987,6 +1002,10 @@ function global:New-GameCardFrosted {
     [System.Windows.Controls.Grid]::SetColumn($dualDepotBtn, 1)
     $dualDepotTxt = [System.Windows.Controls.TextBlock]::new()
     $dualDepotLabel = if ($game.TwoMods -and $game.ModBButtonLabel) { [string]$game.ModBButtonLabel } elseif ($game.TwoMods -and $game.ModBName) { [string]$game.ModBName } elseif ($game.DepotButtonLabel) { [string]$game.DepotButtonLabel } else { "Depot" }
+    if ($dualDepotLabel -ceq "thefreemike") {
+        $dualDepotBtn.ToolTip = "Start $dualDepotLabel"
+        $dualDepotLabel = "freemike"
+    }
     $dualDepotTxt.Text = ([char]0x25B6) + " " + $dualDepotLabel
     $dualDepotTxt.FontSize = $(if ($game.TwoMods) { if ($dualDepotLabel.Length -gt 8) { 7.8 } else { 8.5 } } elseif ($dualDepotLabel.Length -gt 8) { 9.5 } else { 11 })*$sc
     $dualDepotTxt.FontWeight = [System.Windows.FontWeights]::SemiBold
@@ -1492,7 +1511,7 @@ function global:New-GameCardFrosted {
     # InfoUrl - so the click target is large enough for VR pointers.
     # Hovering the dot half shows the controls tooltip.
     $hasInfo = $true
-    $hasDot  = [bool]$game.Controls
+    $hasDot  = [bool]$tileControls
 
     if ($hasInfo -or $hasDot) {
         $pill = [System.Windows.Controls.Border]::new()
@@ -1527,7 +1546,7 @@ function global:New-GameCardFrosted {
         $famTxtBrush = New-Object System.Windows.Media.SolidColorBrush $famTxtColor
 
         if ($hasDot) {
-            $ctrlIcon = New-ControlTypeIcon -Controls $game.Controls -Sc $sc -Stroke $famTxtBrush
+            $ctrlIcon = New-ControlTypeIcon -Controls $tileControls -Sc $sc -Stroke $famTxtBrush
             [void]$pillStack.Children.Add($ctrlIcon)
         }
 
