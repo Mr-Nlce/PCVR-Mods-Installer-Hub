@@ -20,7 +20,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 ## 🎮 Supported games
 
 <details>
-<summary>Show supported games (375)</summary>
+<summary>Show supported games (389)</summary>
 
 * 7 Days to Die VR (motion controls)
 * A Kingdom for Keflings (motion controls)
@@ -61,17 +61,20 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Blood West (motion controls)
 * Blur VR
 * Bomb Rush Cyberfunk (motion controls)
+* Borderlands 3 VR (motion controls)
 * Borderlands GOTY Enhanced VR [WIP] (motion controls)
 * Brütal Legend (motion controls)
 * Call of Duty (2003) (motion controls)
+* Call of Duty 2 VR (motion controls)
 * Call of Duty 4: Modern Warfare (2007) (motion controls)
 * Call of Duty: Black Ops (motion controls)
 * Call of Duty: Modern Warfare 2 Campaign Remastered (motion controls)
+* Call of Duty: Modern Warfare Remastered VR (motion controls)
 * Call of Duty: United Offensive (motion controls)
 * Call of Duty: World at War (motion controls)
 * Call of Juarez (motion controls)
 * Circuit Superstars VR
-* Cloudpunk
+* Cloudpunk (motion controls)
 * Cloudpunk: City of Ghosts
 * Command and Conquer Generals Zero Hour (motion controls)
 * Content Warning VR (motion controls)
@@ -108,6 +111,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Doom Eternal
 * Dr. Robotnik's Ring Racers
 * Dragon's Dogma 2
+* Dragon's Dogma: Dark Arisen VR
 * Dredge VR (motion controls)
 * Driftwood VR (motion controls)
 * Duke Nukem 3D VR (motion controls)
@@ -135,6 +139,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * FF VII Remake / Intergrade
 * Final Fantasy XIV VR (motion controls)
 * Firewatch VR (motion controls)
+* FlatOut 2 VR
 * Flower (motion controls)
 * Forsaken (motion controls)
 * Forza Horizon 4
@@ -144,7 +149,9 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * F-Zero X
 * Garry's Mod VR (motion controls)
 * Gears of War: E-Day VR (motion controls)
+* Gears of War: Reloaded VR (motion controls)
 * Ghost of Tsushima
+* Ghostbusters: The Video Game Remastered VR (motion controls)
 * Ghosts 'n Goblins Resurrection
 * Ghostwire: Tokyo
 * Gloomhaven VR (motion controls)
@@ -152,6 +159,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Gothic 2 VR [WIP] (motion controls)
 * Gothic 3 VR (motion controls)
 * Gran Turismo 2 PCVR
+* Grand Theft Auto III VR (motion controls)
 * Grounded
 * GTA 4: The Complete Edition [WIP]
 * GTA 5 VR
@@ -194,7 +202,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Kerbal Space Program VR (motion controls)
 * Killing Floor 2 (motion controls)
 * Kingdom Come: Deliverance [WIP]
-* Kingdom Come: Deliverance II
+* Kingdom Come: Deliverance II (motion controls)
 * Kunitsu-Gami: Path of the Goddess
 * Left 4 Dead 2 VR (motion controls)
 * Lethal Company VR (motion controls)
@@ -213,6 +221,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Metal Hellsinger VR (motion controls)
 * Metro Exodus VR (motion controls)
 * Metroid Prime VR (motion controls)
+* MIMESIS VR (motion controls)
 * Mirage Feathers VR
 * Mirror’s Edge [WIP] (motion controls)
 * Mirror’s Edge Catalyst
@@ -335,12 +344,14 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Strife (+ 3D weapons) (motion controls)
 * Subnautica VR (motion controls)
 * Subnautica: Below Zero (motion controls)
+* SULFUR VR (motion controls)
 * Super Mario 3D World
 * Super Mario 64 Coop VR
 * (Super) Mario Kart 64 VR
 * Sunrise GP VR
 * Teardown (motion controls)
 * Techtonica (motion controls)
+* The Coin Game VR (motion controls)
 * The Dark Mod VR
 * The Darkness II (motion controls)
 * The Elder Scrolls IV: Oblivion [WIP]
@@ -355,6 +366,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * The Witcher 3: Wild Hunt
 * The Witness VR [WIP]
 * Thief (2014) [WIP]
+* Thief Gold VR (motion controls)
+* Thief II: The Metal Age VR (motion controls)
 * Time Crisis VR (motion controls)
 * Tiny Tina’s Wonderlands (motion controls)
 * Tinykin VR
@@ -368,11 +381,12 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Total Chaos VR (GZDoom) (motion controls)
 * TrackMania Nations Forever [FREE]
 * TrackMania United Forever
+* Transformers: War for Cybertron VR (motion controls)
 * Tribes 2 VR [FREE] [WIP] (motion controls)
 * Trombone Champ VR (motion controls)
 * Turok VR [WIP] (motion controls)
 * Ultrakill VR (motion controls)
-* Uncharted: Legacy of Thieves
+* Uncharted: Legacy of Thieves (motion controls)
 * Unmourned VR (motion controls)
 * Unreal Revived VR (motion controls)
 * Valheim VR (motion controls)
