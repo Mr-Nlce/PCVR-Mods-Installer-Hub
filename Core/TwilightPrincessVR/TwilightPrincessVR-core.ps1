@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 #  The Legend of Zelda: Twilight Princess VR - Dusklight VR
 #  by JoeyAW
 # ------------------------------------------------------------
@@ -579,10 +579,6 @@ Write-Host "  a clean staged copy. An older Hub runtime is kept in a named" -For
 Write-Host "  backup folder until you choose to remove it yourself." -ForegroundColor White
 Write-Host ""
 
-$tmp = Join-Path $env:TEMP ("dusklight_" + [System.IO.Path]::GetRandomFileName())
-New-Item -ItemType Directory -Path $tmp -Force | Out-Null
-$zip = Join-Path $tmp $ASSET
-
 $tag = "2.3.0"
 $url = "https://github.com/$REPO/releases/download/$tag/$ASSET"
 if (-not $isTwilightFixture) { try {
@@ -598,35 +594,56 @@ if (-not $isTwilightFixture) { try {
     Write-OK "Release: $tag"
 } catch { Write-Warn "GitHub could not be reached - trying the direct link." } }
 
-# An existing file on disk first - at this size a real time saver
-# when the user already downloaded it.
+$canonicalRoot = Join-Path $dir $BUILD_SUB
+$versionReceipt = Join-Path $dir '.pcvrhub_version'
 $manualArchive = if ($isTwilightFixture -and $env:PCVR_TWILIGHT_TEST_ARCHIVE) { $env:PCVR_TWILIGHT_TEST_ARCHIVE } else { Get-PCVRRecoveryInput -PathType Leaf }
-if ($manualArchive -and [IO.Path]::GetExtension($manualArchive) -ieq '.zip') {
-    if (-not $isTwilightFixture) {
-        $manualVersion = [regex]::Match([IO.Path]::GetFileName($manualArchive),'(?i)tpvr-windows-x64-(v\d+(?:\.\d+){1,3})\.zip$').Groups[1].Value
-        if ($manualVersion -and $manualVersion -ne $tag) { throw "The supplied TPVR archive is $manualVersion, not selected release $tag. No runtime files were changed." }
-        Write-Host "  Official release selected: $tag" -ForegroundColor Yellow
-        $confirmed = ([string](Read-Host "Type the exact release tag $tag to confirm the manual ZIP")).Trim()
-        if ($confirmed -cne $tag) { throw 'The manual TPVR archive version was not confirmed. No runtime files were changed.' }
+$installedVersion = if (Test-Path -LiteralPath $versionReceipt -PathType Leaf) {
+    ([string](Get-Content -LiteralPath $versionReceipt -Raw -ErrorAction SilentlyContinue)).Trim()
+} else { '' }
+
+$skipRuntimeInstall = $false
+if (-not $isTwilightFixture -and -not $manualArchive -and $installedVersion -eq $tag -and (Test-Path -LiteralPath $canonicalRoot -PathType Container)) {
+    try {
+        Assert-TwilightRuntimeFiles -Root $canonicalRoot
+        $skipRuntimeInstall = $true
+    } catch {
+        $skipRuntimeInstall = $false
     }
-    $zip = $manualArchive
-    Write-Info "Using the ZIP explicitly supplied through installer recovery: $zip"
-} else {
-    Invoke-SafeDownload -Urls @($url) -Destination $zip -Label "$MOD_NAME $tag" `
-        -ManualUrl $RELEASES `
-        -Instructions "Download the current Windows PCVR ZIP from the releases page, then hand it to the recovery screen."
 }
-if (-not (Test-Path -LiteralPath $zip)) {
-    try { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue } catch {}
-    throw 'No usable Dusklight archive is available. Retry, or drag the downloaded ZIP onto the recovery screen.'
+
+$tmp = $null
+$zip = $null
+if ($skipRuntimeInstall) {
+    Write-OK "$MOD_NAME $tag is already installed and verified - skipping download and backup."
+} else {
+    $tmp = Join-Path $env:TEMP ("dusklight_" + [System.IO.Path]::GetRandomFileName())
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    $zip = Join-Path $tmp $ASSET
+
+    # An existing file on disk first - at this size a real time saver
+    # when the user already downloaded it.
+    if ($manualArchive -and [IO.Path]::GetExtension($manualArchive) -ieq '.zip') {
+        if (-not $isTwilightFixture) {
+            $manualVersion = [regex]::Match([IO.Path]::GetFileName($manualArchive),'(?i)tpvr-windows-x64-(v\d+(?:\.\d+){1,3})\.zip$').Groups[1].Value
+            if ($manualVersion -and $manualVersion -ne $tag) { throw "The supplied TPVR archive is $manualVersion, not selected release $tag. No runtime files were changed." }
+            Write-Host "  Official release selected: $tag" -ForegroundColor Yellow
+            $confirmed = ([string](Read-Host "Type the exact release tag $tag to confirm the manual ZIP")).Trim()
+            if ($confirmed -cne $tag) { throw 'The manual TPVR archive version was not confirmed. No runtime files were changed.' }
+        }
+        $zip = $manualArchive
+        Write-Info "Using the ZIP explicitly supplied through installer recovery: $zip"
+    } else {
+        Invoke-SafeDownload -Urls @($url) -Destination $zip -Label "$MOD_NAME $tag" `
+            -ManualUrl $RELEASES `
+            -Instructions "Download the current Windows PCVR ZIP from the releases page, then hand it to the recovery screen."
+    }
+    if (-not (Test-Path -LiteralPath $zip)) {
+        try { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue } catch {}
+        throw 'No usable Dusklight archive is available. Retry, or drag the downloaded ZIP onto the recovery screen.'
+    }
 }
 
 # ---- 3. Entpacken ---------------------------------------------
-Write-Step 3 5 "Unpacking"
-$stage = Join-Path $dir ('.pcvrhub_tpvr_stage_' + [Guid]::NewGuid().ToString('N'))
-$canonicalRoot = Join-Path $dir $BUILD_SUB
-$backupRoot = ''
-$targetTouched = $false
 $exe = $null
 $receiptPaths = @(
     (Join-Path $(if ($isTwilightFixture) { $dir } else { $PSScriptRoot }) '.installed_path'),
@@ -634,75 +651,88 @@ $receiptPaths = @(
     (Join-Path $(if ($isTwilightFixture) { $dir } else { $PSScriptRoot }) '.installed_version'),
     (Join-Path $dir '.pcvrhub_version')
 )
-$receiptsBefore = @{}
-foreach ($receiptPath in $receiptPaths) {
-    $receiptsBefore[$receiptPath] = if (Test-Path -LiteralPath $receiptPath -PathType Leaf) { [IO.File]::ReadAllBytes($receiptPath) } else { $null }
-}
-try {
-    Assert-TwilightSafeArchive -ArchivePath $zip
-    [void][IO.Directory]::CreateDirectory($stage)
-    $extractResult = Expand-TwilightArchive -Archive $zip -Destination $stage -Label $MOD_NAME
-    $runtime = $null
-    if ([string]$extractResult -eq 'ok') { $runtime = Find-TwilightRuntime -InstallRoot $stage -ArchivePath $zip }
-    if (-not $runtime) {
-        Write-Warn 'The first extraction was incomplete; trying a clean staged extraction.'
-        $runtime = Invoke-TwilightRecoveryExtraction -ArchivePath $zip -InstallRoot $stage
-    }
-    if (-not $runtime) { throw 'No complete runtime was found in the publisher archive. Use installer recovery to retry or hand over a current release ZIP.' }
-    Assert-TwilightRuntimeFiles -Root $runtime.RuntimeRoot
-    Write-OK 'The complete publisher runtime was verified before changing the installed build.'
-
-    if (Test-Path -LiteralPath $canonicalRoot) {
-        $old = Get-Item -LiteralPath $canonicalRoot -Force -ErrorAction Stop
-        if (-not $old.PSIsContainer -or ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw 'The existing runtime path is not an ordinary folder; it was left unchanged.'
-        }
-        $backupRoot = Join-Path $dir ('.pcvrhub_tpvr_backup_' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '_' + [Guid]::NewGuid().ToString('N').Substring(0,8))
-        Move-Item -LiteralPath $canonicalRoot -Destination $backupRoot -ErrorAction Stop
-        Write-Info "Previous build preserved: $backupRoot"
-    }
-    $targetTouched = $true
-    $copied = Copy-TwilightRuntimeToCanonical -SourceRoot $runtime.RuntimeRoot -InstallRoot $dir
-    if (-not $copied) { throw 'The staged runtime could not be installed into the Hub launch folder.' }
-    Assert-TwilightCopiedPayload -SourceRoot $runtime.RuntimeRoot -TargetRoot $canonicalRoot
-    $exe = Get-Item -LiteralPath $copied.FullName -Force -ErrorAction Stop
+if ($skipRuntimeInstall) {
+    Write-Step 3 5 "Verifying existing build"
+    $exe = Get-Item -LiteralPath (Join-Path $canonicalRoot $GAME_EXE) -Force -ErrorAction Stop
     Write-OK "Ready: $($exe.FullName)"
-
-    $avFilesOk = Confirm-PlacedFilesSurvive -Paths @($exe.FullName) -GameDir $dir -ArchivePath $zip
-    if (-not $avFilesOk) { throw 'The new runtime did not survive the post-copy check.' }
-    if (-not (Test-IsTrackableInstalledVersion -Version $tag)) { throw 'The installed publisher version could not be established.' }
-[void](Request-PCVRPublisherRomStorage -GameId 'legend-of-zelda-twilight-princess' -GameRoot $dir)
+    [void](Request-PCVRPublisherRomStorage -GameId 'legend-of-zelda-twilight-princess' -GameRoot $dir)
     Set-Content -LiteralPath $receiptPaths[0] -Value $dir -Encoding UTF8 -Force -ErrorAction Stop
     Set-Content -LiteralPath $receiptPaths[1] -Value $exe.FullName -Encoding UTF8 -Force -ErrorAction Stop
     Set-Content -LiteralPath $receiptPaths[2] -Value $tag -Encoding UTF8 -Force -ErrorAction Stop
-    Save-InstalledStamp -GameDir $dir -Version $tag
-    $writtenVersion = (Get-Content -LiteralPath (Join-Path $dir '.pcvrhub_version') -Raw -ErrorAction Stop).Trim()
-    if ($writtenVersion -ne $tag) { throw 'The new release version receipt was not written to the installed folder.' }
-} catch {
-    $problem = $_.Exception.Message
-    $rollbackError = ''
-    if ($targetTouched -and (Test-Path -LiteralPath $canonicalRoot)) {
-        try { Remove-Item -LiteralPath $canonicalRoot -Recurse -Force -ErrorAction Stop } catch { $rollbackError = $_.Exception.Message }
-    }
-    if ($backupRoot -and (Test-Path -LiteralPath $backupRoot)) {
-        try { Move-Item -LiteralPath $backupRoot -Destination $canonicalRoot -ErrorAction Stop } catch { $rollbackError = $_.Exception.Message }
-    }
+} else {
+    Write-Step 3 5 "Unpacking"
+    $stage = Join-Path $dir ('.pcvrhub_tpvr_stage_' + [Guid]::NewGuid().ToString('N'))
+    $backupRoot = ''
+    $targetTouched = $false
+    $receiptsBefore = @{}
     foreach ($receiptPath in $receiptPaths) {
-        try {
-            if ($null -eq $receiptsBefore[$receiptPath]) {
-                if (Test-Path -LiteralPath $receiptPath) { Remove-Item -LiteralPath $receiptPath -Force -ErrorAction Stop }
-            } else {
-                [IO.File]::WriteAllBytes($receiptPath,[byte[]]$receiptsBefore[$receiptPath])
-            }
-        } catch { $rollbackError = $_.Exception.Message }
+        $receiptsBefore[$receiptPath] = if (Test-Path -LiteralPath $receiptPath -PathType Leaf) { [IO.File]::ReadAllBytes($receiptPath) } else { $null }
     }
-    if ($rollbackError) { throw "Twilight setup failed: $problem. The previous runtime could not be fully restored: $rollbackError. Backup: $backupRoot" }
-    throw "Twilight setup failed; the previous runtime was restored: $problem"
-} finally {
-    if (Test-Path -LiteralPath $stage) { try { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Stop } catch { Write-Warn "Staging cleanup failed: $stage" } }
-    if ($zip -like "$tmp*" -and (Test-Path -LiteralPath $tmp)) { try { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction Stop } catch {} }
-}
+    try {
+        Assert-TwilightSafeArchive -ArchivePath $zip
+        [void][IO.Directory]::CreateDirectory($stage)
+        $extractResult = Expand-TwilightArchive -Archive $zip -Destination $stage -Label $MOD_NAME
+        $runtime = $null
+        if ([string]$extractResult -eq 'ok') { $runtime = Find-TwilightRuntime -InstallRoot $stage -ArchivePath $zip }
+        if (-not $runtime) {
+            Write-Warn 'The first extraction was incomplete; trying a clean staged extraction.'
+            $runtime = Invoke-TwilightRecoveryExtraction -ArchivePath $zip -InstallRoot $stage
+        }
+        if (-not $runtime) { throw 'No complete runtime was found in the publisher archive. Use installer recovery to retry or hand over a current release ZIP.' }
+        Assert-TwilightRuntimeFiles -Root $runtime.RuntimeRoot
+        Write-OK 'The complete publisher runtime was verified before changing the installed build.'
 
+        if (Test-Path -LiteralPath $canonicalRoot) {
+            $old = Get-Item -LiteralPath $canonicalRoot -Force -ErrorAction Stop
+            if (-not $old.PSIsContainer -or ($old.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'The existing runtime path is not an ordinary folder; it was left unchanged.'
+            }
+            $backupRoot = Join-Path $dir ('.pcvrhub_tpvr_backup_' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '_' + [Guid]::NewGuid().ToString('N').Substring(0,8))
+            Move-Item -LiteralPath $canonicalRoot -Destination $backupRoot -ErrorAction Stop
+            Write-Info "Previous build preserved: $backupRoot"
+        }
+        $targetTouched = $true
+        $copied = Copy-TwilightRuntimeToCanonical -SourceRoot $runtime.RuntimeRoot -InstallRoot $dir
+        if (-not $copied) { throw 'The staged runtime could not be installed into the Hub launch folder.' }
+        Assert-TwilightCopiedPayload -SourceRoot $runtime.RuntimeRoot -TargetRoot $canonicalRoot
+        $exe = Get-Item -LiteralPath $copied.FullName -Force -ErrorAction Stop
+        Write-OK "Ready: $($exe.FullName)"
+
+        $avFilesOk = Confirm-PlacedFilesSurvive -Paths @($exe.FullName) -GameDir $dir -ArchivePath $zip
+        if (-not $avFilesOk) { throw 'The new runtime did not survive the post-copy check.' }
+        if (-not (Test-IsTrackableInstalledVersion -Version $tag)) { throw 'The installed publisher version could not be established.' }
+        [void](Request-PCVRPublisherRomStorage -GameId 'legend-of-zelda-twilight-princess' -GameRoot $dir)
+        Set-Content -LiteralPath $receiptPaths[0] -Value $dir -Encoding UTF8 -Force -ErrorAction Stop
+        Set-Content -LiteralPath $receiptPaths[1] -Value $exe.FullName -Encoding UTF8 -Force -ErrorAction Stop
+        Set-Content -LiteralPath $receiptPaths[2] -Value $tag -Encoding UTF8 -Force -ErrorAction Stop
+        Save-InstalledStamp -GameDir $dir -Version $tag
+        $writtenVersion = (Get-Content -LiteralPath (Join-Path $dir '.pcvrhub_version') -Raw -ErrorAction Stop).Trim()
+        if ($writtenVersion -ne $tag) { throw 'The new release version receipt was not written to the installed folder.' }
+    } catch {
+        $problem = $_.Exception.Message
+        $rollbackError = ''
+        if ($targetTouched -and (Test-Path -LiteralPath $canonicalRoot)) {
+            try { Remove-Item -LiteralPath $canonicalRoot -Recurse -Force -ErrorAction Stop } catch { $rollbackError = $_.Exception.Message }
+        }
+        if ($backupRoot -and (Test-Path -LiteralPath $backupRoot)) {
+            try { Move-Item -LiteralPath $backupRoot -Destination $canonicalRoot -ErrorAction Stop } catch { $rollbackError = $_.Exception.Message }
+        }
+        foreach ($receiptPath in $receiptPaths) {
+            try {
+                if ($null -eq $receiptsBefore[$receiptPath]) {
+                    if (Test-Path -LiteralPath $receiptPath) { Remove-Item -LiteralPath $receiptPath -Force -ErrorAction Stop }
+                } else {
+                    [IO.File]::WriteAllBytes($receiptPath,[byte[]]$receiptsBefore[$receiptPath])
+                }
+            } catch { $rollbackError = $_.Exception.Message }
+        }
+        if ($rollbackError) { throw "Twilight setup failed: $problem. The previous runtime could not be fully restored: $rollbackError. Backup: $backupRoot" }
+        throw "Twilight setup failed; the previous runtime was restored: $problem"
+    } finally {
+        if (Test-Path -LiteralPath $stage) { try { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Stop } catch { Write-Warn "Staging cleanup failed: $stage" } }
+        if ($zip -like "$tmp*" -and (Test-Path -LiteralPath $tmp)) { try { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction Stop } catch {} }
+    }
+}
 # ---- 4. Shortcut and marker -----------------------------------
 Write-Step 4 5 "Finishing up"
 $exeDir = Split-Path $exe.FullName -Parent

@@ -3099,7 +3099,7 @@
             Files = @()
             ConfiguredRoots = @(@{ Root = 'AppData'; File = 'TwilitRealm/Dusklight/config.json'; Format = 'JSON'; Key = 'backend.isoPath'; ValueType = 'File' })
             FileSets = @(
-                @{ Files = @(); Containers = @(@{ Directories = @('.','roms','ROM','game'); Patterns = @('*.iso','*.gcm','*.nkit','*.rvz','*.wia','*.ciso','*.wbfs','*.gcz'); Format = 'NINTENDO_DISC'; Entries = @('disc/GZ2E01|disc/GZ2P01|disc/GZ2J01','system/gamecube') }) }
+                @{ Files = @(); Containers = @(@{ Directories = @('.','ROM/legend-of-zelda-twilight-princess','roms','ROM','game'); Patterns = @('*.iso','*.gcm','*.nkit','*.rvz','*.wia','*.ciso','*.wbfs','*.gcz'); Format = 'NINTENDO_DISC'; Entries = @('disc/GZ2E01|disc/GZ2P01|disc/GZ2J01','system/gamecube') }) }
             )
         }
     }
