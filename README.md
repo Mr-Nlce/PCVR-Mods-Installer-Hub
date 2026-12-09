@@ -1,7 +1,6 @@
 # PCVR Mods Installer Hub
 
-<img width="1001" height="909" alt="Hub-1" src="https://github.com/user-attachments/assets/651e06a9-a4a4-4ddb-81e9-c6cd4cb5d9be" />
-
+<img width="1001" height="902" alt="Hub-1" src="https://github.com/user-attachments/assets/5b2e1166-73dc-497e-929a-71d43fd817fb" />
 
 
 
