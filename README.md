@@ -20,7 +20,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 ## 🎮 Supported games
 
 <details>
-<summary>Show supported games (389)</summary>
+<summary>Show supported games (396)</summary>
 
 * 7 Days to Die VR (motion controls)
 * A Kingdom for Keflings (motion controls)
@@ -62,6 +62,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Blur VR
 * Bomb Rush Cyberfunk (motion controls)
 * Borderlands 3 VR (motion controls)
+* Borderlands: The Pre-Sequel VR (motion controls)
 * Borderlands GOTY Enhanced VR [WIP] (motion controls)
 * Brütal Legend (motion controls)
 * Call of Duty (2003) (motion controls)
@@ -133,6 +134,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Far Cry New Dawn
 * Far Cry Primal
 * Far Cry VR (motion controls)
+* F.E.A.R.: Extraction Point (motion controls)
+* F.E.A.R.: Perseus Mandate (motion controls)
 * F.E.A.R. Platinum Edition [WIP] (motion controls) GOG
 * F.E.A.R. Ultimate Shooter Edition [WIP] (motion controls) Steam store
 * FF VII Rebirth
@@ -150,12 +153,13 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Garry's Mod VR (motion controls)
 * Gears of War: E-Day VR (motion controls)
 * Gears of War: Reloaded VR (motion controls)
-* Ghost of Tsushima
+* Ghost of Tsushima (motion controls)
 * Ghostbusters: The Video Game Remastered VR (motion controls)
 * Ghosts 'n Goblins Resurrection
 * Ghostwire: Tokyo
 * Gloomhaven VR (motion controls)
 * GoldenEye 007 VR [WIP] (motion controls)
+* Gothic 1 Remake VR (motion controls)
 * Gothic 2 VR [WIP] (motion controls)
 * Gothic 3 VR (motion controls)
 * Gran Turismo 2 PCVR
@@ -171,6 +175,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Halo CE VR (motion controls)
 * Halo 3 MCC [WIP] (motion controls)
 * Hardspace: Shipbreaker
+* HELLDIVERS 2 VR (motion controls)
 * Heretic (+ 3D weapons) (motion controls)
 * Hexen (+ 3D weapons) (motion controls)
 * High Entropy: Challenges (motion controls)
@@ -199,6 +204,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Jedi Knight: Jedi Outcast VR (motion controls)
 * Journey (motion controls)
 * Judgment (motion controls)
+* Kane & Lynch 2: Dog Days VR (motion controls)
+* Kane & Lynch: Dead Men VR (motion controls)
 * Kerbal Space Program VR (motion controls)
 * Killing Floor 2 (motion controls)
 * Kingdom Come: Deliverance [WIP]
