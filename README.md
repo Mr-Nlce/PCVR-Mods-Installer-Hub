@@ -136,8 +136,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Far Cry VR (motion controls)
 * F.E.A.R.: Extraction Point (motion controls)
 * F.E.A.R.: Perseus Mandate (motion controls)
-* F.E.A.R. Platinum Edition [WIP] (motion controls) GOG
-* F.E.A.R. Ultimate Shooter Edition [WIP] (motion controls) Steam store
+* F.E.A.R. Platinum Edition (motion controls) [GOG]
+* F.E.A.R. Ultimate Shooter Edition (motion controls) [Steam]
 * FF VII Rebirth
 * FF VII Remake / Intergrade
 * Final Fantasy XIV VR (motion controls)
