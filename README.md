@@ -1,6 +1,6 @@
 # PCVR Mods Installer Hub
 
-<img width="1001" height="936" alt="Hub-main" src="https://github.com/user-attachments/assets/c61034f2-ff81-47be-9b71-118e11f03222" />
+<img width="1001" height="909" alt="Hub-1" src="https://github.com/user-attachments/assets/651e06a9-a4a4-4ddb-81e9-c6cd4cb5d9be" />
 
 
 
@@ -489,7 +489,8 @@ With **Starring** write permission, you can star or unstar a supported mod’s G
 
 - **Library view with Steam-style vertical cover art** and adjustable cover sizes
 
-<img width="1218" height="988" alt="portrait-view" src="https://github.com/user-attachments/assets/3f96e7c1-e834-4212-bc13-df10f5c30f5f" />
+<img width="1094" height="1009" alt="Hub-2" src="https://github.com/user-attachments/assets/82f6eeea-7ba8-4cc2-aa8a-b16d71d9233f" />
+
 
 - Search by game, genre, modder, room-scale support, and more
 - Exclude search terms with `-` or permanently hide selected modders and ROM-based games
@@ -498,7 +499,7 @@ With **Starring** write permission, you can star or unstar a supported mod’s G
 - Classic and frosted tile styles, dark, light, and high-contrast color profiles, optional bold text, and controls for effects and mouse-wheel speed
 - **Detailed game pages** show requirements, similar games, setup guides, VR file details, and collapsible GitHub release notes for supported mods
 
-<img width="930" height="1029" alt="game-detail" src="https://github.com/user-attachments/assets/46c1eb09-3571-4e34-a249-e4dfc05ce769" />
+<img width="1252" height="1011" alt="Hub-3" src="https://github.com/user-attachments/assets/8fcbfdf0-0ba6-410e-b827-21eff1e72efd" />
 
 - Controller layouts and curated gameplay videos where available. Game tiles flag ROM requirements and external downloads
 
