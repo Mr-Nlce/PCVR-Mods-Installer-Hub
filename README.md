@@ -488,7 +488,8 @@ With **Starring** write permission, you can star or unstar a supported mod’s G
 
 - **Library view with Steam-style vertical cover art** and adjustable cover sizes
 
-<img width="1094" height="1009" alt="Hub-2" src="https://github.com/user-attachments/assets/82f6eeea-7ba8-4cc2-aa8a-b16d71d9233f" />
+<img width="1241" height="888" alt="Hub-2" src="https://github.com/user-attachments/assets/621afa1f-7622-4be8-a418-ff1be9b8d737" />
+
 
 
 - Search by game, genre, modder, room-scale support, and more
