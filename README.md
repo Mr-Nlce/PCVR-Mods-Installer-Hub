@@ -19,7 +19,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 ## 🎮 Supported games
 
 <details>
-<summary>Show supported games (396)</summary>
+<summary>Show supported games (401)</summary>
 
 * 7 Days to Die VR (motion controls)
 * A Kingdom for Keflings (motion controls)
@@ -29,7 +29,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Alien: Isolation VR (motion controls)
 * Aliens versus Predator Classic (2000) (motion controls)
 * Aliens versus Predator 2 (motion controls)
-* Amnesia: The Dark Descent VR (+ HD texture mod) (motion controls)
+* American McGee's Alice VR (motion controls)
 * Among the Sleep [WIP]
 * Another Crab's Treasure
 * Apollo Justice: Ace Attorney Trilogy
@@ -46,6 +46,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * AWAY: Journey to the Unexpected (motion controls)
 * Balatro (motion controls)
 * Banjo Kazooie (N64 ROM)
+* Barony VR (motion controls)
 * Battlefield 1942 VR (motion controls)
 * Bendy VR (motion controls)
 * Beyond: Two Souls (motion controls)
@@ -338,6 +339,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Star Racer VR (motion controls)
 * Star Trucker
 * Star Wars: Episode I Racer VR
+* Star Wars: Knights of the Old Republic VR (motion controls)
 * Star Wars Outlaws
 * Star Wars: X-Wing Alliance VR (motion controls)
 * Star Wars - X-Wing SE VR
@@ -388,6 +390,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * TrackMania Nations Forever [FREE]
 * TrackMania United Forever
 * Transformers: War for Cybertron VR (motion controls)
+* Trepang2 VR (motion controls)
 * Tribes 2 VR [FREE] [WIP] (motion controls)
 * Trombone Champ VR (motion controls)
 * Turok VR [WIP] (motion controls)
@@ -407,6 +410,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Watch Dogs Legion
 * White Knuckle VR (motion controls)
 * Wolfenstein 3D VR (motion controls)
+* Wolfenstein: The New Order VR (motion controls)
+* Wolfenstein: The Old Blood VR (motion controls)
 * World of Warcraft VR (motion controls)
 * World War II GI VR (motion controls)
 * Wreckfest
