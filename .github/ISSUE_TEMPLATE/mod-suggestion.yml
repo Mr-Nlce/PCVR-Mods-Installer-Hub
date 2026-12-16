@@ -25,14 +25,6 @@ body:
     validations:
       required: true
   - type: input
-    id: mod_name
-    attributes:
-      label: VR mod name
-      description: Optional - only if the mod has its own name.
-      placeholder: e.g. Half-Life 2 VR
-    validations:
-      required: false
-  - type: input
     id: video
     attributes:
       label: VR gameplay video
@@ -44,10 +36,13 @@ body:
     id: platform
     attributes:
       label: Store / platform
+      description: Select all that apply.
+      multiple: true
       options:
         - Steam
         - GOG
         - Epic
+        - Microsoft Store / Xbox app
         - Other / not sure
     validations:
       required: true
