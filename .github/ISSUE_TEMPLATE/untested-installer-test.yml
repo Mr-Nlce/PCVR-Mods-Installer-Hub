@@ -59,7 +59,6 @@ body:
       options:
         - "Yes"
         - "No"
-        - "Not tested"
     validations:
       required: true
 
@@ -70,7 +69,6 @@ body:
       options:
         - "Yes"
         - "No"
-        - "Not tested"
     validations:
       required: true
 
@@ -116,14 +114,5 @@ body:
     id: other-notes
     attributes:
       label: Other notes
-    validations:
-      required: false
-
-  - type: input
-    id: gameplay-video
-    attributes:
-      label: (Optional) Do you have a nice YouTube VR gameplay video link?
-      description: Your own recording or a good video you found - it may be shown on the game's page in the Hub.
-      placeholder: https://www.youtube.com/watch?v=...
     validations:
       required: false
