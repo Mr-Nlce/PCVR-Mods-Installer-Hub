@@ -19,7 +19,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 ## 🎮 Supported games
 
 <details>
-<summary>Show supported games (401)</summary>
+<summary>Show supported games (402)</summary>
 
 * 7 Days to Die VR (motion controls)
 * A Kingdom for Keflings (motion controls)
@@ -88,6 +88,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Dark Souls III
 * Dark Souls Remastered
 * Days Gone
+* Dead Island Definitive Edition VR (motion controls)
 * Dead Space (2008) VR (motion controls)
 * Dead Space 2 (motion controls)
 * Death Stranding
