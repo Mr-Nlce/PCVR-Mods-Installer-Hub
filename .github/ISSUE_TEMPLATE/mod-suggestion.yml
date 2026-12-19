@@ -43,6 +43,7 @@ body:
         - GOG
         - Epic
         - Microsoft Store / Xbox app
+        - Game Pass
         - Other / not sure
     validations:
       required: true
