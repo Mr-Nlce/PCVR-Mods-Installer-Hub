@@ -1268,16 +1268,16 @@ $ownGames = @(
         Mod='TsushimaVR'; Author='endynamoo'; Pill='OpenXR'; Description='Tracked sword and bow'; Color='#252326'; Accent='#d79a85'
         InfoUrl='https://discord.com/channels/747967102895390741/1577477492967735377'; ModPageUrl='https://github.com/endynamoo/tsushimavr'
         DownloadUrl='https://github.com/endynamoo/tsushimavr/releases'; DiscordInviteUrl='https://discord.gg/flat2vr'
-        GithubReleaseAssetPatterns=@('(?i)^TsushimaVR-v[0-9].*-alpha-rc\.[0-9.]+\.zip$')
+        GithubReleaseAssetPatterns=@('(?i)^TsushimaVR-v[0-9][0-9A-Za-z.-]*\.zip$')
         VideoUrl='https://www.youtube.com/watch?v=r-rB4dXRovU'; VideoLabel='Watch VR gameplay'
         ModLog='tsushimavr.log'; Tags=@('action','open world','adventure','stealth','samurai','openxr','wip')
         Quip='A quiet bow beats a loud haiku.'
-        ArchiveSetupInstructions=@('Use the Steam build supported by the current rolling alpha. The launcher checks compatibility before play.','Quest Touch controllers and ViGEmBus are required. The launcher links the driver and checks the active OpenXR runtime.','Use a separate Steam game copy if another VR or graphics hook is installed. Back up your game saves before testing the alpha.')
+        ArchiveSetupInstructions=@('Use the Steam build supported by the current release. The launcher checks compatibility before play.','An OpenXR headset with motion controllers is required. No gamepad driver is needed; the launcher checks the active OpenXR runtime.','Use a separate Steam game copy if another VR or graphics hook is installed. Back up your game saves before testing the beta.')
         UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='TsushimaVR-uninstall.ps1'
         UninstallSteps=@('Close the game and launch the TsushimaVR uninstaller. You can also use Settings, Help, Uninstall in the publisher launcher.')
         LaunchIssues=@(
-            @{Id='tsushima-flat';Label='Play starts the game flat';Guess='The publisher launcher reports whether the game build and VR dependencies are ready.';Steps=@('Check the game build, ViGEmBus and OpenXR runtime on the launcher System page.','Open the game through TsushimaVR.exe and use Play.');Url='https://github.com/endynamoo/tsushimavr'}
-            @{Id='tsushima-head';Label='Jin''s head or helmet appears in the headset';Guess='The mod is in alpha. The publisher asks for logs and a launcher report to investigate visual issues.';Steps=@('Collect tsushimavr.log from the game folder and use Copy report in the launcher settings before reporting it.');Url='https://github.com/endynamoo/tsushimavr/issues'}
+            @{Id='tsushima-flat';Label='Play starts the game flat';Guess='The publisher launcher reports whether the game build and VR dependencies are ready.';Steps=@('Check the game build and OpenXR runtime on the launcher System page.','Open the game through TsushimaVR.exe and use Play.');Url='https://github.com/endynamoo/tsushimavr'}
+            @{Id='tsushima-head';Label='The character''s head or helmet appears in the headset';Guess='The mod is in beta. The publisher asks for logs and a launcher report to investigate visual issues.';Steps=@('Collect tsushimavr.log from the game folder and use Copy report in the launcher settings before reporting it.');Url='https://github.com/endynamoo/tsushimavr/issues'}
         )
     },
     @{

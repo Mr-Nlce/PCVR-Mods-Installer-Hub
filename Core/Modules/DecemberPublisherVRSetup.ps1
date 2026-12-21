@@ -29,7 +29,7 @@ function Invoke-PCVRTsushimaLauncher($Profile, [string]$Root, [string]$Work) {
     Write-Host '  MANUAL STEPS IN TSUSHIMAVR' -ForegroundColor Cyan
     Write-Host ('  1. In Settings > System, check the selected Steam folder: ' + $Root) -ForegroundColor Yellow
     Write-Host '  2. Choose Install or Update and wait for the launcher to finish.' -ForegroundColor Yellow
-    Write-Host '  3. Tick Auto update if you want rolling alpha builds, then close the launcher.' -ForegroundColor Yellow
+    Write-Host '  3. Tick Auto update if you want new releases automatically, then close the launcher.' -ForegroundColor Yellow
     [void](Wait-PCVRExplicitEnter -Message 'Press Enter to open TsushimaVR...')
     Invoke-PCVRLateProgram -App $app -WorkingDirectory ([IO.Path]::GetDirectoryName($app)) -LogDirectory $Work
     $version = Get-PCVRTsushimaBuild $Root
