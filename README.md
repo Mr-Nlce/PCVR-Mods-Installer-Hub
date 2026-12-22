@@ -19,7 +19,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 ## 🎮 Supported games
 
 <details>
-<summary>Show supported games (402)</summary>
+<summary>Show supported games (419)</summary>
 
 * 7 Days to Die VR (motion controls)
 * A Kingdom for Keflings (motion controls)
@@ -30,6 +30,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Aliens versus Predator Classic (2000) (motion controls)
 * Aliens versus Predator 2 (motion controls)
 * American McGee's Alice VR (motion controls)
+* Amnesia: A Machine for Pigs (motion controls)
+* Amnesia: The Bunker (motion controls)
 * Among the Sleep [WIP]
 * Another Crab's Treasure
 * Apollo Justice: Ace Attorney Trilogy
@@ -65,6 +67,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Borderlands: The Pre-Sequel VR (motion controls)
 * Borderlands GOTY Enhanced VR [WIP] (motion controls)
 * Brütal Legend (motion controls)
+* Call of Cthulhu: Dark Corners of the Earth (motion controls)
 * Call of Duty (2003) (motion controls)
 * Call of Duty 2 VR (motion controls)
 * Call of Duty 4: Modern Warfare (2007) (motion controls)
@@ -81,6 +84,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Content Warning VR (motion controls)
 * Cruelty Squad VR (motion controls)
 * Crysis VR (motion controls)
+* Crysis 2 (motion controls)
 * Cyberpunk 2077 VR (motion controls)
 * Daggerfall Unity VR (motion controls)
 * Dark Souls II
@@ -95,6 +99,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Decimate Drive VR (motion controls)
 * Deep Rock Galactic VR (motion controls)
 * Dementium II HD (motion controls)
+* DERELIKT (motion controls)
 * Descenders
 * Descent
 * Descent 2
@@ -121,6 +126,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Dusk HD (DLC) VR (motion controls)
 * Dying Light (motion controls)
 * EARTH DEFENSE FORCE 6 VR [WIP] (motion controls)
+* Echo Generation (motion controls)
 * Echo Generation 2
 * Elden Ring (motion controls) (also a second VR mod for gamepad)
 * ELDERBORN VR (motion controls)
@@ -130,7 +136,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Fallout: New Vegas (motion controls)
 * Far Cry 2 (motion controls)
 * Far Cry 4
-* Far Cry 5
+* Far Cry 5 (motion controls)
 * Far Cry 6
 * Far Cry New Dawn
 * Far Cry Primal
@@ -165,6 +171,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Gothic 3 VR (motion controls)
 * Gran Turismo 2 PCVR
 * Grand Theft Auto III VR (motion controls)
+* Grim Dawn [WIP] (motion controls)
 * Grounded
 * GTA 4: The Complete Edition [WIP]
 * GTA 5 VR
@@ -216,6 +223,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Lethal Company VR (motion controls)
 * Life is Strange: BtS (motion controls)
 * Little Witch Nobeta (motion controls)
+* Lost Planet 3 (motion controls)
 * Lunacid (motion controls)
 * Lunistice
 * Mafia II (Classic) (motion controls)
@@ -223,10 +231,12 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Mario Kart Wii (motion controls)
 * Max Payne 1 VR (motion controls)
 * Max Payne 2 VR (motion controls)
+* Medal of Honor: Allied Assault War Chest (motion controls)
 * Mega Man Star Force Legacy Collection
 * Metal Gear Solid 4 VR (motion controls)
 * Metal Gear Solid V: The Phantom Pain [WIP] (motion controls)
 * Metal Hellsinger VR (motion controls)
+* Metro 2033 Redux (motion controls)
 * Metro Exodus VR (motion controls)
 * Metroid Prime VR (motion controls)
 * MIMESIS VR (motion controls)
@@ -245,6 +255,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Muck VR [WIP]
 * My Friendly Neighborhood [WIP] (motion controls)
 * NAM VR (motion controls)
+* Need for Speed: Most Wanted (2012)
 * Neon White VR (motion controls)
 * New Star GP
 * No One Lives Forever (motion controls)
@@ -286,6 +297,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Quake 3 Arena VR (motion controls)
 * Ratchet & Clank 1 VR (motion controls)
 * Ratchet & Clank VR (virtual museum) (motion controls)
+* Ratchet & Clank: Rift Apart
 * Raft VR (motion controls)
 * Ready Or Not VRO (motion controls)
 * Rebel Galaxy
@@ -309,6 +321,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Risk of Rain 2 (motion controls)
 * Road Redemption VR (motion controls)
 * Road to Vostok VR (motion controls)
+* RoadCraft [WIP]
 * Rogue Flight
 * Rustler VR (motion controls)
 * Saints Row: The Third VR (motion controls)
@@ -345,7 +358,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Star Wars: X-Wing Alliance VR (motion controls)
 * Star Wars - X-Wing SE VR
 * Stardew Valley VR [WIP] (motion controls)
-* Starfield VR
+* Starfield VR (motion controls)
 * Starfox 64 VR
 * Stray
 * Street Fighter 6
@@ -365,13 +378,15 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * The Darkness II (motion controls)
 * The Elder Scrolls IV: Oblivion [WIP]
 * The Evil Within 2 VR [WIP] (motion controls)
+* The Hong Kong Massacre (motion controls)
 * The House of the Dead 2 (original game) (motion controls)
 * The House of the Dead Remake (motion controls)
 * The House of the Dead 2 Remake (motion controls)
-* theHunter: Call of the Wild
 * The Legend of Zelda: Breath of the Wild (motion controls)
 * The Legend of Zelda: Ocarina of Time (+ HD texture mod) (motion controls)
+* The Legend of Zelda: The Wind Waker HD (motion controls)
 * The Legend of Zelda: Twilight Princess (+ HD texture mod) (motion controls)
+* The Planet Crafter (motion controls)
 * The Witcher 3: Wild Hunt
 * The Witness VR [WIP]
 * Thief (2014) [WIP]
@@ -394,11 +409,13 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Trepang2 VR (motion controls)
 * Tribes 2 VR [FREE] [WIP] (motion controls)
 * Trombone Champ VR (motion controls)
+* TRON 2.0 (motion controls)
 * Turok VR [WIP] (motion controls)
 * Ultrakill VR (motion controls)
 * Uncharted: Legacy of Thieves (motion controls)
 * Unmourned VR (motion controls)
 * Unreal Revived VR (motion controls)
+* Unreal Tournament 2004 [FREE] (motion controls)
 * Valheim VR (motion controls)
 * Vampire Hunters (motion controls)
 * Vampire: The Masquerade – Bloodlines [WIP] (motion controls)
