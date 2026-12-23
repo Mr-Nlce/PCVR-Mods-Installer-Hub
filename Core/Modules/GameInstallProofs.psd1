@@ -25,6 +25,11 @@
             InstallerFolders = @('TsushimaVR')
             Files = @('GhostOfTsushima.exe')
         }
+        'armored-core-6-rubicon-eyes' = @{
+            AppIds = @('1888160')
+            InstallerFolders = @('RubiconVR')
+            Files = @('Game\armoredcore6.exe')
+        }
         'uncharted-kharvox-thief-vr' = @{
             AppIds = @('1659420')
             InstallerFolders = @('KharvoxThiefVR')

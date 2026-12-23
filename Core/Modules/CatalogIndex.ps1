@@ -127,6 +127,7 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'gears-of-war-e-day-vr'; Title = 'Gears of War: E-Day VR'; Released = '2026-11-17'; Added = '2026-10-31' }
         @{ Id = 'gears-of-war-reloaded-vr'; Title = 'Gears of War: Reloaded VR'; Released = '2026-12-05'; Added = '2026-12-05' }
         @{ Id = 'ghost-of-tsushima-tsushimavr'; Title = 'Ghost of Tsushima DIRECTOR''S CUT VR'; Released = '2026-12-05'; Added = '2026-12-05' }
+        @{ Id = 'armored-core-6-rubicon-eyes'; Title = 'Armored Core VI: Fires of Rubicon VR'; Released = '2026-12-22'; Added = '2026-12-23' }
         @{ Id = 'hitman-contracts-vr'; Title = 'Hitman: Contracts VR'; Released = '2026-11-05'; Added = '2026-10-28' }
         @{ Id = 'i-hate-this-place-vr'; Title = 'I Hate This Place VR'; Released = '2026-10-03'; Added = '2026-10-31' }
         @{ Id = 'journey-vr'; Title = 'Journey VR'; Released = '2026-10-15'; Added = '2026-10-17' }

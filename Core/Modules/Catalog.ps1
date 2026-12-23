@@ -1281,6 +1281,34 @@ $ownGames = @(
         )
     },
     @{
+        Id='armored-core-6-rubicon-eyes'; Title='Armored Core VI: Fires of Rubicon VR'; TileTitle='Armored Core VI'
+        Controls='MC'; Wip=$true; UntestedInstaller=$true; PowerTier='HIGH'; HubAddedAt='2026-12-23'
+        SteamId='1888160'; SteamFolder='ARMORED CORE VI FIRES OF RUBICON'; GameExe='Game\armoredcore6.exe'; BaseGameProofFiles=@('Game\armoredcore6.exe')
+        FallbackPaths=@('STEAM:ARMORED CORE VI FIRES OF RUBICON')
+        StandaloneVR=$true; SeparateLauncherBaseGame=$true; VrInstallRoot='LOCALAPPDATA:Programs\RubiconVR'; DurableInstallRoots=@('LOCALAPPDATA:Programs\RubiconVR')
+        LaunchExe='RubiconVR.exe'; PreferDedicatedLaunchExe=$true; NeverSteamLaunch=$true; NoSteamAppIdSidecar=$true; FlatVRSteamFlatLaunch=$true
+        Bat='RubiconVR\START_INSTALLER.bat'; ReadmeDir='RubiconVR'; ArchiveAnchor='RubiconVR.exe'
+        ModFile='rubiconvr.asi'; ModFileMustBePe=$true; VrInstallEvidence=@('RubiconVR.exe','FILES.txt')
+        LaunchRequiresVrEvidence=$true; NoVersionSeed=$true; InstallerMustWriteVersion=$true
+        Mod='Rubicon Eyes (launcher-update)'; Author='endynamoo'; Pill='OpenXR'; Description='Through your AC''s eyes; tracked arms'; Color='#1d2126'; Accent='#ff8a3d'
+        PortraitUrl='https://cdn.cloudflare.steamstatic.com/steam/apps/1888160/library_600x900.jpg'; HeaderUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1888160/header.jpg?t=1748630736'
+        ScreenshotUrl='https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1888160/ss_549f55589c10866bc31243d277324e31ad155b29.1920x1080.jpg?t=1748630736'
+        InfoUrl='https://endynamoo.github.io/poiesis/armored-core-6-vr/'; ModPageUrl='https://github.com/endynamoo/rubiconvr'
+        DownloadUrl='https://github.com/endynamoo/rubiconvr/releases'
+        GithubRepo='endynamoo/rubiconvr'; GithubPrerelease=$true; GithubReleaseAssetPatterns=@('(?i)^RubiconVR-v[0-9][0-9A-Za-z.-]*\.zip$')
+        VideoUrl='https://www.youtube.com/watch?v=WuAktipH0Jk'; VideoLabel='Watch a full mission in VR'
+        Tags=@('action','shooter','mecha','sci-fi','armored core 6','rubicon eyes','openxr','motion controls','wip')
+        Quip='Eyes on Rubicon. Both of them.'
+        Notice='Early pre-release; expect crashes. Offline only: play online through Steam, without the mod. So far tested on a Quest 3 over Virtual Desktop.'
+        ArchiveSetupInstructions=@('Use the Steam edition. The mod gets a folder of its own; no game file is changed.','An OpenXR headset with motion controllers is required. Quest Touch controllers are tested.','Offline only: the launcher starts the game without Easy Anti-Cheat and refuses while Easy Anti-Cheat is running.')
+        UninstallExe='UNINSTALL.bat'; UninstallArguments='-HubConfirmed'; UninstallRequireProbe=$true; UninstallProbeFile='rubiconvr.asi'
+        UninstallSteps=@('Close the game. The Rubicon Eyes launcher opens on its System page: choose Uninstall there.','Your game, its saves and the save backups stay.')
+        LaunchIssues=@(
+            @{Id='rubicon-headset';Label='The game runs but the headset shows no picture';Guess='The launcher shows which OpenXR runtime is active and whether a headset answers.';Steps=@('Connect the headset first and make its program the active OpenXR runtime.','Start the game with Play in the Rubicon Eyes launcher, not from Steam.');Url='https://github.com/endynamoo/rubiconvr/blob/main/docs/INSTALL.md'}
+            @{Id='rubicon-crash';Label='The game crashes or freezes';Guess='This is an early pre-release. The author asks for a report from the launcher.';Steps=@('Open Report in the launcher. It packs the logs into one file and opens the form; you send it yourself.');Url='https://github.com/endynamoo/rubiconvr/issues'}
+        )
+    },
+    @{
         Id='resident-evil-5-vr'; Controls='BOTH'; Title='Resident Evil 5 VR'; TileTitle="Resident Evil 5"; HubAddedAt='2026-10-31'; Wip=$true
         SteamId='21690'; SteamFolder='Resident Evil 5'; GameExe='re5dx9.exe'; LaunchExe='re5dx9.exe'; FallbackPaths=@()
         Bat='RE5VR\START_INSTALLER.bat'; ReadmeDir='RE5VR'; Author='SpreadTheBirb'; Mod='RE5VR (auto-update)'; Pill='OpenXR'; Description='First-person; motion controls'
