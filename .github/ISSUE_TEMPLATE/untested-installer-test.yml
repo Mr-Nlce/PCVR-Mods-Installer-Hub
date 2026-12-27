@@ -23,9 +23,11 @@ body:
     attributes:
       label: Installer log (test result file)
       description: |
+        **Always include the full test-result TXT, even if everything worked.** The installer log and before/after file lists help us verify where the mod files ended up.
+
         **IMPORTANT: the report is in the Hub folder `Core\Logs\Untested`:** `<game-title>-test-result.txt` (for example `grid-2019-vr-test-result.txt`). Repeated attempts create numbered reports.
         Drag the file into this box, or open it and paste its full content here.
-        It contains the installer log and the before/after file lists. Standard profile and device details are redacted; review it for private information before sharing. Nothing is uploaded automatically.
+        Standard profile and device details are redacted; review it for private information before sharing. Nothing is uploaded automatically.
       placeholder: Drop the selected TXT from Core\Logs\Untested here, or paste its content
     validations:
       required: true
