@@ -25,7 +25,7 @@
             InstallerFolders = @('TsushimaVR')
             Files = @('GhostOfTsushima.exe')
         }
-        'armored-core-6-rubicon-eyes' = @{
+        'armored-core-6-coral-eyes' = @{
             AppIds = @('1888160')
             InstallerFolders = @('RubiconVR')
             Files = @('Game\armoredcore6.exe')
