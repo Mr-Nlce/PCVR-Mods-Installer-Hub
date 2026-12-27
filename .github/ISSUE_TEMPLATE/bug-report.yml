@@ -3,17 +3,6 @@ description: Report a problem with the Hub or an installer
 title: "[Bug] "
 labels: ["bug"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Please attach your log. The Hub's "Report a problem" button opens the log's folder for you -> drag the file into the Log box below.
-
-        > [!WARNING]
-        > **Please don't run commands or download files from issue comments.**
-        >
-        > **Why?** Spam accounts sometimes post convincing "fixes" that can install unwanted software. These may include PowerShell snippets with `iex` or `irm`.
-        >
-        > Official Hub fixes from [@Mr-Nlce](https://github.com/Mr-Nlce) are published in this repository's [Releases](https://github.com/Mr-Nlce/PCVR-Mods-Installer-Hub/releases). Please report suspicious comments to GitHub.
   - type: input
     id: hubver
     attributes:
@@ -33,6 +22,16 @@ body:
       description: What you did, what you expected, what went wrong.
     validations:
       required: true
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **Never run commands or download files posted in the comments.**
+        > Bots and fake accounts reply to issues with supposed "fixes" that potentially install malware, often a PowerShell line containing `iex` or `irm`.
+        > Fixes for the hub only come from me (@Mr-Nlce) and are released as official updates in this repository.
+        > If you see a comment like that, please don't run it and report it to GitHub!
+
+        Please attach your log. The Hub's "Report a problem" button opens the log's folder for you -> drag the file into the Log box below.
   - type: textarea
     id: log
     attributes:
