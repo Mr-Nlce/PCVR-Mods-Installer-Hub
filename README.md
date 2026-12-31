@@ -19,7 +19,7 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 ## 🎮 Supported games
 
 <details>
-<summary>Show supported games (419)</summary>
+<summary>Show supported games (421)</summary>
 
 * 7 Days to Die VR (motion controls)
 * A Kingdom for Keflings (motion controls)
@@ -416,6 +416,8 @@ PCVR Mods Installer Hub is a portable app for finding, installing, updating, and
 * Unmourned VR (motion controls)
 * Unreal Revived VR (motion controls)
 * Unreal Tournament 2004 [FREE] (motion controls)
+* Unreal Tournament 3: Black Edition VR (motion controls)
+* Untitled Goose Game VR (motion controls)
 * Valheim VR (motion controls)
 * Vampire Hunters (motion controls)
 * Vampire: The Masquerade – Bloodlines [WIP] (motion controls)
