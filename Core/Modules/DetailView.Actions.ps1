@@ -877,8 +877,9 @@ function global:Resolve-LocatedGameInstall {
     # own ancestors against actual original content, including imported ROMs
     # with arbitrary names; never depend on a launcher or a receipt here.
     if($Game.OriginalGameProofSets -and $Game.Id){
-        $originalRoot=Resolve-PCVRGameInstallRoot -GameId $Game.Id -Path $selected
-        if($originalRoot -and (Test-BaseGameInstallProof -Game $Game -Root $originalRoot) -and -not $roots.Contains($originalRoot)){$roots.Insert(0,$originalRoot)}
+        foreach($originalRoot in @(Resolve-PCVRGameInstallRoot -GameId $Game.Id -Path $selected -AllMatches)){
+            if($originalRoot -and (Test-BaseGameInstallProof -Game $Game -Root $originalRoot) -and -not $roots.Contains($originalRoot)){$roots.Insert(0,$originalRoot)}
+        }
     }
     $baseAnchors=@($Game.GameExe)+@($Game.BaseGameProofFiles)
     $anchors=$baseAnchors+@($Game.ModFile,$Game.ModFileAlt,$Game.ModFileAlt2,$Game.LaunchExe,$Game.LaunchExeAlt,$Game.CurrentModFile,$Game.CurrentLaunchExe,$Game.DepotModFile,$Game.LegacyDepotModFile)
