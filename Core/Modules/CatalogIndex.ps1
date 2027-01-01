@@ -273,6 +273,8 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'wwii-gi-vr'; Title = 'World War II GI VR'; Released = '2026-10-31'; Added = '2026-09-11' }
         @{ Id = 'world-of-warcraft-vr'; Title = 'World of Warcraft VR'; Released = '2024-05-24'; Added = '' }
         @{ Id = 'xiii-remake-vr'; Title = 'XIII Remake VR'; Released = '2026-10-10'; Added = '2026-10-12' }
+        @{ Id = 'jedi-knight-jedi-academy-vr'; Title = 'Jedi Knight: Jedi Academy VR'; Released = '2024-04-21'; Added = '' }
+        @{ Id = 'jedi-knight-jedi-outcast-vr'; Title = 'Jedi Knight: Jedi Outcast VR'; Released = '2024-04-21'; Added = '' }
     )
     Gamepad = @(
         @{ Id = 'granblue-fantasy-relink-vr'; Title = 'Granblue Fantasy: Relink VR'; Released = '2026-10-24'; Added = '2026-12-05' }
@@ -435,8 +437,6 @@ $script:CatalogIndexSpec = [ordered]@{
         @{ Id = 'hl2-vr-ep-one'; Title = 'HL2 VR Ep. One'; Released = ''; Added = '' }
         @{ Id = 'hl2-vr-ep-two'; Title = 'HL2 VR Ep. Two'; Released = ''; Added = '' }
         @{ Id = 'halo-ce-vr'; Title = 'Halo CE VR'; Released = '2026-01-10'; Added = '' }
-        @{ Id = 'jedi-knight-jedi-academy-vr'; Title = 'Jedi Knight: Jedi Academy VR'; Released = '2024-04-21'; Added = '' }
-        @{ Id = 'jedi-knight-jedi-outcast-vr'; Title = 'Jedi Knight: Jedi Outcast VR'; Released = '2024-04-21'; Added = '' }
         @{ Id = 'morrowind-vr'; Title = 'Morrowind VR'; Released = '2026-05-30'; Added = '' }
         @{ Id = 'neon-white-vr'; Title = 'Neon White VR'; Released = ''; Added = '' }
         @{ Id = 'portal-2-community-edition-vr'; Title = 'Portal 2: Community Edition VR'; Released = ''; Added = '' }
