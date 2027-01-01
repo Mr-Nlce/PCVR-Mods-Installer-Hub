@@ -7757,6 +7757,91 @@ $ownGames = @(
         UninstallSteps=@('Close the game. To remove MEVR, use Remove MEVR below or the installed publisher setup. The setup restores Gamepad mod DLLs it previously parked.','For the Gamepad mod, use its own MELE-VR.bat uninstall option in the ME1 Win64 folder.')
         Tags=@("motion controls", "gamepad", "mevr", "dnehring", "mass effect", "mass effect 1", "mele", "legendary edition", "shepard", "normandy", "citadel", "bioware", "dhalcyon", "rpg", "action", "sci-fi", "story", "space", "shooter")
     }
+    @{
+        Id          = "jedi-knight-jedi-academy-vr"
+        Controls    = "MC"
+        Title       = "Jedi Knight: Jedi Academy VR"
+        VideoUrl    = "https://www.youtube.com/watch?v=R49DOJ-8C3E"
+        Quip        = "Build your saber. Choose your path. The Force is yours."
+        Bat         = "JediAcademyVR\START_INSTALLER.bat"
+        ReadmeDir   = "JediAcademyVR"
+        InstallerStepsSource = "Modules/JKXRSetup.ps1"
+        SteamId     = "6020"
+        GameExe     = "GameData\jasp.exe"
+        # Bundled portrait - Steam library art for this 2003 title
+        # is missing. Header falls back to Steam header.jpg.
+        PortraitUrl = "Assets/JediAcademy_portrait.jpg"
+        Mod         = "JKXR (auto-update)"
+        Description = "Full VR port, motion controls."
+        Author      = "Team Beef Studios"
+        SupportUrl  = "https://www.patreon.com/c/teambeef/posts"
+        SupportText = "Team Beef develops these VR ports. If you enjoy their work, consider supporting them:"
+        DownloadUrl = "https://github.com/Team-Beef-Studios/JKXR/releases"
+        GithubRepo  = "Team-Beef-Studios/JKXR"
+        GithubReleaseAssetPatterns = @("(?i)^JKXR_JKA_Setup\.exe$")
+        NoVersionSeed = $true
+        InstallerMustWriteVersion = $true
+        PublisherInnoAppId = "{330568D5-5C62-44D3-8C54-5D51FFEEDFFC}"
+        Color       = "#0a0a1a"
+        Accent      = "#4488ff"
+        InfoUrl     = "https://github.com/Team-Beef-Studios/JKXR"
+        ShowInfo    = $true
+        ModFile     = "GameData\TeamBeefVR.bat"
+        ModFileAlt  = "GameData\openjk_sp.x86_64.exe"
+        LaunchExe   = "GameData\openjk_sp.x86_64.exe"
+        VrInstallEvidence = @("GameData\TeamBeefVR.bat", "GameData\openjk_sp.x86_64.exe")
+        UninstallExe = "UNINSTALL.bat"
+        UninstallLabel = "Remove JKXR"
+        UninstallArguments = "-HubConfirmed"
+        UninstallProbeFile = "GameData\openjk_sp.x86_64.exe"
+        UninstallRequireProbe = $true
+        SteamFolder = "Jedi Academy"
+        FallbackPaths = @("STEAM:Jedi Academy", "GOG:Star Wars Jedi Knight Jedi Academy", "GOG:Jedi Academy")
+        Tags        = @("jedi knight", "jedi academy", "jkxr", "star wars", "action", "lightsaber", "shooter")
+    },
+    @{
+        Id          = "jedi-knight-jedi-outcast-vr"
+        Controls    = "MC"
+        Title       = "Jedi Knight: Jedi Outcast VR"
+        VideoUrl    = "https://www.youtube.com/watch?v=y45lFMFjPjk"
+        Quip        = "Kyle Katarn returns. The lightsaber feels different in hand."
+        Bat         = "JediOutcastVR\START_INSTALLER.bat"
+        ReadmeDir   = "JediOutcastVR"
+        InstallerStepsSource = "Modules/JKXRSetup.ps1"
+        SteamId     = "6030"
+        GameExe     = "GameData\jk2sp.exe"
+        # Both portrait and header are bundled - the 2002 title's
+        # Steam library art is often missing or low quality.
+        PortraitUrl = "Assets/JediOutcast_portrait.jpg"
+        HeaderUrl   = "Assets/JediOutcast_header.jpg"
+        Mod         = "JKXR (auto-update)"
+        Description = "Full VR port, motion controls."
+        Author      = "Team Beef Studios"
+        SupportUrl  = "https://www.patreon.com/c/teambeef/posts"
+        SupportText = "Team Beef develops these VR ports. If you enjoy their work, consider supporting them:"
+        DownloadUrl = "https://github.com/Team-Beef-Studios/JKXR/releases"
+        GithubRepo  = "Team-Beef-Studios/JKXR"
+        GithubReleaseAssetPatterns = @("(?i)^JKXR_JKO_Setup\.exe$")
+        NoVersionSeed = $true
+        InstallerMustWriteVersion = $true
+        PublisherInnoAppId = "{962B9188-98B6-4216-BEB8-C8BCF901C6D0}"
+        Color       = "#0a0a1a"
+        Accent      = "#4488ff"
+        InfoUrl     = "https://github.com/Team-Beef-Studios/JKXR"
+        ShowInfo    = $true
+        ModFile     = "GameData\TeamBeefVR.bat"
+        ModFileAlt  = "GameData\openjo_sp.x86_64.exe"
+        LaunchExe   = "GameData\openjo_sp.x86_64.exe"
+        VrInstallEvidence = @("GameData\TeamBeefVR.bat", "GameData\openjo_sp.x86_64.exe")
+        UninstallExe = "UNINSTALL.bat"
+        UninstallLabel = "Remove JKXR"
+        UninstallArguments = "-HubConfirmed"
+        UninstallProbeFile = "GameData\openjo_sp.x86_64.exe"
+        UninstallRequireProbe = $true
+        SteamFolder = "Jedi Outcast"
+        FallbackPaths = @("STEAM:Jedi Outcast", "GOG:Star Wars Jedi Knight II Jedi Outcast", "GOG:Jedi Outcast")
+        Tags        = @("jedi knight", "jedi outcast", "jkxr", "star wars", "action", "lightsaber", "shooter")
+    }
 )
 
 $ownGamesGP = @(
